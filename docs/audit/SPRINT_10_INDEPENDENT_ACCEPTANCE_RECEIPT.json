@@ -1,0 +1,855 @@
+{
+  "reviewed_commit": "2bec33fc9032fc90bf655ca7ffbc3e822ba87e12",
+  "review_fix_commit": "886ea006a888e3ac2cad9bc8bfa361a54af7b2d2",
+  "date": "2026-11-28",
+  "executables": {
+    "AvatarV2": "8e71ad4d409f38c69f813ada968ccca1bf17832e7325b4eb5303e130002d4893",
+    "AvatarV2.next": "2ee61d892b290e8df9b5303f55725dd56b748d788bf20552c8fb51a78ab23dee"
+  },
+  "bundle_digests": [
+    "AvatarV2.next 40782 e4ef79b4a6556e0c5633050aada19b4d24a702df62dd45919d867d00a82caa8d",
+    "AvatarV2 40780 f17b1e7f0b712fd030ccfffde2fee182734bf0607292a0cfffc250008ad7d0c6"
+  ],
+  "application_code_objects_equal": 58,
+  "application_data_files_equal": 7,
+  "source_tests": {
+    "baseline.log": "413 passed, 4 skipped in 15.97s",
+    "host-sandbox.log": "4 passed, 413 deselected in 4.89s",
+    "review-final.log": "419 passed, 4 skipped in 20.63s",
+    "review-host.log": "4 passed, 419 deselected in 5.32s"
+  },
+  "review_executable": "67c6bfc1bdb468ff70e148aae3bdcd74dd15f151185097f442370548d9792432",
+  "review_focused_tests": "16 passed in 0.30s",
+  "offline_ui": {
+    "cold": {
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "recipes": 7,
+      "js_errors": [],
+      "all_tab": "0 items"
+    },
+    "restart": {
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "recipes": 7,
+      "js_errors": [],
+      "all_tab": "0 items"
+    },
+    "restored_production": {
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "recipes": 7,
+      "js_errors": [],
+      "all_tab": "1 item"
+    },
+    "review_build": {
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "recipes": 7,
+      "js_errors": [],
+      "all_tab": "0 items"
+    }
+  },
+  "archived_code_fixture_results": [
+    {
+      "probe": "intent",
+      "prompt": "Exactly 11 red mugs.",
+      "criteria": []
+    },
+    {
+      "probe": "intent",
+      "prompt": "Exactly one vase.",
+      "criteria": []
+    },
+    {
+      "probe": "intent",
+      "prompt": "A vase to the left of a lamp.",
+      "criteria": [
+        "Spatial placement: to the left of"
+      ]
+    },
+    {
+      "probe": "ollama missing ps",
+      "result": {
+        "released": true,
+        "elapsed_ms": 26.0,
+        "polls": 1,
+        "active_vram_models": [],
+        "gpu_used_mb": null,
+        "gpu_free_mb": null
+      }
+    },
+    {
+      "probe": "ollama partial entry",
+      "result": {
+        "released": true,
+        "elapsed_ms": 0.0,
+        "polls": 1,
+        "active_vram_models": [],
+        "gpu_used_mb": 7800,
+        "gpu_free_mb": 200
+      }
+    },
+    {
+      "probe": "free",
+      "effective": true,
+      "released_mb": 90,
+      "after": [
+        {
+          "index": 0,
+          "name": "fixture",
+          "used_mb": 7810,
+          "total_mb": 8188,
+          "usage": 0.9538348803126526
+        }
+      ]
+    },
+    {
+      "probe": "synthetic shapes with scripted response",
+      "status": "requirements_verified",
+      "assessments": [
+        [
+          "passed",
+          true
+        ]
+      ],
+      "errors": []
+    },
+    {
+      "probe": "zero video budget",
+      "actual": 1
+    },
+    {
+      "probe": "correction verdict",
+      "status": "requirements_verified",
+      "human_review_required": true
+    },
+    {
+      "probe": "restart after acceptance",
+      "state": "queued",
+      "prompt_id": "already-accepted",
+      "events": [
+        {
+          "reason": "interrupted-by-restart-retry",
+          "retry_after_s": 120
+        }
+      ]
+    },
+    {
+      "probe": "truncated profile list",
+      "rows": []
+    },
+    {
+      "probe": "provider tables",
+      "masked_edit": false,
+      "packaged_adapter": false
+    },
+    {
+      "status_during_qa": "done",
+      "history_exists": false,
+      "cancel": false
+    },
+    {
+      "admission_io_failure_pending_in_memory": [
+        "queued"
+      ],
+      "next_job_matches": true
+    },
+    {
+      "probe": "exhausted budget",
+      "kind": "image",
+      "global_max": 2,
+      "already_used": 2,
+      "generation_callbacks": 2,
+      "stopped": "correction_budget_exhausted"
+    },
+    {
+      "probe": "exhausted budget",
+      "kind": "video",
+      "global_max": 0,
+      "already_used": 0,
+      "generation_callbacks": 1,
+      "stopped": "correction_budget_exhausted"
+    },
+    {
+      "probe": "swap",
+      "sample_ms": 10,
+      "pages_per_s": 0.0,
+      "severity": "warning"
+    },
+    {
+      "probe": "swap",
+      "sample_ms": 20,
+      "pages_per_s": 100.00000000000001,
+      "severity": "emergency"
+    },
+    {
+      "probe": "swap",
+      "sample_ms": 100,
+      "pages_per_s": 100.0,
+      "severity": "emergency"
+    },
+    {
+      "probe": "environment",
+      "enabled": true,
+      "threshold": 0.85,
+      "interval_s": 5.0
+    },
+    {
+      "probe": "locked reference count",
+      "supplied": 5,
+      "applied_keys": [
+        "REF_IMAGE_1",
+        "REF_IMAGE_2",
+        "REF_IMAGE_3",
+        "REF_IMAGE_4"
+      ],
+      "verification_roles": [
+        "primary_starter"
+      ]
+    },
+    {
+      "probe": "missing starter",
+      "ok": true,
+      "error": null,
+      "linked": false
+    },
+    {
+      "probe": "edited reference on reload",
+      "picker_accepted": true,
+      "saved_sha": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a",
+      "current_sha": "5436de6d3b1e1f5fd1740b30ba19825b88bb99314b823a2bda220df77a33473e"
+    },
+    {
+      "probe": "front master outside app home",
+      "binary": "rc",
+      "outside_app_home": true,
+      "action_ok": true,
+      "file_persisted": false,
+      "same_bytes": false
+    },
+    {
+      "probe": "front master outside app home",
+      "binary": "AvatarV2",
+      "outside_app_home": true,
+      "action_ok": true,
+      "file_persisted": true,
+      "same_bytes": true
+    }
+  ],
+  "renderer_response_executable_matrix": [
+    {
+      "binary": "staged",
+      "renderer_case": "good",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "good.png"
+      ]
+    },
+    {
+      "binary": "staged",
+      "renderer_case": "failed",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "good.png"
+      ]
+    },
+    {
+      "binary": "staged",
+      "renderer_case": "preview",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "good.png"
+      ]
+    },
+    {
+      "binary": "staged",
+      "renderer_case": "corrupt",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "bad.png"
+      ]
+    },
+    {
+      "binary": "review",
+      "renderer_case": "good",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "good.png"
+      ]
+    },
+    {
+      "binary": "review",
+      "renderer_case": "failed",
+      "queue_status": "error",
+      "error": "ComfyUIExecutionError: ComfyUI execution failed without a node-level message",
+      "outputs": []
+    },
+    {
+      "binary": "review",
+      "renderer_case": "preview",
+      "queue_status": "error",
+      "error": "ComfyUIExecutionError: Renderer returned no final output",
+      "outputs": []
+    },
+    {
+      "binary": "review",
+      "renderer_case": "corrupt",
+      "queue_status": "done",
+      "error": "",
+      "outputs": [
+        "bad.png"
+      ]
+    }
+  ],
+  "archived_script_manager": [
+    {
+      "status": "completed",
+      "stdout_tail": "PASS_ISOLATION\n",
+      "stderr_tail": "",
+      "sandbox_mode": "bwrap (bubblewrap 0.9.0) + prlimit"
+    }
+  ],
+  "historical_receipt_sha256": {
+    "phase_a1_live/phase_a1_results.json": "9ba0193665bd27b8ec160368d1606904153d30688ee7929eb8fa75c018eb2aeb",
+    "phase_a2_multiview_adherence/phase_a2_multiview_results.json": "b28ba3728c7ce345e173e47f52a02bb73282cb2ae5fc004d13dca698ce41b300",
+    "sprint6_local_llm_eval.json": "3a78e6e74c583ac8526d21a2208a64ac9ed28ad2e96c32a63722dd18f4554f13",
+    "sprint7_visual_inspection_hybrid_gpu.json": "4ae4680681ac3a9c6201376664b5d8a4d7b0cf5da8f297d59f8e9688745e0082",
+    "sprint9_specialists/sprint9_masked_edit_results.json": "f3e702ae68f33ee14d0e6797b0c117bc572613c320b6e30cc323d47085b54dfa",
+    "sprint10_acceptance/sprint10_heldout_grid_eval.json": "5e32d5c7b3f8a387ded8d093a120ce55088a7c1afaa2e8e4f0cfc8e8477bc7d7",
+    "sprint10_acceptance/sprint10_journey_f_live.json": "1782b10a04d2a87dcc50b0080d1e714f2cdf562431ae1fc68ff2fad5e49f8b84",
+    "sprint10_acceptance/sprint10_live_mixed_workload.json": "37042973412632af974ebb06c2ef3175e5bb84f807bbdfebf8faa7924ed35c94"
+  },
+  "baseline_tests_sha256": "ae698bd8921c53b6c199b61eacee942cf649aebaaa07a56253758e6f8f234e3c",
+  "primary_evidence_files": [
+    "d71c930d796b9ba6b30b0d2dec57b440e6f97007bf501c4222e1d8dda4812932  docs/MASTER_ROADMAP.md",
+    "1037a7414103b787bac5bd95d5162788cfa5febb7aa2a0da838c0f58891e010e  docs/SPRINT_10_READINESS_CONSOLIDATION.md",
+    "f98d33793311385e9f9bbe6aba237d49fcda7b1315afe0e1829400291987aae2  docs/SPRINT_10_FINAL_ACCEPTANCE_REPORT.md",
+    "bab88af8e9c07f6e1df2711b81a3b89ee69289553baf2a4bb33eb4c5507feee0  docs/SPRINT_8_CORRECTIVE_GENERATION.md",
+    "f1ba2cd6f73949ceede07d482a3c9ddada7004e6cbda10d5ac2626b159442f4b  docs/SPRINT_9_SPECIALIST_EXPANSION.md",
+    "0c032cdee14a748f200caa58ae182f55ce461c3ce35cf634e26a579c70217faa  docs/GPU_MEMORY_MANAGER.md",
+    "f9f979ce379daba0bc7b31c79fb79e324cf7e4c31138546b902ac0b74b6d612d  AGENTS.md"
+  ],
+  "physical_service_runs": [
+    {
+      "event": "start",
+      "gpu": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 918,
+          "total_mb": 8188,
+          "usage": 0.1121152906692721
+        }
+      ],
+      "network": "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT                                                       \n"
+    },
+    {
+      "event": "automatic_admission",
+      "result": {
+        "ok": true,
+        "action": "photo",
+        "queue_id": "9928559857",
+        "queued": [
+          {
+            "queue_id": "9928559857"
+          }
+        ],
+        "total_credits": 0,
+        "local": true,
+        "shots": 1,
+        "minutes": 2,
+        "photo_first": false
+      }
+    },
+    {
+      "event": "automatic_receipt",
+      "status": "done",
+      "error": "",
+      "media": [
+        {
+          "name": "forge_studio-forge_00001_.png",
+          "sha256": "0524b69a6500982afd5734473935ad40371a9d696de301add1d3b48e2f298b63",
+          "size": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "gpu": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 4254,
+          "total_mb": 8188,
+          "usage": 0.5195407914020518
+        }
+      ]
+    },
+    {
+      "event": "9b_without_valid_lock_admission",
+      "result": {
+        "ok": true,
+        "action": "photo",
+        "queue_id": "7ae3418868",
+        "queued": [
+          {
+            "queue_id": "7ae3418868"
+          }
+        ],
+        "total_credits": 0,
+        "local": true,
+        "shots": 1,
+        "minutes": 6,
+        "photo_first": false
+      }
+    },
+    {
+      "event": "9b_without_valid_lock_receipt",
+      "status": "done",
+      "error": "",
+      "media": [
+        {
+          "name": "forge_studio-forge_00002_.png",
+          "sha256": "93da0cac70f9bb90df183274a41830999325139fd5cef2683f42dee577fd33d6",
+          "size": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "gpu": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 5516,
+          "total_mb": 8188,
+          "usage": 0.6736687835857352
+        }
+      ]
+    },
+    {
+      "event": "wan_admission",
+      "result": {
+        "ok": true,
+        "action": "scene",
+        "queue_id": "ef7262e12e",
+        "queued": [
+          {
+            "queue_id": "ef7262e12e"
+          }
+        ],
+        "total_credits": 0,
+        "local": true,
+        "shots": 1,
+        "minutes": 6,
+        "photo_first": false
+      }
+    },
+    {
+      "event": "wan_receipt",
+      "status": "done",
+      "error": "",
+      "media": [
+        {
+          "name": "scene_ef7262e12e.mp4",
+          "sha256": "35d2d9ab1a3fb389de6b38257b03f6e4775d81571715a7c07de5ad3de75fd9dd",
+          "probe": "h264,480,832,81"
+        },
+        {
+          "name": "studio_forge_scene_studio-forge_00001_.mp4",
+          "sha256": "6487655bf75da8f79129a559dcbbbe18f20224b47228ee7214c0ed6f4670e808",
+          "probe": "h264,480,832,81"
+        }
+      ],
+      "gpu": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 1078,
+          "total_mb": 8188,
+          "usage": 0.1316560820713239
+        }
+      ]
+    },
+    {
+      "event": "starter_preserved",
+      "matches": true
+    },
+    {
+      "event": "stopped",
+      "gpu": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 847,
+          "total_mb": 8188,
+          "usage": 0.10344406448461163
+        }
+      ]
+    }
+  ],
+  "physical_followup": [
+    {
+      "event": "opt_in_llm",
+      "mode": "llm_assisted",
+      "model": "qwen3:8b",
+      "reason": "",
+      "release": {
+        "released": true,
+        "elapsed_ms": 48.7,
+        "polls": 1,
+        "active_vram_models": [],
+        "gpu_used_mb": 804,
+        "gpu_free_mb": 6977
+      }
+    },
+    {
+      "event": "binary_guided",
+      "id": "1966f15047",
+      "status": "done",
+      "media": [
+        [
+          [
+            1024,
+            1024
+          ],
+          "c11def3c388be83cda028b65839bc8cdd8ce2683fb6829a2bbb256d9f98ae28f"
+        ]
+      ],
+      "locks": [
+        "Locked lighting: golden hour warm directional sunlight"
+      ],
+      "error": ""
+    },
+    {
+      "event": "idle_free",
+      "before_mb": 4142,
+      "http": 200,
+      "ack_ms": 6,
+      "elapsed_s_and_used_mb": [
+        [
+          0.01,
+          3982
+        ],
+        [
+          0.53,
+          3982
+        ],
+        [
+          1.05,
+          3982
+        ],
+        [
+          1.57,
+          1038
+        ],
+        [
+          2.1,
+          1038
+        ],
+        [
+          2.62,
+          1038
+        ],
+        [
+          3.14,
+          1038
+        ],
+        [
+          3.67,
+          1038
+        ],
+        [
+          4.19,
+          1038
+        ],
+        [
+          4.71,
+          1038
+        ],
+        [
+          5.24,
+          1038
+        ],
+        [
+          5.77,
+          1038
+        ],
+        [
+          6.3,
+          1038
+        ],
+        [
+          6.82,
+          1042
+        ],
+        [
+          7.35,
+          1005
+        ],
+        [
+          7.87,
+          1005
+        ],
+        [
+          8.39,
+          1005
+        ]
+      ]
+    },
+    {
+      "event": "correction",
+      "elapsed": 45.23,
+      "original_retained": true,
+      "artifacts": [
+        [
+          "initial_missing_sign.png",
+          "607abf0071e85583863da1f217d16e886de2fa6644b62956b38ccb1ad1a53b8b"
+        ]
+      ],
+      "ui": null,
+      "attempts": null,
+      "stop": null,
+      "gpu": {
+        "label": "after_journey_f_live",
+        "ts": "2026-11-28T21:54:57.858852+00:00",
+        "vram_used_mb": 1083,
+        "vram_total_mb": 8188,
+        "ram_avail_mb": 48620,
+        "swap_used_mb": 7375
+      }
+    },
+    {
+      "event": "binary_opt_in_structural_correction",
+      "id": "59a334f5d3",
+      "status": "done",
+      "ui": "some_uncertain",
+      "stop": "remaining_criteria_uncertain",
+      "best_is_original": false,
+      "attempts": 1,
+      "media": [
+        {
+          "name": "forge_studio-forge_00001_.png",
+          "size": [
+            1024,
+            1024
+          ],
+          "sha256": "c049042ac12a21e07fb3f5fdddb999c570b15a047ab6961fe333d253438be1f6"
+        },
+        {
+          "name": "cor_59a334f5_targeted_image_edit_00001_.png",
+          "size": [
+            896,
+            1280
+          ],
+          "sha256": "3518bdbc5775d7a60f55c78de3ffecd9126c4aaf89e1c8b6f2bd0e60fe608123"
+        }
+      ]
+    }
+  ],
+  "physical_history": [
+    {
+      "id": "7ae3418868",
+      "status": "done",
+      "seed": 41001,
+      "resolution": [
+        720,
+        1280
+      ],
+      "frames": 144,
+      "gpu_trace": {
+        "label": "7ae3418868",
+        "samples": 51,
+        "peak": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "used_mb": 7428,
+            "total_mb": 8188,
+            "usage": 0.907181240840254
+          }
+        ]
+      },
+      "elapsed_s": 257.78832507133484,
+      "receipt_sha256": "703ca20ed6da55667b176d0c501a2b12e8dd0ab3d39292db9ae69d66f6366f59",
+      "inspection_label": "correction_recommended",
+      "inspection_criteria": [
+        {
+          "criterion": "Generated image is readable, properly sized, and free of gross structural defects",
+          "status": "failed",
+          "evidence": "1024x1024 PNG, sharpness=225.08, mean_luma=94.6"
+        }
+      ]
+    },
+    {
+      "id": "9928559857",
+      "status": "done",
+      "seed": 41001,
+      "resolution": [
+        720,
+        1280
+      ],
+      "frames": 144,
+      "gpu_trace": {
+        "label": "9928559857",
+        "samples": 9,
+        "peak": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "used_mb": 5556,
+            "total_mb": 8188,
+            "usage": 0.6785539814362481
+          }
+        ]
+      },
+      "elapsed_s": 44.12782430648804,
+      "receipt_sha256": "bd3d0c0a4ec6c494b87ca548904933c29c2dab0fc85ba9c62801ee0dd77218f1",
+      "inspection_label": "correction_recommended",
+      "inspection_criteria": [
+        {
+          "criterion": "Generated image is readable, properly sized, and free of gross structural defects",
+          "status": "failed",
+          "evidence": "1024x1024 PNG, sharpness=667.8, mean_luma=133.87"
+        }
+      ]
+    },
+    {
+      "id": "ef7262e12e",
+      "status": "done",
+      "seed": 41001,
+      "resolution": [
+        720,
+        1280
+      ],
+      "frames": 80,
+      "gpu_trace": {
+        "label": "ef7262e12e",
+        "samples": 78,
+        "peak": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "used_mb": 5654,
+            "total_mb": 8188,
+            "usage": 0.6905227161700049
+          }
+        ]
+      },
+      "elapsed_s": 400.4248571395874,
+      "receipt_sha256": "36abd065f595dcaf33a59985d50fb9537a1510ead17ca02a08e4aba27aa9ad79",
+      "inspection_label": "some_uncertain",
+      "inspection_criteria": [
+        {
+          "criterion": "Video plays cleanly without abrupt temporal discontinuities or endpoint divergence",
+          "status": "uncertain",
+          "evidence": "16 frames sampled, max_luma_jump=1.23, max_color_shift=0.0302"
+        }
+      ]
+    },
+    {
+      "id": "59a334f5d3",
+      "status": "done",
+      "seed": 41001,
+      "resolution": [
+        720,
+        1280
+      ],
+      "frames": 144,
+      "gpu_trace": {
+        "label": "59a334f5d3",
+        "samples": 7,
+        "peak": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "used_mb": 5510,
+            "total_mb": 8188,
+            "usage": 0.6729360039081583
+          }
+        ]
+      },
+      "elapsed_s": 102.45678353309631,
+      "receipt_sha256": "85fc3850cb431d2aee8b45d6fd29759f2de941074208b9e86010b5cf612e3a2f",
+      "inspection_label": "some_uncertain",
+      "inspection_criteria": [
+        {
+          "criterion": "Generated image is readable, properly sized, and free of gross structural defects",
+          "status": "failed",
+          "evidence": "1024x1024 PNG, sharpness=323.86, mean_luma=145.02"
+        }
+      ]
+    },
+    {
+      "id": "1966f15047",
+      "status": "done",
+      "seed": 41001,
+      "resolution": [
+        720,
+        1280
+      ],
+      "frames": 144,
+      "gpu_trace": {
+        "label": "1966f15047",
+        "samples": 10,
+        "peak": [
+          {
+            "index": 0,
+            "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+            "used_mb": 5485,
+            "total_mb": 8188,
+            "usage": 0.6698827552515877
+          }
+        ]
+      },
+      "elapsed_s": 50.07960271835327,
+      "receipt_sha256": "b2f52b1d77a093ee687b7b2d08aada84805dba7a92cdfc5cb5a543d1b32dfdad",
+      "inspection_label": "correction_recommended",
+      "inspection_criteria": [
+        {
+          "criterion": "Locked lighting: golden hour warm directional sunlight",
+          "status": "uncertain",
+          "evidence": "Semantic VLM inspection unavailable or disabled."
+        }
+      ]
+    }
+  ],
+  "warm_vlm_trial": {
+    "warmup": [
+      {
+        "event": "warmup",
+        "status": 200
+      }
+    ],
+    "outcome": "Benchmark routing/verification assertion failed before semantic inspection"
+  },
+  "before_after_bundles_match": true,
+  "correction_original_before_digest": "c049042ac12a21e07fb3f5fdddb999c570b15a047ab6961fe333d253438be1f6",
+  "notes": [
+    "First physical run used the immutable application modules read from the PYZ. Physical history contains the inspection labels.",
+    "The initial 9B request misplaced the lighting option. Only the subsequent executable Guided receipt tests persistence of a locked requirement.",
+    "Renderer fixture matrix used two executable processes and a simulated private HTTP renderer."
+  ]
+}
