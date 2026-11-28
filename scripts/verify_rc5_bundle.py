@@ -60,7 +60,8 @@ def main():
     missing = sorted(required - codes.keys())
     assets = ["avatar_v2/ui/index.html", "avatar_v2/data/prompt_libraries.json", "avatar_v2/sdk_client.py",
               "workflows/animatediff_sd15_api.json", "workflows/animatediff_sdxl_api.json",
-              "workflows/wan22_i2v_14b_gguf_api.json", "workflows/wan22_i2v_5b_turbo_gguf_api.json"]
+              "workflows/wan22_i2v_14b_gguf_api.json", "workflows/wan22_i2v_5b_turbo_gguf_api.json",
+              *[f"assets/icons/avatar_v2_{size}.png" for size in (16, 24, 32, 48, 64, 128, 256, 512)]]
     asset_digests = {}
     for name in assets:
         checksum = digest_file(args.bundle / "_internal" / name)

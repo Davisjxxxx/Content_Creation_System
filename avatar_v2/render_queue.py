@@ -514,11 +514,20 @@ class RenderQueue:
                 pass  # Without a committed admission row, restore cannot execute the file.
 
     def _show_indeterminate_admission(self, items: list[QueuedRender]) -> None:
+        items_dir = self.work_dir / "items"
         for item in items:
             item.status, item.phase = "error", "recovery_required"
             item.error_category = "admission_indeterminate"
             item.error = item.error_message = "Admission could not be verified. Reconcile this job ID before retrying."
+            item.runtime["admission_indeterminate"] = True
+            item.state_revision += 1
             self._items.append(item)
+            try:
+                # Durably record the indeterminate recovery state so restart requires explicit
+                # reconciliation instead of blindly auto-executing an unacknowledged job.
+                write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+            except OSError:
+                pass
         try:
             self._persist_index()
         except OSError:
@@ -557,7 +566,10 @@ class RenderQueue:
     def clear_finished(self) -> int:
         with self._lock:
             before = len(self._items)
-            self._items = [item for item in self._items if item.status in {"queued", "running"}]
+            self._items = [
+                item for item in self._items
+                if item.status in {"queued", "running"} or item.error_category == "admission_indeterminate"
+            ]
             removed = before - len(self._items)
             self._persist()
             return removed
@@ -586,10 +598,14 @@ class RenderQueue:
             for item in self._items:
                 if item.id != item_id:
                     continue
-                if item.status == "queued":
+                if item.status == "queued" or item.error_category == "admission_indeterminate":
                     self.get_cancel_event(item.id).set()
+                    was_indeterminate = item.error_category == "admission_indeterminate"
                     item.status = "cancelled"
                     item.phase = "cancelled"
+                    if was_indeterminate:
+                        item.error_category = "cancelled_during_recovery"
+                        item.error = item.error_message = "Cancelled during admission recovery."
                     item.state_revision += 1
                     item.finished_at = time.time()
                     if not self._finalize_terminal(item):
@@ -855,7 +871,21 @@ class RenderQueue:
                             error="Legacy queue admission cannot be established. Review and resubmit explicitly.")
                 legacy = self._item_from_dict(data)
                 self._items.append(legacy)
-                self._persist_history(legacy)
+                self._finalize_terminal(legacy)
+                continue
+            if data.get("error_category") == "admission_indeterminate" or (data.get("runtime") or {}).get("admission_indeterminate"):
+                try:
+                    pending = self._item_from_dict(data)
+                except (KeyError, OSError, ValueError):
+                    continue
+                pending.status, pending.phase = "error", "recovery_required"
+                pending.error_category = "admission_indeterminate"
+                pending.error = pending.error_message = (
+                    "Admission outcome was unverified prior to restart. Cancel or reconcile this job ID explicitly."
+                )
+                pending.runtime["admission_indeterminate"] = True
+                # Keep visible in explicit recovery_required state (never auto-execute on restart!).
+                self._items.append(pending)
                 continue
             if data.get("status") == "queued" and (data.get("prompt_id") or
                     data.get("phase") in POST_SUBMIT_PHASES or (data.get("runtime") or {}).get("submission_token")):
@@ -919,7 +949,7 @@ class RenderQueue:
             except OSError:
                 # A directory flush may fail after replacement. When the receipt is
                 # observable, its state is authoritative in all current views.
-                if self._has_committed_terminal_history(item.id) != snapshot:
+                if self._has_committed_terminal_history(item.id) != json.loads(json.dumps(snapshot)):
                     raise
             existing = snapshot
 

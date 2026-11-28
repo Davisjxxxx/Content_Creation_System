@@ -1,17 +1,28 @@
 #!/usr/bin/env bash
-# Install the Avatar V2 desktop launcher (.desktop entry + icon) for the current user.
+# Install the Avatar V2 desktop launcher (.desktop entry + original heart icons) for the current user.
+# Pass --icons-only to install/refresh all 8 heart icon sizes without modifying existing .desktop launchers.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ICON_DIR="$HOME/.local/share/icons/hicolor"
 APPS_DIR="$HOME/.local/share/applications"
+ICONS_ONLY=0
+if [ "${1:-}" = "--icons-only" ]; then
+    ICONS_ONLY=1
+fi
 
-mkdir -p "$ICON_DIR/128x128/apps" "$ICON_DIR/256x256/apps" "$ICON_DIR/512x512/apps" "$APPS_DIR"
-
-for size in 128 256 512; do
+for size in 16 24 32 48 64 128 256 512; do
+    mkdir -p "$ICON_DIR/${size}x${size}/apps"
     cp -f "$APP_DIR/assets/icons/avatar_v2_${size}.png" "$ICON_DIR/${size}x${size}/apps/avatar-v2.png"
 done
+gtk-update-icon-cache -f -t "$ICON_DIR" 2>/dev/null || true
 
+if [ "$ICONS_ONLY" -eq 1 ]; then
+    echo "Icons installed (16..512px): $ICON_DIR"
+    exit 0
+fi
+
+mkdir -p "$APPS_DIR"
 sed "s|__APP_DIR__|$APP_DIR|g" "$APP_DIR/scripts/avatar-v2.desktop.in" > "$APPS_DIR/avatar-v2.desktop"
 chmod +x "$APP_DIR/scripts/launch_avatar_v2.sh"
 
@@ -27,4 +38,4 @@ if [ -d "$DESKTOP_DIR" ]; then
 fi
 
 echo "Launcher installed: $APPS_DIR/avatar-v2.desktop"
-echo "Icon installed: $ICON_DIR"
+echo "Icons installed (16..512px): $ICON_DIR"

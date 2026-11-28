@@ -698,7 +698,11 @@ class PresenterMixin:
         if limit_error:
             return {"ok": False, "error": limit_error}
         items = [self._runway_queue_item(build, payload, f"{lesson['title']} · {segment['title']}") for segment, build in builds]
-        queue_ids = self.queue.add_many(items)
+        from .render_queue import AdmissionIndeterminate
+        try:
+            queue_ids = self.queue.add_many(items)
+        except AdmissionIndeterminate as exc:
+            return {**exc.public(), "recovery_required": True}
         store = self._lessons()
         for (segment, build), queue_id in zip(builds, queue_ids):
             store.record_render(lesson_id, segment["id"], {"status": "queued", "queue_id": queue_id,

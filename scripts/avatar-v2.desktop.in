@@ -8,4 +8,4 @@ Icon=avatar-v2
 Terminal=false
 Categories=Graphics;AudioVideo;Video;
 StartupNotify=true
-StartupWMClass=Avatar V2
+StartupWMClass=avatar-v2

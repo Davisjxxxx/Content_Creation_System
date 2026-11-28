@@ -18,6 +18,10 @@ a = Analysis(
         (os.path.join(os.path.dirname(SPECPATH), "workflows", "animatediff_sdxl_api.json"), "workflows"),
         (os.path.join(os.path.dirname(SPECPATH), "workflows", "wan22_i2v_14b_gguf_api.json"), "workflows"),
         (os.path.join(os.path.dirname(SPECPATH), "workflows", "wan22_i2v_5b_turbo_gguf_api.json"), "workflows"),
+        *[
+            (os.path.join(os.path.dirname(SPECPATH), "assets", "icons", f"avatar_v2_{size}.png"), "assets/icons")
+            for size in (16, 24, 32, 48, 64, 128, 256, 512)
+        ],
     ],
     hiddenimports=hiddenimports,
     hookspath=[],

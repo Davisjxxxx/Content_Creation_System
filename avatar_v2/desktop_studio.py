@@ -1269,9 +1269,11 @@ class StudioMixin:
                 return {"ok": False, "error": engine["message"] + " Try again when it says ready."}
             try:
                 items = self._studio_scene_items(options) if action == "scene" else [self._studio_local_move(options)]
+                queue_ids = self.queue.add_many(items)
+            except AdmissionIndeterminate as exc:
+                return {**exc.public(), "action": action, "recovery_required": True}
             except (ValueError, OSError) as exc:
                 return {"ok": False, "error": str(exc)}
-            queue_ids = self.queue.add_many(items)
             return {"ok": True, "action": action, "queue_id": queue_ids[0],
                     "queued": [{"queue_id": queue_id} for queue_id in queue_ids], "total_credits": 0, "local": True,
                     "shots": len(items), "minutes": local_engine.ESTIMATED_MINUTES * len(items)}

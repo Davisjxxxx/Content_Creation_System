@@ -3081,7 +3081,10 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 if entry["label"]:
                     label = f"{base_label or ('presenter variation' if entry['key'] else 'runway still')} · {entry['label']}"
                 items.append(self._runway_queue_item(build, payload, label))
-            queue_ids = self.queue.add_many(items)
+            try:
+                queue_ids = self.queue.add_many(items)
+            except AdmissionIndeterminate as exc:
+                return {**exc.public(), "recovery_required": True}
             return {
                 "ok": True,
                 "queue_id": queue_ids[0],
@@ -3245,6 +3248,55 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         return {"ok": bool(created), "created": created, "errors": errors}
 
 
+_APP_ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
+
+
+def _resolve_app_icon_paths() -> list[Path]:
+    """Locate the preserved original Avatar V2 heart icon PNGs across frozen and source layouts."""
+    roots: list[Path] = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        roots.append(Path(meipass) / "assets" / "icons")
+    roots.append(Path(__file__).resolve().parent.parent / "assets" / "icons")
+    for icon_dir in roots:
+        if not icon_dir.is_dir():
+            continue
+        found = [icon_dir / f"avatar_v2_{size}.png" for size in _APP_ICON_SIZES if (icon_dir / f"avatar_v2_{size}.png").is_file()]
+        if found:
+            return found
+    return []
+
+
+def _configure_desktop_icon() -> str | None:
+    """Bind the original heart icon to GTK window/taskbar identity and return the 512px path for pywebview."""
+    icon_paths = _resolve_app_icon_paths()
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf, GLib, Gtk
+
+        GLib.set_prgname("avatar-v2")
+        GLib.set_application_name("Avatar V2")
+        pixbufs = []
+        for path in icon_paths:
+            try:
+                pixbufs.append(GdkPixbuf.Pixbuf.new_from_file(str(path)))
+            except Exception:
+                continue
+        if pixbufs:
+            Gtk.Window.set_default_icon_list(pixbufs)
+        else:
+            Gtk.Window.set_default_icon_name("avatar-v2")
+    except Exception:
+        pass
+    if not icon_paths:
+        return None
+    preferred = next((p for p in reversed(icon_paths) if p.name == "avatar_v2_512.png"), icon_paths[-1])
+    return str(preferred)
+
+
 def main() -> None:
     import webview
 
@@ -3255,6 +3307,8 @@ def main() -> None:
     ui_url = str(ui_path)
     if os.environ.get("AVATAR_V2_UITEST") == "1":
         ui_url += "?uitest=1"
+
+    icon_path = _configure_desktop_icon()
 
     api = DesktopAPI()
     try:  # start the local GPU engine (ComfyUI) in the background when it is installed
@@ -3275,7 +3329,7 @@ def main() -> None:
         confirm_close=False,
     )
     api._self_window = window
-    webview.start(debug=False)
+    webview.start(debug=False, icon=icon_path)
     api.shutdown_engine()  # close-down: free the GPU (stop queue work, /free, stop the engine process)
 
 

@@ -633,13 +633,15 @@ def revalidate_item_inspections(
     def _check_entry(path_str: str, entry: dict[str, Any]) -> dict[str, Any]:
         result = evidence.get(path_str)
         finality = item.get("renderer_finality") or {}
-        local_prompt = item.get("provider") == "comfyui" and item.get("prompt_id")
-        if local_prompt and (
-            not isinstance(finality, dict) or finality.get("prompt_id") != local_prompt
-            or not finality.get("endpoint") or not finality.get("client_id") or not finality.get("final_outputs")
-            or not isinstance(finality.get("files"), dict) or finality["files"].get(path_str) != entry.get("output_sha256")
-        ):
-            return _stale_entry(path_str, "unbound_final_output")
+        if item.get("provider") == "comfyui":
+            local_prompt = item.get("prompt_id")
+            if (
+                not local_prompt
+                or not isinstance(finality, dict) or finality.get("prompt_id") != local_prompt
+                or not finality.get("endpoint") or not finality.get("client_id") or not finality.get("final_outputs")
+                or not isinstance(finality.get("files"), dict) or finality["files"].get(path_str) != entry.get("output_sha256")
+            ):
+                return _stale_entry(path_str, "unbound_final_output")
         if (not result or entry.get("inspected") is False
                 or (entry.get("output_path") or path_str) != path_str
                 or item.get("status") != "done"
