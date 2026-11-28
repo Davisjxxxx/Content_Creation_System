@@ -1,0 +1,5065 @@
+{
+  "audit_report": {
+    "local_path": "/home/jd/avatar-rc5-astra.g2N97c/RC5_INDEPENDENT_RELEASE_REVIEW.md",
+    "sha256": "c3e3a625599bca5d673b1e6e9ff40a5a2413b07181cdfb63674dc98d6aa11509",
+    "git_commit": null,
+    "rc5_implementation_handoff": "71f9af89504617791d7ba6e926a0a5bd64286a09"
+  },
+  "original_fixture_digests": {
+    "bin/ffmpeg": "1d21ace259afc5d9718238035c26e78db0230809a9e15d840f10b915fe7cff1a",
+    "bin/nvidia-smi": "2c5f367c235247b59ea2004cedbdb82e8675d93ecf00214ddf02c5cc438e6e03",
+    "binary_probe.py": "a5e7aa742faf1b6878904b1a6f16653a2a5aca9c673a3c5fbae95b1424f7541f",
+    "boundary_probe.py": "67d9c0f46cfd78ff5542b269c236cd45e5f43fd8ad6df459e75abd117ac636fd",
+    "corrective_probe.py": "9a899b0cd90e1d7aadeb59177026b574c7a360865bbb5278774a5f8d9e6670c4"
+  },
+  "baseline": {
+    "admission": {
+      "admission_exception": "AdmissionRejected: fixture I/O error after real SQLite commit",
+      "committed_rows": [
+        [
+          "00-postcommit"
+        ]
+      ],
+      "provisional_retained": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-postcommit": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "88a0cfc80ac7675a6e2be9990732b08bece70350898fe3fcfad7ca0508fb46fc",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 949484602,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  949484602
+                ],
+                "resolved_graph_sha256": "841c63beb67f5f7e70f0c0a72d486293abfad1f9a7c5d7f4fd556d1d9196e91e"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "88a0cfc80ac7675a6e2be9990732b08bece70350898fe3fcfad7ca0508fb46fc",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 949484602,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  949484602
+                ],
+                "resolved_graph_sha256": "841c63beb67f5f7e70f0c0a72d486293abfad1f9a7c5d7f4fd556d1d9196e91e"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "aliases": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0",
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-original": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-alias": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "c865b5f999a5fcd15268ae2e38b015c73375663ea310f49747b18c3461c37bf3",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 618366019,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  618366019
+                ],
+                "resolved_graph_sha256": "01765351d54710bf36ca0e44d3142e729108fd23a62780deff82b708e4163805"
+              }
+            },
+            "01-alias": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "6254f60beabe65848ec36fd5d894e2b22a1fa4ab5b62e969af1fd45835aa7917",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 319992301,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  319992301
+                ],
+                "resolved_graph_sha256": "852c13b79fb83bfdecaa1f9342da1bc6d3491edc468d201e896d21d794834590"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "boundary_probe": {
+      "renderer": {
+        "direct": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "standalone": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "desktop": {
+          "free": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:45069 (no_record).",
+          "interrupt": "Refusing global_interrupt on unverified/unowned renderer http://127.0.0.1:45069 (no_record)."
+        },
+        "shared_stop": {
+          "ok": false,
+          "state": "READY",
+          "ownership": "shared_or_external",
+          "signalled": false,
+          "error": "ComfyUI is running as a shared or externally managed service not owned by Avatar V2 (no_record). Refusing to signal it."
+        },
+        "shared_free": {
+          "ok": false,
+          "error": "Refusing to send global /free to a renderer endpoint not verified as owned by Avatar V2 (no_record)."
+        },
+        "stale_record": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:45069 (pid_reused).",
+        "wrong_port": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:45749 (endpoint_port_mismatch:owned_45069_vs_target_45749).",
+        "wrong_address_family": "Refusing free_memory on unverified/unowned renderer http://[::1]:45069 (ipv6_listener_not_owned_on_port:45069).",
+        "changed_peer": "Refusing connected renderer operation: connected_peer_not_owned",
+        "peer_checks": 1,
+        "redirect": "Refusing HTTP redirect (307) on /free",
+        "owned_free": "allowed",
+        "owned_global_interrupt": "allowed",
+        "cleanup_no_measurement": {
+          "cleanup_performed": true,
+          "effective": false,
+          "telemetry_status": "unavailable",
+          "vram_released_verified": false
+        },
+        "cleanup_error": {
+          "cleanup_performed": false,
+          "error": "OSError: fixture cleanup failure",
+          "vram_released_verified": false
+        },
+        "stale_gpu_mode": "cpu_only",
+        "transport_posts": [
+          [
+            45069,
+            "/free"
+          ],
+          [
+            45069,
+            "/free"
+          ],
+          [
+            45069,
+            "/interrupt"
+          ],
+          [
+            45069,
+            "/free"
+          ]
+        ]
+      },
+      "filesystem": {
+        "archive_link_siblings": [
+          "occupied_323f2b55dea44277b26ba87d7f067d37.png",
+          "occupied_c9e65094aa9240abadb233ff0a4cbcd1.png"
+        ],
+        "archive_link_bytes_equal": true,
+        "late_collision_intact": true,
+        "concurrent_new_outputs": 6,
+        "original_intact": true,
+        "provenance_unchanged": "external provenance note",
+        "first_import_rejected": [
+          {
+            "file": "original.png",
+            "reason": "Provenance destination is already occupied."
+          }
+        ],
+        "retry_claims_import": true,
+        "listed_after_retry": 0,
+        "staged_correct_bytes": true,
+        "renderer_local_input_link_preserved": true
+      },
+      "inspection": {
+        "healthy": {
+          "history": "Requirements verified",
+          "studio": "Requirements verified",
+          "per_output": {
+            "candidate.png": "Requirements verified",
+            "alternate.png": "Not inspected"
+          }
+        },
+        "historical_best_removed": {
+          "history": "Requirements verified",
+          "studio": "Requirements verified",
+          "per_output": {
+            "candidate.png": "Requirements verified",
+            "alternate.png": "Not inspected"
+          }
+        },
+        "missing_requirement": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_reference": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_candidate": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        }
+      },
+      "partial_rss": {
+        "valid": false,
+        "members": [
+          300,
+          301
+        ],
+        "admissible_rss_kb": 0,
+        "error": "proc_status_vmrss_unreadable"
+      }
+    },
+    "corrective_probe": {
+      "initial": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "candidate": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [
+          "targeted_image_edit"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "healthy": {
+        "phase": "complete",
+        "status": "done",
+        "generation_calls": [
+          "targeted_image_edit",
+          "prompt_refinement"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": [
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ]
+      },
+      "acknowledgement": {
+        "base": "base-ack",
+        "corrections": [
+          {
+            "token": "fixture-corrective-token",
+            "workflow": "builtin:flux2_txt2img",
+            "prompt_id": "corrective-ack"
+          }
+        ]
+      },
+      "correction_archive": {
+        "new_file": "improved_626c3cefc2354414991f1f7a32647165.png",
+        "original_preserved": true,
+        "candidate_matches": true
+      },
+      "late_registry_replacement": {
+        "voiceover_claim": {
+          "ok": true,
+          "voiceover": "added",
+          "file": "source_voiceover.mp4"
+        },
+        "external_inode": 924642,
+        "registered_path_inode": 924642,
+        "verified_managed": true,
+        "reason": "MediaOwnershipResult(classification='generated_output', deletable=True, canonical_path='/home/test/source_voiceover.mp4', reason='Verified Avatar V2 managed asset (generated_output, job=late-binding).')"
+      }
+    },
+    "media": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0",
+            "/history/1",
+            "/history/2",
+            "/history/3",
+            "/history/4",
+            "/history/5"
+          ],
+          "queue_state": {
+            "00-valid": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-one-byte": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'"
+            ],
+            "02-truncated": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'"
+            ],
+            "03-wrong": [
+              "error",
+              "failed",
+              "render_failed",
+              "ValueError: Image format disagrees with filename: wrong.png"
+            ],
+            "04-empty": [
+              "error",
+              "failed",
+              "render_failed",
+              "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact."
+            ],
+            "05-preview": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-valid": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "c2cc407c1c0df362bd342269a2d58b90b017e558851c8ddfe9036161a8a200a1",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 912162185,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  912162185
+                ],
+                "resolved_graph_sha256": "954633f92f4ef6c79add5dde17e9b20769f455152ca1b35750328cd5f47679bc"
+              }
+            },
+            "01-one-byte": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "1",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'",
+              "receipt_sha256": "4a882fc90ed376584206bbf14fa61db103f77eb085a763e0577bba2c5953c49b",
+              "outputs": [
+                "/home/test/renderer-output/short.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1171472454,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1171472454
+                ],
+                "resolved_graph_sha256": "d107df61123346a3a8f0e37e974eedb5fe76379951e81c100c00a8b62f558cf0"
+              }
+            },
+            "02-truncated": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "2",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'",
+              "receipt_sha256": "841c65e36598b561b479050a5cab01df7f038d5650ebfafdb6469f67ef0d8f10",
+              "outputs": [
+                "/home/test/renderer-output/truncated.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 535126880,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  535126880
+                ],
+                "resolved_graph_sha256": "053a9c686bfb52e51852b310b44bf8e460e9ada530a822abfe6eff7276830eba"
+              }
+            },
+            "03-wrong": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "3",
+              "error": "ValueError: Image format disagrees with filename: wrong.png",
+              "receipt_sha256": "a1a8629ce65c3d9891fcbd81682f42001defa5595a416789ab615649ac0624e3",
+              "outputs": [
+                "/home/test/renderer-output/wrong.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1160984337,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1160984337
+                ],
+                "resolved_graph_sha256": "66b72cfa6f80e48242a9704e835cce22ece682388cdf095cb5d7cd22659a0a0e"
+              }
+            },
+            "04-empty": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "4",
+              "error": "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact.",
+              "receipt_sha256": "e5727e14e20b0c77332144f95e8fb09dd723623fd51f2b072373c95f65e17456",
+              "outputs": [
+                "/home/test/renderer-output/empty.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1580570382,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1580570382
+                ],
+                "resolved_graph_sha256": "5c296132f9a3bf8055e8256c08c6b139205ac83f59b08dba09eba0b43acb9d63"
+              }
+            },
+            "05-preview": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "5",
+              "error": "",
+              "receipt_sha256": "4fb9599bcf011a23753f56054dbbfb315bc6c9670638ac9103ca387573434ac4",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 543899560,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  543899560
+                ],
+                "resolved_graph_sha256": "c21e7c87529ed3eee068162a2e6313bd3ecee705163e22594ffb4ada0e6393b1"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal": [
+              "error",
+              "failed",
+              "persistence_failed",
+              "Failed to persist finished render record: PermissionError: [Errno 13] Permission denied: '/home/test/app/queue/items/00-terminal.json'"
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "c4ca15c4eb7a49ebfba5f33b201df5a79970ecbff900e49c01854ae79c7c00c3",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 32445804,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  32445804
+                ],
+                "resolved_graph_sha256": "8e1b93eae86ed95cb7cdce599c25efd80ea0e403659f740c7d0c350139eb29ac"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "c4ca15c4eb7a49ebfba5f33b201df5a79970ecbff900e49c01854ae79c7c00c3",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 32445804,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  32445804
+                ],
+                "resolved_graph_sha256": "8e1b93eae86ed95cb7cdce599c25efd80ea0e403659f740c7d0c350139eb29ac"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "source_blackbox": {
+    "ack-loss": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-ack-loss": [
+              "running",
+              "rendering",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {}
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-ack-loss": [
+              "error",
+              "recovery_required",
+              "recovery_required",
+              "Local render was interrupted after submission to ComfyUI; inspect the previous output or retry explicitly."
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-ack-loss": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "Local render was interrupted after submission to ComfyUI; inspect the previous output or retry explicitly.",
+              "receipt_sha256": "0a273be44fc65c68380be1946a438c29a7b21232d088dfc03485108f61acedfa",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 471610028,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  471610028
+                ],
+                "resolved_graph_sha256": "8e5deae78f47e8b550b66f2d4bdcfa380bd02c697132acd457a6fbca87864867"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ack-write-fail": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [],
+          "queue_state": {
+            "00-ack-write": [
+              "error",
+              "recovery_required",
+              "permission_error",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.78.a0338624.tmp'"
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {
+            "00-ack-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.78.a0338624.tmp'",
+              "receipt_sha256": "f95fd1beab0d4f9b5d76f0f31352d3673e0354e8958db7b4ef563a3fee318114",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1561657965,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1561657965
+                ],
+                "resolved_graph_sha256": "e71691c6ac6e3660661e3e3ca836931c8f952926db90898b1176ccf5e339ad49"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-ack-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.78.a0338624.tmp'",
+              "receipt_sha256": "f95fd1beab0d4f9b5d76f0f31352d3673e0354e8958db7b4ef563a3fee318114",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1561657965,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1561657965
+                ],
+                "resolved_graph_sha256": "e71691c6ac6e3660661e3e3ca836931c8f952926db90898b1176ccf5e339ad49"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "admission": {
+      "admission_returned": "00-postcommit",
+      "committed_rows": [
+        [
+          "00-postcommit"
+        ]
+      ],
+      "provisional_retained": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-postcommit": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "eebbe585bb4d5c038df8930e17cc9c17e693cc73d14fcaf9bb3bcef2aeba4fb5",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 201864980,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  201864980
+                ],
+                "resolved_graph_sha256": "99db417fde6a5c46b3221d4b54d493f1dfc9f6c29ac9c779ef43b851f9bedd28"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "eebbe585bb4d5c038df8930e17cc9c17e693cc73d14fcaf9bb3bcef2aeba4fb5",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 201864980,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  201864980
+                ],
+                "resolved_graph_sha256": "99db417fde6a5c46b3221d4b54d493f1dfc9f6c29ac9c779ef43b851f9bedd28"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "aliases": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-original": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-alias": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "adcda0666ef38ad923cad2ac98f361da6a86a96748f143342b2612ba5196077c",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 28071025,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  28071025
+                ],
+                "resolved_graph_sha256": "1a6b14063986a0a1675a54b0ab11240bfc731f3d9461052fb5958258729195e7"
+              }
+            },
+            "01-alias": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "receipt_sha256": "3d44a45c1c37e41667f0e82c4ec4968c998e01706d45a1555e2b5eb1bc71e6f2",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1512886569,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1512886569
+                ],
+                "resolved_graph_sha256": "5cd7c8074c81c270be8131caec750fa5bc1789fd64134d103e87785bb769e48e"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "adcda0666ef38ad923cad2ac98f361da6a86a96748f143342b2612ba5196077c",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 28071025,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  28071025
+                ],
+                "resolved_graph_sha256": "1a6b14063986a0a1675a54b0ab11240bfc731f3d9461052fb5958258729195e7"
+              }
+            },
+            "01-alias": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "receipt_sha256": "3d44a45c1c37e41667f0e82c4ec4968c998e01706d45a1555e2b5eb1bc71e6f2",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1512886569,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1512886569
+                ],
+                "resolved_graph_sha256": "5cd7c8074c81c270be8131caec750fa5bc1789fd64134d103e87785bb769e48e"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "boundary_probe": {
+      "renderer": {
+        "direct": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "standalone": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "desktop": {
+          "free": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:38695 (no_record).",
+          "interrupt": "Refusing global_interrupt on unverified/unowned renderer http://127.0.0.1:38695 (no_record)."
+        },
+        "shared_stop": {
+          "ok": false,
+          "state": "READY",
+          "ownership": "shared_or_external",
+          "signalled": false,
+          "error": "ComfyUI is running as a shared or externally managed service not owned by Avatar V2 (no_record). Refusing to signal it."
+        },
+        "shared_free": {
+          "ok": false,
+          "error": "Refusing to send global /free to a renderer endpoint not verified as owned by Avatar V2 (no_record)."
+        },
+        "stale_record": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:38695 (pid_reused).",
+        "wrong_port": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:41081 (endpoint_port_mismatch:owned_38695_vs_target_41081).",
+        "wrong_address_family": "Refusing free_memory on unverified/unowned renderer http://[::1]:38695 (ipv6_listener_not_owned_on_port:38695).",
+        "changed_peer": "Refusing connected renderer operation: connected_peer_not_owned",
+        "peer_checks": 1,
+        "redirect": "Refusing HTTP redirect (307) on /free",
+        "owned_free": "allowed",
+        "owned_global_interrupt": "allowed",
+        "cleanup_no_measurement": {
+          "cleanup_performed": true,
+          "effective": false,
+          "telemetry_status": "unavailable",
+          "vram_released_verified": false
+        },
+        "cleanup_error": {
+          "cleanup_performed": false,
+          "error": "OSError: fixture cleanup failure",
+          "vram_released_verified": false
+        },
+        "stale_gpu_mode": "cpu_only",
+        "transport_posts": [
+          [
+            38695,
+            "/free"
+          ],
+          [
+            38695,
+            "/free"
+          ],
+          [
+            38695,
+            "/interrupt"
+          ],
+          [
+            38695,
+            "/free"
+          ]
+        ]
+      },
+      "filesystem": {
+        "archive_link_siblings": [
+          "occupied_615408cbc0c149ed9c596cac261b5260.png",
+          "occupied_a7fa0d21251a4664be34d09f24cc6392.png"
+        ],
+        "archive_link_bytes_equal": true,
+        "late_collision_intact": true,
+        "concurrent_new_outputs": 6,
+        "original_intact": true,
+        "provenance_unchanged": "external provenance note",
+        "first_import_rejected": [
+          {
+            "file": "original.png",
+            "reason": "Provenance destination is already occupied."
+          }
+        ],
+        "retry_claims_import": true,
+        "listed_after_retry": 0,
+        "staged_correct_bytes": true,
+        "renderer_local_input_link_preserved": true
+      },
+      "inspection": {
+        "healthy": {
+          "history": "Requirements verified",
+          "studio": "Requirements verified",
+          "per_output": {
+            "candidate.png": "Requirements verified",
+            "alternate.png": "Not inspected"
+          }
+        },
+        "historical_best_removed": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "alternate.png": "Not inspected"
+          }
+        },
+        "missing_requirement": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_reference": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_candidate": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        }
+      },
+      "partial_rss": {
+        "valid": false,
+        "members": [
+          300,
+          301
+        ],
+        "admissible_rss_kb": 0,
+        "error": "proc_status_vmrss_unreadable"
+      }
+    },
+    "corrective_probe": {
+      "initial": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "candidate": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [
+          "targeted_image_edit"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "healthy": {
+        "phase": "complete",
+        "status": "done",
+        "generation_calls": [
+          "targeted_image_edit",
+          "prompt_refinement"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": [
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ]
+      },
+      "acknowledgement": {
+        "base": "base-ack",
+        "corrections": [
+          {
+            "token": "fixture-corrective-token",
+            "workflow": "builtin:flux2_txt2img",
+            "prompt_id": "corrective-ack",
+            "renderer_endpoint": null
+          }
+        ]
+      },
+      "correction_archive": {
+        "new_file": "improved_f1a01ac139d14964a80bb8cd7de812ec.png",
+        "original_preserved": true,
+        "candidate_matches": true
+      },
+      "late_registry_replacement": {
+        "voiceover_claim": {
+          "ok": false,
+          "voiceover": "not added: Could not post-process the audio of source.mp4: OSError"
+        },
+        "external_inode": 1051246,
+        "registered_path_inode": 1051246,
+        "verified_managed": false,
+        "reason": "MediaOwnershipResult(classification='external_original', deletable=False, canonical_path='/home/test/source_voiceover.mp4', reason='No verified Avatar V2 managed-asset ownership record exists for this file; refusing physical deletion.')"
+      }
+    },
+    "indeterminate": {
+      "indeterminate_ids": [
+        "00-indeterminate"
+      ],
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-indeterminate": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-indeterminate": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "0b13daad31bd28b9e80f1201a4245e57b722384839daa01326d27d7e6aa82424",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1977218589,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1977218589
+                ],
+                "resolved_graph_sha256": "3d0f6a052c8a389a451e9804ba755d663da26dc175abc28e0f953499609e233a"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-indeterminate": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "0b13daad31bd28b9e80f1201a4245e57b722384839daa01326d27d7e6aa82424",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1977218589,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1977218589
+                ],
+                "resolved_graph_sha256": "3d0f6a052c8a389a451e9804ba755d663da26dc175abc28e0f953499609e233a"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "media": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0",
+            "/history/1",
+            "/history/2",
+            "/history/3",
+            "/history/4",
+            "/history/5"
+          ],
+          "queue_state": {
+            "00-valid": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-one-byte": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'"
+            ],
+            "02-truncated": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'"
+            ],
+            "03-wrong": [
+              "error",
+              "failed",
+              "render_failed",
+              "ValueError: Image format disagrees with filename: wrong.png"
+            ],
+            "04-empty": [
+              "error",
+              "failed",
+              "render_failed",
+              "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact."
+            ],
+            "05-preview": [
+              "error",
+              "failed",
+              "render_failed",
+              "ComfyUIExecutionError: Renderer completed without a final output artifact"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-valid": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "92e63706d755180277ff5040f582779cbebfa363ddc3a93f7ff8e4a0c77bfebf",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 35024952,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  35024952
+                ],
+                "resolved_graph_sha256": "eeb68904db3dd7c93c248e3487e8906c5f5f3d5d0b6f00ec1750b142ed52409d"
+              }
+            },
+            "01-one-byte": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "1",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'",
+              "receipt_sha256": "f73f3ddafbb218a93ff5a279a272c71dd099ba70fa8550970e9815e199c63830",
+              "outputs": [
+                "/home/test/renderer-output/short.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 374594007,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  374594007
+                ],
+                "resolved_graph_sha256": "6e140812154b5c068a501624333ef974ef6e8cc16b719cfbba559c5ea3f7c191"
+              }
+            },
+            "02-truncated": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "2",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'",
+              "receipt_sha256": "bb9dda943dc98a36b14adbfd0768ad149dd554390e19de915c60302b2d382ad7",
+              "outputs": [
+                "/home/test/renderer-output/truncated.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1982072651,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1982072651
+                ],
+                "resolved_graph_sha256": "9c6cd940a24bbfe6ed5023573c876e37ad98085e7b1071db216ca3c45ab4c04f"
+              }
+            },
+            "03-wrong": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "3",
+              "error": "ValueError: Image format disagrees with filename: wrong.png",
+              "receipt_sha256": "e6231ba7acc4b4005ef6b6ba460cad32cdedbd48d437649ea6a2f4c03c8ec8dc",
+              "outputs": [
+                "/home/test/renderer-output/wrong.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 739181901,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  739181901
+                ],
+                "resolved_graph_sha256": "edaea7d2b9bb7e16b0b333992957babb552f20d5b62dfb40c3ae43768a793d19"
+              }
+            },
+            "04-empty": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "4",
+              "error": "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact.",
+              "receipt_sha256": "270162d006cb893022504a90321a63c4b220c2e67c0e7cd3b83a2e10993d797b",
+              "outputs": [
+                "/home/test/renderer-output/empty.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1217087847,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1217087847
+                ],
+                "resolved_graph_sha256": "b61171aed0e85df9fc21a95fb5c7a5f8bd432f0764c3238b1e41e28d0d17ece3"
+              }
+            },
+            "05-preview": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "5",
+              "error": "ComfyUIExecutionError: Renderer completed without a final output artifact",
+              "receipt_sha256": "23e6ef6ad993263dce4463690a2ce131ad67fcab4dbda7118ba4092ed1909fd6",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 271081085,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  271081085
+                ],
+                "resolved_graph_sha256": "9741918803c100fb09b36adb65e0f7c8c1fe55ef68f6cd6f37f21559e7ed87c8"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rejected": {
+      "definitive_rejection": "00-rejected",
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "01-positive": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "01-positive": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "967f68385529b67aa64e861df6eef29f7439899c7582523d469bd1d591263114",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 579876484,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  579876484
+                ],
+                "resolved_graph_sha256": "db23d11bfd8036ef4685b8024fc534de56d6ac15f17f92916df53672219c8836"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "01-positive": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "967f68385529b67aa64e861df6eef29f7439899c7582523d469bd1d591263114",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 579876484,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  579876484
+                ],
+                "resolved_graph_sha256": "db23d11bfd8036ef4685b8024fc534de56d6ac15f17f92916df53672219c8836"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal-write": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal-write": [
+              "error",
+              "recovery_required",
+              "persistence_failed",
+              "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.78.b385ca1d.tmp'"
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {}
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal-write": [
+              "error",
+              "recovery_required",
+              "persistence_failed",
+              "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.78.b385ca1d.tmp'"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-terminal-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.78.b385ca1d.tmp'",
+              "receipt_sha256": "a7277013bd5e99a0c2c68a57fd818496fd57a49e18ac16865a678c2b13487c80",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 16864330,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  16864330
+                ],
+                "resolved_graph_sha256": "6ca78a58863570167178b815e5c9e9e77a478bf1a90b1526049ae91514281517"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "76d768e734d2f2806ed4f67d62b4337d127f7bdddd1aeb7e222c2c51a4367f75",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1832528086,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1832528086
+                ],
+                "resolved_graph_sha256": "7a8049e4184e50f52afc1af8d1b863f9379a5a25203d03f0763b3bb733f6bf4e"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "76d768e734d2f2806ed4f67d62b4337d127f7bdddd1aeb7e222c2c51a4367f75",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1832528086,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1832528086
+                ],
+                "resolved_graph_sha256": "7a8049e4184e50f52afc1af8d1b863f9379a5a25203d03f0763b3bb733f6bf4e"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "voice": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-voice": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-voice": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "3fb978341754ead8e8c0b8445d1083f0d480d7d1a4764638a6faa3b5e064137a",
+              "outputs": [
+                "/home/test/renderer-output/clip_voiceover_b9bc9e2efac9451daf06c87aa9c2252a.mp4",
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip_voiceover_b9bc9e2efac9451daf06c87aa9c2252a.mp4",
+                  "exists": true,
+                  "size_bytes": 19332,
+                  "sha256": "0728d03e9f33982f02ca899b5caa494e00f20aba8cbb4219a5fe57dc86337dc4"
+                },
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1394813501,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "bd45d02fb8e886c9809aa97fc432fbfd21214cd4c34f8a73e9dfaac1041f4e29"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-voice": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "3fb978341754ead8e8c0b8445d1083f0d480d7d1a4764638a6faa3b5e064137a",
+              "outputs": [
+                "/home/test/renderer-output/clip_voiceover_b9bc9e2efac9451daf06c87aa9c2252a.mp4",
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip_voiceover_b9bc9e2efac9451daf06c87aa9c2252a.mp4",
+                  "exists": true,
+                  "size_bytes": 19332,
+                  "sha256": "0728d03e9f33982f02ca899b5caa494e00f20aba8cbb4219a5fe57dc86337dc4"
+                },
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1394813501,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "bd45d02fb8e886c9809aa97fc432fbfd21214cd4c34f8a73e9dfaac1041f4e29"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wrong-echo": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/usr/bin/python3.14",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-echo": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RendererSubmissionError: Renderer history does not prove association with this submission"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-echo": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RendererSubmissionError: Renderer history does not prove association with this submission",
+              "receipt_sha256": "59c0dccb3e7a0a56c00cc2b16fd10d3f112385b0987ea148c4480be5d9dc579a",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 876462181,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  876462181
+                ],
+                "resolved_graph_sha256": "73a8ffa309eac7a8411e28659ddfe276851f34e5b900cc68a73068f076c01f11"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "packaged": {
+    "ack-loss": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-ack-loss": [
+              "running",
+              "rendering",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {}
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-ack-loss": [
+              "error",
+              "recovery_required",
+              "recovery_required",
+              "Local render was interrupted after submission to ComfyUI; inspect the previous output or retry explicitly."
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-ack-loss": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "Local render was interrupted after submission to ComfyUI; inspect the previous output or retry explicitly.",
+              "receipt_sha256": "8af88f2c7571771146c726d56e736d104840ab95f6d19a1c893662e4be9362ec",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 380432993,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  380432993
+                ],
+                "resolved_graph_sha256": "172926cb777638117fb824a867c0dce67acacbc6cfdc2e2ed211da60497b8c61"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ack-write-fail": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [],
+          "queue_state": {
+            "00-ack-write": [
+              "error",
+              "recovery_required",
+              "permission_error",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.80.6c66b699.tmp'"
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {
+            "00-ack-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.80.6c66b699.tmp'",
+              "receipt_sha256": "49ef5614a37b8d67f2e5d18e9b9aa7719165dc6df07afa5389d155007b576989",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1543193615,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1543193615
+                ],
+                "resolved_graph_sha256": "ea9a8cc44a2d7efd4acdbd66365b7e34617704130dc95abde7d680aee9acc554"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-ack-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': [Errno 13] Permission denied: '/home/test/app/queue/items/.00-ack-write.json.80.6c66b699.tmp'",
+              "receipt_sha256": "49ef5614a37b8d67f2e5d18e9b9aa7719165dc6df07afa5389d155007b576989",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1543193615,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1543193615
+                ],
+                "resolved_graph_sha256": "ea9a8cc44a2d7efd4acdbd66365b7e34617704130dc95abde7d680aee9acc554"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "admission": {
+      "admission_returned": "00-postcommit",
+      "committed_rows": [
+        [
+          "00-postcommit"
+        ]
+      ],
+      "provisional_retained": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-postcommit": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "af9bf649bee230c762fcad0c337daa16bcaba83aba2a5121702e3f86cc91ad9b",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1029643252,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1029643252
+                ],
+                "resolved_graph_sha256": "c2883e042b1ed120620b74e76f7220b00ccc34a3c375c1bc56bced641194235d"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-postcommit": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "af9bf649bee230c762fcad0c337daa16bcaba83aba2a5121702e3f86cc91ad9b",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1029643252,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1029643252
+                ],
+                "resolved_graph_sha256": "c2883e042b1ed120620b74e76f7220b00ccc34a3c375c1bc56bced641194235d"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "aliases": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-original": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-alias": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "76aeaf19c91b6bb8c04ab14af120f22a0cb07b426c6591e67297d4f7135af1d9",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1096847929,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1096847929
+                ],
+                "resolved_graph_sha256": "465b32d062efe8b970d03513d4b6ec4330f903bb31ec2ae8b16ecad519311560"
+              }
+            },
+            "01-alias": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "receipt_sha256": "3e610c8b2b8c18133b4c3435a3112e0fe71be33ecddb930a495b6c4a42c05b65",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1707402410,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1707402410
+                ],
+                "resolved_graph_sha256": "c395cdbc076d5848e7a5988e44061f69b9143a2b9d91cce1434b1f312fe76bba"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "76aeaf19c91b6bb8c04ab14af120f22a0cb07b426c6591e67297d4f7135af1d9",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1096847929,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1096847929
+                ],
+                "resolved_graph_sha256": "465b32d062efe8b970d03513d4b6ec4330f903bb31ec2ae8b16ecad519311560"
+              }
+            },
+            "01-alias": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "receipt_sha256": "3e610c8b2b8c18133b4c3435a3112e0fe71be33ecddb930a495b6c4a42c05b65",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1707402410,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1707402410
+                ],
+                "resolved_graph_sha256": "c395cdbc076d5848e7a5988e44061f69b9143a2b9d91cce1434b1f312fe76bba"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "boundary_probe": {
+      "renderer": {
+        "direct": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "standalone": {
+          "free": "Missing renderer ownership authorization for free_memory",
+          "interrupt": "Missing renderer ownership authorization for global_interrupt"
+        },
+        "desktop": {
+          "free": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:35349 (no_record).",
+          "interrupt": "Refusing global_interrupt on unverified/unowned renderer http://127.0.0.1:35349 (no_record)."
+        },
+        "shared_stop": {
+          "ok": false,
+          "state": "READY",
+          "ownership": "shared_or_external",
+          "signalled": false,
+          "error": "ComfyUI is running as a shared or externally managed service not owned by Avatar V2 (no_record). Refusing to signal it."
+        },
+        "shared_free": {
+          "ok": false,
+          "error": "Refusing to send global /free to a renderer endpoint not verified as owned by Avatar V2 (no_record)."
+        },
+        "stale_record": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:35349 (pid_reused).",
+        "wrong_port": "Refusing free_memory on unverified/unowned renderer http://127.0.0.1:46269 (endpoint_port_mismatch:owned_35349_vs_target_46269).",
+        "wrong_address_family": "Refusing free_memory on unverified/unowned renderer http://[::1]:35349 (ipv6_listener_not_owned_on_port:35349).",
+        "changed_peer": "Refusing connected renderer operation: connected_peer_not_owned",
+        "peer_checks": 1,
+        "redirect": "Refusing HTTP redirect (307) on /free",
+        "owned_free": "allowed",
+        "owned_global_interrupt": "allowed",
+        "cleanup_no_measurement": {
+          "cleanup_performed": true,
+          "effective": false,
+          "telemetry_status": "unavailable",
+          "vram_released_verified": false
+        },
+        "cleanup_error": {
+          "cleanup_performed": false,
+          "error": "OSError: fixture cleanup failure",
+          "vram_released_verified": false
+        },
+        "stale_gpu_mode": "cpu_only",
+        "transport_posts": [
+          [
+            35349,
+            "/free"
+          ],
+          [
+            35349,
+            "/free"
+          ],
+          [
+            35349,
+            "/interrupt"
+          ],
+          [
+            35349,
+            "/free"
+          ]
+        ]
+      },
+      "filesystem": {
+        "archive_link_siblings": [
+          "occupied_54f92a55d9954ceba0cfdb7f505e1364.png",
+          "occupied_fcae58b8419449978008faf027d4829c.png"
+        ],
+        "archive_link_bytes_equal": true,
+        "late_collision_intact": true,
+        "concurrent_new_outputs": 6,
+        "original_intact": true,
+        "provenance_unchanged": "external provenance note",
+        "first_import_rejected": [
+          {
+            "file": "original.png",
+            "reason": "Provenance destination is already occupied."
+          }
+        ],
+        "retry_claims_import": true,
+        "listed_after_retry": 0,
+        "staged_correct_bytes": true,
+        "renderer_local_input_link_preserved": true
+      },
+      "inspection": {
+        "healthy": {
+          "history": "Requirements verified",
+          "studio": "Requirements verified",
+          "viewer": "Requirements verified",
+          "per_output": {
+            "candidate.png": "Requirements verified",
+            "alternate.png": "Not inspected"
+          }
+        },
+        "historical_best_removed": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "viewer": "Not inspected",
+          "per_output": {
+            "alternate.png": "Not inspected"
+          }
+        },
+        "missing_requirement": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "viewer": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_reference": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "viewer": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        },
+        "changed_candidate": {
+          "history": "Not inspected",
+          "studio": "Not inspected",
+          "viewer": "Not inspected",
+          "per_output": {
+            "candidate.png": "Not inspected"
+          }
+        }
+      },
+      "partial_rss": {
+        "valid": false,
+        "members": [
+          300,
+          301
+        ],
+        "admissible_rss_kb": 0,
+        "error": "proc_status_vmrss_unreadable"
+      }
+    },
+    "corrective_probe": {
+      "initial": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "candidate": {
+        "phase": "recovery_required",
+        "status": "error",
+        "generation_calls": [
+          "targeted_image_edit"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": []
+      },
+      "healthy": {
+        "phase": "complete",
+        "status": "done",
+        "generation_calls": [
+          "targeted_image_edit",
+          "prompt_refinement"
+        ],
+        "checkpoints_attempted": [
+          [
+            "/home/test/base.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ],
+        "reinspection_checkpoints": [
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ],
+          [
+            "/home/test/base.png",
+            "/home/test/improved.png"
+          ]
+        ]
+      },
+      "acknowledgement": {
+        "base": "base-ack",
+        "corrections": [
+          {
+            "token": "fixture-corrective-token",
+            "workflow": "builtin:flux2_txt2img",
+            "prompt_id": "corrective-ack",
+            "renderer_endpoint": null
+          }
+        ]
+      },
+      "correction_archive": {
+        "new_file": "improved_2cd11acee25f404296eb52f10129bc2a.png",
+        "original_preserved": true,
+        "candidate_matches": true
+      },
+      "late_registry_replacement": {
+        "voiceover_claim": {
+          "ok": false,
+          "voiceover": "not added: Could not post-process the audio of source.mp4: OSError"
+        },
+        "external_inode": 967123,
+        "registered_path_inode": 967123,
+        "verified_managed": false,
+        "reason": "MediaOwnershipResult(classification='external_original', deletable=False, canonical_path='/home/test/source_voiceover.mp4', reason='No verified Avatar V2 managed-asset ownership record exists for this file; refusing physical deletion.')"
+      }
+    },
+    "duplicates": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-original": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-duplicate": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "c56d7c9ab74b0071317c588160c33199dbc6c649db190e22521c639228f6eab1",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 173821455,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  173821455
+                ],
+                "resolved_graph_sha256": "539c927b63e575f3631cc40e4184c7e78075f10e24bd90e051b3a7bc6497ec91"
+              }
+            },
+            "01-duplicate": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "receipt_sha256": "ba9d964a3890453a35bc29e2e48d7873284fe0a8547565985e9ef6a3212ff996",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1108538315,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1108538315
+                ],
+                "resolved_graph_sha256": "a1348754bfb3a7b6bafe1a51a3fa41a0290adbe3c9eb9bbc938f7f38cdc52b3a"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "indeterminate": {
+      "indeterminate_ids": [
+        "00-indeterminate"
+      ],
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-indeterminate": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-indeterminate": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "7b7c447a5ebc5fec3f68423d8a65d0bb2d4379935ce44d10b2ea3ef656cf8b94",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 562416471,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  562416471
+                ],
+                "resolved_graph_sha256": "8c0edec19f159095a64ea4d88daf0caa7feec3d3ec0793d67fffd9b7272b249c"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-indeterminate": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "7b7c447a5ebc5fec3f68423d8a65d0bb2d4379935ce44d10b2ea3ef656cf8b94",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 562416471,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  562416471
+                ],
+                "resolved_graph_sha256": "8c0edec19f159095a64ea4d88daf0caa7feec3d3ec0793d67fffd9b7272b249c"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "media": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0",
+            "/history/1",
+            "/history/2",
+            "/history/3",
+            "/history/4",
+            "/history/5"
+          ],
+          "queue_state": {
+            "00-valid": [
+              "done",
+              "complete",
+              "",
+              ""
+            ],
+            "01-one-byte": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'"
+            ],
+            "02-truncated": [
+              "error",
+              "failed",
+              "render_failed",
+              "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'"
+            ],
+            "03-wrong": [
+              "error",
+              "failed",
+              "render_failed",
+              "ValueError: Image format disagrees with filename: wrong.png"
+            ],
+            "04-empty": [
+              "error",
+              "failed",
+              "render_failed",
+              "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact."
+            ],
+            "05-preview": [
+              "error",
+              "failed",
+              "render_failed",
+              "ComfyUIExecutionError: Renderer completed without a final output artifact"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-valid": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "1732f528c061969344da8ab97956edad6cc00026936af755155316751dfceb80",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 786695534,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  786695534
+                ],
+                "resolved_graph_sha256": "3d9f02ca7cd496e71836da873b83965a673ad053a9c89b78e85dfafd761c3c91"
+              }
+            },
+            "01-one-byte": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "1",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/short.png'",
+              "receipt_sha256": "1a76ef9405e412be890000b530afa47ff3b2e05122c6066d7c121fa6b50c8426",
+              "outputs": [
+                "/home/test/renderer-output/short.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 301414040,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  301414040
+                ],
+                "resolved_graph_sha256": "045a147b511e79b8b4b682551fef92501ff86b08432ce3846f2feca607edd43e"
+              }
+            },
+            "02-truncated": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "2",
+              "error": "UnidentifiedImageError: cannot identify image file '/home/test/renderer-output/truncated.png'",
+              "receipt_sha256": "ba8c29c95ac1fb5f2ff65ebef0b057e6fd346d482f5d8d05747316ffdf97b5ea",
+              "outputs": [
+                "/home/test/renderer-output/truncated.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 822385640,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  822385640
+                ],
+                "resolved_graph_sha256": "f066bb602e29772bdd784d45eec7cdebfe590179351116538ade11ab39de0de6"
+              }
+            },
+            "03-wrong": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "3",
+              "error": "ValueError: Image format disagrees with filename: wrong.png",
+              "receipt_sha256": "df3593f4e4d6bd2d84aa133c58bd6dbb2ea0cd4c06f8f48d05144d0ec7d1dc39",
+              "outputs": [
+                "/home/test/renderer-output/wrong.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 938485036,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  938485036
+                ],
+                "resolved_graph_sha256": "f2a4109ee6fb9fca6b461adde1c83ff7d18c9d80fab2c24cf8830aa132318bfe"
+              }
+            },
+            "04-empty": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "4",
+              "error": "ComfyUIExecutionError: ComfyUI reported completion without producing any readable final output artifact.",
+              "receipt_sha256": "9762fe44888e5677353430b308f2c12a8f625641b1b9d3b964808a62b5ece36d",
+              "outputs": [
+                "/home/test/renderer-output/empty.png"
+              ],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 861417937,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  861417937
+                ],
+                "resolved_graph_sha256": "cf0e1c832447ad01e2e840fbd2da75253de5ebe77ef777437cd7f123fff4cf85"
+              }
+            },
+            "05-preview": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "5",
+              "error": "ComfyUIExecutionError: Renderer completed without a final output artifact",
+              "receipt_sha256": "1e1da713874a118b9a62aa9e9bdd7f7ca1fbc0284e5dd6c2087f7970268a9f89",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 1304045553,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1304045553
+                ],
+                "resolved_graph_sha256": "126a137fc55be7ad4ee5fd56c58b7cc79eff1ffe92f030211f8920937347249d"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "producer-fail": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "ffmpeg": [
+        {
+          "target": "/proc/self/fd/18",
+          "exclusively_created_regular_file": true,
+          "initial_size": 0,
+          "argv": [
+            "-nostdin",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            "/home/test/renderer-output/clip.mp4",
+            "-i",
+            "/home/test/broken.wav",
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-f",
+            "mp4",
+            "/proc/self/fd/18"
+          ]
+        }
+      ],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-voice-fail": [
+              "error",
+              "failed",
+              "",
+              "not added: Could not post-process the audio of clip.mp4: CalledProcessError"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-voice-fail": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "0",
+              "error": "not added: Could not post-process the audio of clip.mp4: CalledProcessError",
+              "receipt_sha256": "805c65d5add632d06a7fba6d7fd8cc4b83022bcaba0ae17381eb04dd3c3a8ea6",
+              "outputs": [
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 163393067,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "752f926ded7a9b59f0b8861164330728bafc9012a0a5fd7201efcbb1b113a20b"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "registry-fail": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "ffmpeg": [
+        {
+          "target": "/proc/self/fd/18",
+          "exclusively_created_regular_file": true,
+          "initial_size": 0,
+          "argv": [
+            "-nostdin",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            "/home/test/renderer-output/clip.mp4",
+            "-i",
+            "/home/test/audio.wav",
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-f",
+            "mp4",
+            "/proc/self/fd/18"
+          ]
+        }
+      ],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-registry": [
+              "error",
+              "failed",
+              "",
+              "not added: Could not post-process the audio of clip.mp4: IsADirectoryError"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-registry": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "0",
+              "error": "not added: Could not post-process the audio of clip.mp4: IsADirectoryError",
+              "receipt_sha256": "b9bbd76a92d84e110738f3c7156eae2b143238c234c6bed6ab3dd180cfbd8970",
+              "outputs": [
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 326770746,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "7a5c977029d82f43b5740ecc5db70ec2f8b5d883b900b871b2cdc7c971b6f657"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "rejected": {
+      "definitive_rejection": "00-rejected",
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "01-positive": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "01-positive": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "6f60d1c0274647b5b9af7bebc27315df996c6f45ffeea84c9727cde9b4ac4916",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1125002089,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1125002089
+                ],
+                "resolved_graph_sha256": "ade313909eebb618e4237bf1b9b5a82be922ddbd576cd4ff2f938f93e82e9a44"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "01-positive": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "6f60d1c0274647b5b9af7bebc27315df996c6f45ffeea84c9727cde9b4ac4916",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1125002089,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1125002089
+                ],
+                "resolved_graph_sha256": "ade313909eebb618e4237bf1b9b5a82be922ddbd576cd4ff2f938f93e82e9a44"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal-write": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal-write": [
+              "error",
+              "recovery_required",
+              "persistence_failed",
+              "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.80.f542f580.tmp'"
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {}
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal-write": [
+              "error",
+              "recovery_required",
+              "persistence_failed",
+              "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.80.f542f580.tmp'"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-terminal-write": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "Terminal history commit unavailable: [Errno 13] Permission denied: '/home/test/app/history/.00-terminal-write.json.80.f542f580.tmp'",
+              "receipt_sha256": "fa8fd96267161d1dc4be503fc7e815cacde24d89e314a24012a5a9d67ebcaf6d",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 157497425,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  157497425
+                ],
+                "resolved_graph_sha256": "343755ee0113bda1dc7635955c19ceb47ddcf82a1d65ddbe63aae402d2c22770"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-terminal": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": true,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "e0b130fcdb2229504ff8a8edf80268874842a3bdb973493c557176df76f0b45f",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1207634489,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1207634489
+                ],
+                "resolved_graph_sha256": "fe3c825eab88066d2146f8b907f0c2cbeffd4a43b3d471aa7307f156b42c49ab"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-terminal": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "e0b130fcdb2229504ff8a8edf80268874842a3bdb973493c557176df76f0b45f",
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1207634489,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1207634489
+                ],
+                "resolved_graph_sha256": "fe3c825eab88066d2146f8b907f0c2cbeffd4a43b3d471aa7307f156b42c49ab"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ui_probe": {
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "recipes": {
+        "look": {
+          "shown": true,
+          "steps": 3
+        },
+        "photos": {
+          "shown": true,
+          "steps": 2
+        },
+        "voice": {
+          "shown": true,
+          "steps": 2
+        },
+        "talk": {
+          "shown": true,
+          "steps": 2
+        },
+        "act": {
+          "shown": true,
+          "steps": 4
+        },
+        "move": {
+          "shown": true,
+          "steps": 4
+        },
+        "scene": {
+          "shown": true,
+          "steps": 3
+        }
+      },
+      "checks": {
+        "tiles": 7,
+        "forge_prompt": true,
+        "forge_shots": 0,
+        "forge_models": true,
+        "guided_opens": true,
+        "subject_refs_roles": true,
+        "character_profiles_ok": true,
+        "script_panel_shown": true,
+        "script_sandbox_available": false,
+        "browse_local_present": true,
+        "automatic_restored": true,
+        "avatars_ok": true,
+        "scene_shots_editor": 1,
+        "scene_add_shot": 2,
+        "avatars_tab": "0 saved avatars",
+        "avatars_grid": 1,
+        "all_tab": "0 items",
+        "state_ok": true,
+        "presenter_price": 32,
+        "voiceover_price": 1,
+        "move_without_master_explains": true,
+        "library_ok": true,
+        "engine_state": "not_installed",
+        "missing_image_refused": true,
+        "missing_video_refused": true,
+        "viewer_opens": true,
+        "viewer_buttons": 2,
+        "viewer_missing_explained": true,
+        "viewer_enter_uses": true,
+        "viewer_next": true,
+        "viewer_escape": true,
+        "select_black_on_white": true,
+        "settings_limits": true
+      },
+      "js_errors": [],
+      "reported_at": "2026-11-28T15:13:31.061286+00:00",
+      "proc_exe": "/rc/AvatarV2"
+    },
+    "validation-fail": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "ffmpeg": [
+        {
+          "target": "/proc/self/fd/18",
+          "exclusively_created_regular_file": true,
+          "initial_size": 0,
+          "argv": [
+            "-nostdin",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            "/home/test/renderer-output/clip.mp4",
+            "-i",
+            "/home/test/audio.wav",
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-f",
+            "mp4",
+            "/proc/self/fd/18"
+          ]
+        }
+      ],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-invalid-voice": [
+              "error",
+              "failed",
+              "",
+              "not added: Could not post-process the audio of clip.mp4: CalledProcessError"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-invalid-voice": {
+              "status": "error",
+              "phase": "failed",
+              "prompt_id": "0",
+              "error": "not added: Could not post-process the audio of clip.mp4: CalledProcessError",
+              "receipt_sha256": "177abdcd909fd89b4076da3f30f2856e5d3930087496a6ddbf3adb68e401f5a8",
+              "outputs": [
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1458168817,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "20f52165470325af2b45f925f2bcedcd015afe33b551690b5f60fc2fdff2d97d"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "voice": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "ffmpeg": [
+        {
+          "target": "/proc/self/fd/15",
+          "exclusively_created_regular_file": true,
+          "initial_size": 0,
+          "argv": [
+            "-nostdin",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            "/home/test/renderer-output/clip.mp4",
+            "-i",
+            "/home/test/audio.wav",
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            "-f",
+            "mp4",
+            "/proc/self/fd/15"
+          ]
+        }
+      ],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-voice": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-voice": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "8f021e2ab71be74c1ec316d78662eaca142d40b8147260a27785969e3216f61b",
+              "outputs": [
+                "/home/test/renderer-output/clip_voiceover_9adb09b71bea4f3593252e4db780147c.mp4",
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip_voiceover_9adb09b71bea4f3593252e4db780147c.mp4",
+                  "exists": true,
+                  "size_bytes": 19332,
+                  "sha256": "0728d03e9f33982f02ca899b5caa494e00f20aba8cbb4219a5fe57dc86337dc4"
+                },
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 878563520,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "ed08c6e8067a265a3d4c36a30c84bb7c66a028dce3f209a1eb12068014372723"
+              }
+            }
+          }
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {},
+          "checkpoint_retained": false,
+          "history": {
+            "00-voice": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "8f021e2ab71be74c1ec316d78662eaca142d40b8147260a27785969e3216f61b",
+              "outputs": [
+                "/home/test/renderer-output/clip_voiceover_9adb09b71bea4f3593252e4db780147c.mp4",
+                "/home/test/renderer-output/clip.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip_voiceover_9adb09b71bea4f3593252e4db780147c.mp4",
+                  "exists": true,
+                  "size_bytes": 19332,
+                  "sha256": "0728d03e9f33982f02ca899b5caa494e00f20aba8cbb4219a5fe57dc86337dc4"
+                },
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/renderer-output/clip.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 878563520,
+                "width": 896,
+                "height": 1280,
+                "frames": 144,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "${WAN_HIGH_MODEL}",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_graph_sha256": "ed08c6e8067a265a3d4c36a30c84bb7c66a028dce3f209a1eb12068014372723"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wan": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "archive_destination_preserved": true,
+      "ffmpeg": [
+        {
+          "target": "/proc/self/fd/20",
+          "exclusively_created_regular_file": true,
+          "initial_size": 0,
+          "argv": [
+            "-nostdin",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            "/home/test/archive/00-wan/clip_f0f84d9096f34fea8426b395e93a00e9.mp4",
+            "-filter_complex",
+            "[0:v]setpts=PTS-STARTPTS[v0];[v0]concat=n=1:v=1:a=0[out]",
+            "-map",
+            "[out]",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "18",
+            "-f",
+            "mp4",
+            "/proc/self/fd/20"
+          ]
+        }
+      ],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-wan": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-wan": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "receipt_sha256": "55b41ddd1d5f05c054e609153bf9fca9bf92431b5668068ee28f0f46c9e52b57",
+              "outputs": [
+                "/home/test/archive/00-wan/scene_00-wan.mp4",
+                "/home/test/archive/00-wan/clip_f0f84d9096f34fea8426b395e93a00e9.mp4"
+              ],
+              "observed_media": [
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/archive/00-wan/scene_00-wan.mp4",
+                  "exists": true,
+                  "size_bytes": 1798,
+                  "sha256": "778d4bfd1e8d62e50e667dd5ae90c87684d0d216ac5f8b0a05d58d7308c2f127"
+                },
+                {
+                  "kind": "video",
+                  "duration_s": 1.0,
+                  "format": "mov,mp4,m4a,3gp,3g2,mj2",
+                  "width": 160,
+                  "height": 96,
+                  "frames": 8,
+                  "fps": 8.0,
+                  "path": "/home/test/archive/00-wan/clip_f0f84d9096f34fea8426b395e93a00e9.mp4",
+                  "exists": true,
+                  "size_bytes": 1797,
+                  "sha256": "b979ef48746d6ec04eef79eb6bba446dd9abf0a69ecc91da6c577ddf4a2e895d"
+                }
+              ],
+              "submitted_params": {
+                "seed": 824420328,
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "steps": 4,
+                "cfg": 1.0,
+                "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+                "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+                "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+                "staged_references": {
+                  "INIT_IMAGE": "/home/test/renderer-output/good.png",
+                  "LAST_FRAME": "/home/test/renderer-output/another.png"
+                },
+                "resolved_seeds": [
+                  824420328
+                ],
+                "resolved_graph_sha256": "45bf6fe4f612cd9f4c53a0fef0521183060c4bb901e53936540c31b79fec09eb"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "wrong-echo": {
+      "duplicate_job_id_rejected": true,
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": [],
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "queue_state": {
+            "00-echo": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RendererSubmissionError: Renderer history does not prove association with this submission"
+            ]
+          },
+          "checkpoint_retained": false,
+          "history": {
+            "00-echo": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": "0",
+              "error": "RendererSubmissionError: Renderer history does not prove association with this submission",
+              "receipt_sha256": "e141b398a226841ffc98705d653d29401f9f92d18c1c4bd0bc28f4deba3ada13",
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 314951508,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  314951508
+                ],
+                "resolved_graph_sha256": "853382feeaf6c546414de34c7f9fa192d108dbacd2fa7daa3945b1bdcdd4c25c"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "aliases-split": {
+      "duplicate_job_id_rejected": true,
+      "boots": [
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "error_category": "",
+              "candidate_qa": {},
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1798621551,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1798621551
+                ],
+                "resolved_graph_sha256": "45d0c61a005960d63e7b99f04548ec18fad722f438f0f0f65e5d4d364db876fa"
+              },
+              "requested_params": {
+                "seed": 1798621551,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {}
+              },
+              "memory_events": [
+                {
+                  "reason": "pre-render:low_memory \u00b7 keep image models",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": false,
+                  "models_retained": true,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": false,
+                  "error": "",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                },
+                {
+                  "reason": "post-render:done \u00b7 keep image models",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": false,
+                  "models_retained": true,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": false,
+                  "error": "",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                }
+              ],
+              "receipt_sha256": "119d935a45e0f94eb5929b3539ab8d0fe2839da7f2c1c1fbb8d22093b3dd417e"
+            }
+          },
+          "queue_state": {
+            "00-original": [
+              "done",
+              "complete",
+              "",
+              ""
+            ]
+          },
+          "checkpoint_retained": false
+        },
+        {
+          "proc_exe": "/rc/AvatarV2",
+          "posts": [
+            "/prompt",
+            "/prompt"
+          ],
+          "polls": [
+            "/history/0"
+          ],
+          "history": {
+            "00-original": {
+              "status": "done",
+              "phase": "complete",
+              "prompt_id": "0",
+              "error": "",
+              "error_category": "",
+              "candidate_qa": {},
+              "outputs": [
+                "/home/test/renderer-output/good.png"
+              ],
+              "observed_media": [
+                {
+                  "kind": "image",
+                  "width": 512,
+                  "height": 512,
+                  "frames": 1,
+                  "format": "PNG",
+                  "path": "/home/test/renderer-output/good.png",
+                  "exists": true,
+                  "size_bytes": 1878,
+                  "sha256": "020ae7dda2c78ff85b10012c664384bb57d5f37dc3ad86235006e9740074e16a"
+                }
+              ],
+              "submitted_params": {
+                "seed": 1798621551,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  1798621551
+                ],
+                "resolved_graph_sha256": "45d0c61a005960d63e7b99f04548ec18fad722f438f0f0f65e5d4d364db876fa"
+              },
+              "requested_params": {
+                "seed": 1798621551,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {}
+              },
+              "memory_events": [
+                {
+                  "reason": "pre-render:low_memory \u00b7 keep image models",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": false,
+                  "models_retained": true,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": false,
+                  "error": "",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                },
+                {
+                  "reason": "post-render:done \u00b7 keep image models",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": false,
+                  "models_retained": true,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": false,
+                  "error": "",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                }
+              ],
+              "receipt_sha256": "119d935a45e0f94eb5929b3539ab8d0fe2839da7f2c1c1fbb8d22093b3dd417e"
+            },
+            "01-alias": {
+              "status": "error",
+              "phase": "recovery_required",
+              "prompt_id": null,
+              "error": "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission",
+              "error_category": "render_failed",
+              "candidate_qa": {},
+              "outputs": [],
+              "observed_media": [],
+              "submitted_params": {
+                "seed": 362842695,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {},
+                "resolved_seeds": [
+                  362842695
+                ],
+                "resolved_graph_sha256": "56556623ae7f8a57a9522d5bcd55a1b1e55420af8f97ed17841ddc70b20e65d4"
+              },
+              "requested_params": {
+                "seed": 362842695,
+                "width": 896,
+                "height": 1280,
+                "frames": 1,
+                "steps": 8,
+                "cfg": 1.2,
+                "model": "flux-2-klein-4b-Q5_K_M.gguf",
+                "workflow": "builtin:flux2_txt2img",
+                "workflow_sha256": "",
+                "staged_references": {}
+              },
+              "memory_events": [
+                {
+                  "reason": "pre-render:low_memory \u00b7 keep image models",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": false,
+                  "models_retained": true,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": false,
+                  "error": "",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                },
+                {
+                  "reason": "local-submit-persist-failed",
+                  "error": "RendererSubmissionError: Renderer prompt identifier already belongs to another submission"
+                },
+                {
+                  "reason": "post-render:error",
+                  "enabled": true,
+                  "threshold": 0.85,
+                  "forced": true,
+                  "unload_models": true,
+                  "models_retained": false,
+                  "cleanup_requested": false,
+                  "cleanup_performed": false,
+                  "ownership_denied": true,
+                  "error": "ownership_denied:no_record",
+                  "before": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "after": [
+                    {
+                      "index": 0,
+                      "name": "Astra fixture",
+                      "used_mb": 512,
+                      "total_mb": 8192,
+                      "usage": 0.0625
+                    }
+                  ],
+                  "released_mb": 0,
+                  "effective": false,
+                  "telemetry_status": "incomplete",
+                  "vram_released_verified": false
+                }
+              ],
+              "receipt_sha256": "7e896fc8083d0c94af0f8596551d324c48088a4c719e55c4ca06487459539edb"
+            }
+          },
+          "queue_state": {
+            "01-alias": [
+              "error",
+              "recovery_required",
+              "render_failed",
+              "RuntimeError: Failed to durably persist acknowledged ComfyUI prompt_id '0': Renderer prompt identifier already belongs to another submission"
+            ]
+          },
+          "checkpoint_retained": false
+        }
+      ],
+      "original_preserved": true,
+      "original_sha256": "2215020a5a705a64c38cba7b34e8b607e8300b41800de7afeb9e8010b5c00fc1",
+      "private_dir_leftovers": []
+    }
+  },
+  "source_validation": {
+    "source_suite_prebuild": "510 passed, 5 skipped in 63.73s (0:01:03)",
+    "focused_final_code": "54 passed in 6.27s",
+    "real_host_bubblewrap": "5 passed, 511 deselected in 5.21s",
+    "source_immutable_build": "511 passed, 5 skipped in 63.26s (0:01:03)"
+  },
+  "preservation": {
+    "protected_sha256": {
+      "/home/jd/avatar_project/dist/AvatarV2/AvatarV2": "8e71ad4d409f38c69f813ada968ccca1bf17832e7325b4eb5303e130002d4893",
+      "/home/jd/avatar_project/dist/AvatarV2.next/AvatarV2": "2ee61d892b290e8df9b5303f55725dd56b748d788bf20552c8fb51a78ab23dee",
+      "/home/jd/avatar_project/dist/AvatarV2.rc2/AvatarV2": "5eb0a9a43a08f10d433dd5829320092af47584ea898aaa675430d74ab70cfd1c",
+      "/home/jd/avatar_project/dist/AvatarV2.rc3/AvatarV2": "cb3fad889b41b10856ff1dfacf9111b7589905943f89d554d33566d59cf4f48e",
+      "/home/jd/avatar_project/dist/AvatarV2.rc4/AvatarV2": "a63423b57203ea547d9fcde49e4bafec6e92030b47d69e0077f50a1169a6ed0b",
+      "/home/jd/avatar_rc5/dist/AvatarV2.rc5/AvatarV2": "d9f22e7e171f3fb91dd2dec5113de0c9d7fb2a7b19623d8c1d4a19f189f9c420",
+      "/home/jd/.avatar_v2/desktop.json": "5dd11ff5d7dffc72a8542c9a67461aaf20501016c7cad1e13c4b256af7fbf043"
+    },
+    "matched_preflight": true,
+    "worktrees": "worktree /home/jd/avatar_project\nHEAD 5987859508497ba61e8303180b332f780da7ebd6\nbranch refs/heads/rc4-astra-remediation\n\nworktree /home/jd/avatar_rc1_independent_audit\nHEAD 5d53b2acf5c5b83d8c44de74f4babee6419cdff0\nbranch refs/heads/audit/astra-rc1-independent\n\nworktree /home/jd/avatar_rc2_independent_audit\nHEAD c63fb9fb7d4598db2a122b16b4c3a03feb1a2316\nbranch refs/heads/audit/astra-rc2-recheck\n\nworktree /home/jd/avatar_rc3_independent_audit\nHEAD 9909031c4c3e9b39d0b4c29f6d0619be564d8a74\nbranch refs/heads/audit/astra-rc3-recheck\n\nworktree /home/jd/avatar_rc4_independent_audit\nHEAD de6df8a590de5cb432f9087b8870c770cec3912d\nbranch refs/heads/audit/astra-rc4-recheck\n\nworktree /home/jd/avatar_rc5\nHEAD 71f9af89504617791d7ba6e926a0a5bd64286a09\nbranch refs/heads/rc5-architectural-remediation\n\nworktree /home/jd/avatar_rc6\nHEAD e6f0995403c800ba20dbcf05737f664d3b457bb1\nbranch refs/heads/rc6-focused-remediation"
+  },
+  "bundle_after_replays": {
+    "commit": "e6f0995403c800ba20dbcf05737f664d3b457bb1",
+    "executable_sha256": "ce3fe4e40d7e1ba4f2c4c44489d2ed5b4ad577c984fd9a38d09ba37717102de6",
+    "bundle_sha256": "a5066b9bd6c7de0dfc68711e9bb920f417ac4bd77fb71acdfb78775321659119",
+    "tree_entries": 42710,
+    "application_code_objects": 61,
+    "mismatches": [],
+    "required_modules_missing": [],
+    "assets": {
+      "avatar_v2/ui/index.html": "d8361504e2ee10fa7d413ad3a1b112e946c52fc1c3f6bae51b0b22aea2a48a9b",
+      "avatar_v2/data/prompt_libraries.json": "f5d07ab5a7364ff7e8c5771752f74135b36fb9203db6d993733d0b64c0dc3caa",
+      "avatar_v2/sdk_client.py": "46a249b14cf213ee4da0efb8a72737c8991c9c0f644f13642c21ede55671b0a5",
+      "workflows/animatediff_sd15_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/animatediff_sdxl_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/wan22_i2v_14b_gguf_api.json": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+      "workflows/wan22_i2v_5b_turbo_gguf_api.json": "7f1cd4d5b8dd192e37ce9e62233ee30a4792b97a1e8ee021dc211fe4de00c1d4"
+    }
+  }
+}

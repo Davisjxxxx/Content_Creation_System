@@ -1,0 +1,20 @@
+#!/usr/bin/python3
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+
+target = sys.argv[-1]
+if target.startswith("/proc/self/fd/"):
+    fd = int(target.rsplit("/", 1)[-1])
+    info = os.fstat(fd)
+    assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size == 0
+    with open("/home/test/ffmpeg.jsonl", "a", encoding="utf-8") as log:
+        log.write(json.dumps({"target": target, "exclusively_created_regular_file": True,
+                              "initial_size": info.st_size, "argv": sys.argv[1:]}) + "\n")
+    mode = Path("/home/test/ffmpeg-mode")
+    if mode.exists() and mode.read_text() == "invalid":
+        os.write(fd, b"fixture decoder failure")
+        sys.exit(0)
+os.execv("/usr/bin/ffmpeg", ["/usr/bin/ffmpeg", *sys.argv[1:]])

@@ -1,0 +1,14 @@
+#!/bin/sh
+case "$(cat /home/test/device-mode 2>/dev/null)" in
+  empty) exit 0 ;;
+  broken) echo '0, Astra fixture, 512, N/A, 7670, 48, 0'; exit 0 ;;
+esac
+case "$1" in
+  --query-gpu=index,name,memory.used,memory.total,memory.free,temperature.gpu,utilization.gpu)
+    echo '0, Astra fixture, 512, 8192, 7680, 48, 0' ;;
+  --query-gpu=index,name,memory.used,memory.total)
+    echo '0, Astra fixture, 512, 8192' ;;
+  --query-gpu=memory.used,memory.free) echo '512, 7680' ;;
+  --query-compute-apps=*) exit 0 ;;
+  *) exit 1 ;;
+esac

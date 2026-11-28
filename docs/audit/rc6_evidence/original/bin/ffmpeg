@@ -1,0 +1,17 @@
+#!/usr/bin/python3
+import json
+import os
+from pathlib import Path
+import sys
+
+target = Path(sys.argv[-1])
+settings = Path("/home/test/ffmpeg-mode")
+mode = settings.read_text().strip() if settings.exists() else ""
+if target.name.endswith("_voiceover.mp4"):
+    with open("/home/test/ffmpeg.jsonl", "a") as log:
+        log.write(json.dumps(dict(args=sys.argv[1:], fresh=not target.exists(),
+                                  dir_mode=oct(target.parent.stat().st_mode & 0o777))) + "\n")
+    if mode == "invalid":
+        target.write_bytes(b"fixture decoder failure")
+        sys.exit(0)
+os.execv("/usr/bin/ffmpeg", ["/usr/bin/ffmpeg", *sys.argv[1:]])
