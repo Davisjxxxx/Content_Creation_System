@@ -21,14 +21,17 @@ import socket
 import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlparse
+
+from .safe_output import PublishedOutput, file_identity, publish_managed_output
 
 try:
     import fcntl as _fcntl
@@ -917,7 +920,7 @@ def reserve_fresh_output_path(dest_dir: Path, filename: str) -> Path:
     raise FileExistsError(f"Could not reserve fresh output path in {target_dir} for {safe_name}")
 
 
-def copy_file_exclusive(src: Path, dest_dir: Path, filename: str | None = None) -> Path:
+def copy_file_exclusive(src: Path, dest_dir: Path, filename: str | None = None, *, admit=None) -> Path:
     """Copy ``src`` into a freshly created exclusive destination in ``dest_dir`` and verify SHA-256 (F02 / RC-02).
 
     - NEVER overwrites an existing file at ``dest_dir / filename``.
@@ -928,19 +931,26 @@ def copy_file_exclusive(src: Path, dest_dir: Path, filename: str | None = None) 
     source = Path(src).expanduser()
     target = dest_dir / Path(filename or source.name).name
 
-    def copy_into(staged: Path) -> None:
+    def copy_to_fd(fd: int) -> None:
         digest = hashlib.sha256()
-        with source.open("rb") as reader, staged.open("xb") as writer:
+        with source.open("rb") as reader:
             while chunk := reader.read(1 << 20):
                 digest.update(chunk)
                 view = memoryview(chunk)
                 while view:
-                    written = os.write(writer.fileno(), view)
+                    written = os.write(fd, view)
                     if written <= 0:
                         raise OSError("Short write during exclusive archive copy")
                     view = view[written:]
-        if _sha256_file_bytes(staged) != digest.hexdigest():
+        if _sha256_fd(fd) != digest.hexdigest():
             raise OSError("Exclusive copy SHA-256 verification failed")
+
+    if admit is not None:
+        return publish_managed_output(target, copy_to_fd, admit)
+
+    def copy_into(staged: Path) -> None:
+        with staged.open("x+b") as writer:
+            copy_to_fd(writer.fileno())
 
     return publish_output(target, copy_into)
 
@@ -954,6 +964,7 @@ class ManagedAssetRecord:
     size_bytes: int
     inode: int
     device: int
+    ctime_ns: int
     origin: Literal["generated_output", "managed_archive_copy", "managed_import_copy", "ephemeral_staging"]
     job_id: str = ""
     created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
@@ -977,6 +988,9 @@ class ManagedAssetRecord:
             size_b = int(raw["size_bytes"])
             ino = int(raw["inode"])
             dev = int(raw["device"])
+            ctime_ns = int(raw["ctime_ns"])
+            if ctime_ns <= 0:
+                return None
         except (KeyError, TypeError, ValueError):
             return None
         return cls(
@@ -985,6 +999,7 @@ class ManagedAssetRecord:
             size_bytes=size_b,
             inode=ino,
             device=dev,
+            ctime_ns=ctime_ns,
             origin=origin,  # type: ignore[arg-type]
             job_id=job_id,
             created_at=str(raw.get("created_at") or ""),
@@ -998,67 +1013,56 @@ def _load_managed_asset_map(registry_path: Path) -> dict[str, dict[str, Any]]:
 
 def register_managed_asset(
     registry_path: Path,
-    file_path: str | Path,
+    file_path: PublishedOutput,
     *,
     origin: Literal["generated_output", "managed_archive_copy", "managed_import_copy", "ephemeral_staging"],
     job_id: str = "",
     allowed_roots: tuple[Path, ...] | list[Path] | None = None,
     lock_timeout_s: float = 2.0,
-) -> ManagedAssetRecord | None:
-    """Durably register an asset exclusively created/acquired by Avatar V2 under a fail-closed exclusive lock (F02).
-
-    - Rejects empty ``job_id``, symlinks, hardlinks (nlink > 1), non-regular files, and paths outside ``allowed_roots``.
-    - Raises ``RegistryLockError`` if the registry lock cannot be acquired (NEVER mutates unlocked!).
-    """
+) -> ManagedAssetRecord:
+    """Admit only a live descriptor from the same creation and publication transaction."""
     if origin not in _MANAGED_ASSET_ORIGINS:
         raise ValueError(f"Unsupported managed asset origin: {origin!r}")
     clean_job_id = str(job_id or "").strip()
     if not clean_job_id:
         raise ValueError("register_managed_asset requires a non-empty producing job_id")
+    if not isinstance(file_path, PublishedOutput):
+        raise OSError("An exclusive publication is required to grant managed ownership")
 
-    candidate = Path(str(file_path)).expanduser()
+    acquisition = file_path
+    path = acquisition.path
+    if allowed_roots is not None and not any(
+        path.is_relative_to(Path(root).expanduser().resolve()) for root in allowed_roots
+    ):
+        raise OSError("Managed output is outside the allowed roots")
+
+    def require_current() -> os.stat_result:
+        current = os.fstat(acquisition.fd)
+        named = os.stat(path.name, dir_fd=acquisition.parent_fd, follow_symlinks=False)
+        if (
+            not stat.S_ISREG(current.st_mode) or current.st_nlink != 1
+            or not os.path.samestat(path.parent.stat(), os.fstat(acquisition.parent_fd))
+            or file_identity(current) != acquisition.identity or file_identity(named) != acquisition.identity
+        ):
+            raise OSError("Published asset identity changed before registry admission")
+        return current
+
     reg = Path(registry_path)
-
     with _RegistryTransactionLock(reg, timeout_s=lock_timeout_s):
-        flags = os.O_RDONLY | (getattr(os, "O_NOFOLLOW", 0))
-        try:
-            fd = os.open(str(candidate), flags)
-        except OSError:
-            return None
-        try:
-            st = os.fstat(fd)
-            if not stat.S_ISREG(st.st_mode) or st.st_nlink > 1:
-                return None
-            canonical = str(Path(os.path.realpath(candidate)))
-            if allowed_roots is not None:
-                canon_p = Path(canonical)
-                in_root = False
-                for r in allowed_roots:
-                    try:
-                        canon_p.relative_to(Path(r).expanduser().resolve())
-                        in_root = True
-                        break
-                    except ValueError:
-                        continue
-                if not in_root:
-                    return None
-            digest = _sha256_fd(fd)
-        finally:
-            os.close(fd)
-
-        rec = ManagedAssetRecord(
-            canonical_path=canonical,
-            sha256=digest,
-            size_bytes=int(st.st_size),
-            inode=int(st.st_ino),
-            device=int(st.st_dev),
-            origin=origin,
-            job_id=clean_job_id,
-        )
+        require_current()
+        digest = _sha256_fd(acquisition.fd)
         mapping = _load_managed_asset_map(reg)
-        mapping[canonical] = rec.to_dict()
+        current = require_current()
+        record = ManagedAssetRecord(
+            canonical_path=str(path), sha256=digest, size_bytes=current.st_size,
+            inode=current.st_ino, device=current.st_dev, ctime_ns=current.st_ctime_ns,
+            origin=origin, job_id=clean_job_id,
+        )
+        mapping[str(path)] = record.to_dict()
         write_json_atomic(reg, mapping)
-        return rec
+        # A racing replacement after the last check cannot match the committed descriptor identity.
+        require_current()
+        return record
 
 
 def unregister_managed_asset(
@@ -1078,6 +1082,18 @@ def unregister_managed_asset(
         if removed:
             write_json_atomic(reg, mapping)
         return removed
+
+
+def _restore_retired_asset(retire_fd: int, destination_fd: int, name: str) -> None:
+    """Restore a retired directory entry only if its original name is vacant."""
+    import ctypes
+
+    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if rename is None:
+        raise OSError("Exclusive restoration is unavailable")
+    if rename(retire_fd, b"asset", destination_fd, os.fsencode(name), 1) != 0:  # RENAME_NOREPLACE
+        errno = ctypes.get_errno()
+        raise OSError(errno, os.strerror(errno))
 
 
 def delete_managed_asset_if_owned(
@@ -1133,7 +1149,7 @@ def delete_managed_asset_if_owned(
             )
 
         canon_path = Path(canonical)
-        dir_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+        dir_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
         try:
             dir_fd = os.open(str(canon_path.parent), dir_flags)
         except OSError as exc:
@@ -1153,7 +1169,7 @@ def delete_managed_asset_if_owned(
                         canonical,
                         "File type or link count changed; refusing physical deletion.",
                     )
-                if int(fst.st_dev) != rec.device or int(fst.st_ino) != rec.inode:
+                if (fst.st_dev, fst.st_ino, fst.st_ctime_ns) != (rec.device, rec.inode, rec.ctime_ns):
                     return False, MediaOwnershipResult(
                         "external_original",
                         False,
@@ -1181,6 +1197,7 @@ def delete_managed_asset_if_owned(
                     stat.S_ISLNK(pre_unlink.st_mode)
                     or int(pre_unlink.st_dev) != rec.device
                     or int(pre_unlink.st_ino) != rec.inode
+                    or pre_unlink.st_ctime_ns != rec.ctime_ns
                     or pre_unlink.st_nlink > 1
                 ):
                     return False, MediaOwnershipResult(
@@ -1189,7 +1206,44 @@ def delete_managed_asset_if_owned(
                         canonical,
                         "File identity changed immediately before unlink; refusing deletion.",
                     )
-                os.unlink(canon_path.name, dir_fd=dir_fd)
+                # Unlink only inside a private directory, after identifying the object actually
+                # removed from the public name. The original descriptor prevents inode reuse.
+                private = Path(tempfile.mkdtemp(prefix=".avatar-retire-", dir=f"/proc/self/fd/{dir_fd}"))
+                try:
+                    retire_fd = os.open(private, dir_flags)
+                    try:
+                        os.rename(canon_path.name, "asset", src_dir_fd=dir_fd, dst_dir_fd=retire_fd)
+                        retired = os.stat("asset", dir_fd=retire_fd, follow_symlinks=False)
+                        if (
+                            not os.path.samestat(retired, fst) or retired.st_nlink != 1
+                            or retired.st_size != fst.st_size or _sha256_fd(file_fd) != rec.sha256
+                        ):
+                            try:
+                                _restore_retired_asset(retire_fd, dir_fd, canon_path.name)
+                            except OSError as exc:
+                                raise OSError(f"Unverified file preserved in {canon_path.parent / private.name}") from exc
+                            return False, MediaOwnershipResult(
+                                "external_original", False, canonical, "File changed at retirement and was restored.",
+                            )
+                        try:
+                            os.unlink("asset", dir_fd=retire_fd)
+                        except OSError:
+                            try:
+                                _restore_retired_asset(retire_fd, dir_fd, canon_path.name)
+                            except OSError as exc:
+                                raise OSError(f"Managed file preserved in {canon_path.parent / private.name}") from exc
+                            restored = os.stat(canon_path.name, dir_fd=dir_fd, follow_symlinks=False)
+                            if os.path.samestat(restored, fst) and restored.st_nlink == 1 and _sha256_fd(file_fd) == rec.sha256:
+                                mapping[canonical] = replace(rec, ctime_ns=restored.st_ctime_ns).to_dict()
+                                write_json_atomic(reg, mapping)
+                            raise
+                    finally:
+                        os.close(retire_fd)
+                finally:
+                    try:
+                        private.rmdir()
+                    except OSError:
+                        pass  # A substituted object could not be restored. Preserve it for recovery.
             finally:
                 os.close(file_fd)
         finally:
@@ -1254,7 +1308,7 @@ def verify_managed_asset_ownership(
             "No verified Avatar V2 managed-asset ownership record exists for this file; refusing physical deletion.",
         )
 
-    if int(lst.st_dev) != rec.device or int(lst.st_ino) != rec.inode:
+    if (lst.st_dev, lst.st_ino, lst.st_ctime_ns) != (rec.device, rec.inode, rec.ctime_ns):
         return False, MediaOwnershipResult(
             "external_original",
             False,

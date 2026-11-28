@@ -58,7 +58,7 @@ from .reference_picker import (
     default_browse_directory,
     validate_local_image,
 )
-from .render_queue import QueuedRender
+from .render_queue import AdmissionIndeterminate, QueuedRender
 from .script_broker import BrokerSubmitContext
 from .script_runner import SandboxUnavailableError, ScriptRunManager
 from .secret_store import secret_status
@@ -334,7 +334,8 @@ class StudioMixin:
             queue = getattr(self, "queue", None)
             if queue is not None and hasattr(queue, "list"):
                 mgr.reconcile_job_pins({entry["id"] for entry in queue.list()
-                                        if entry["status"] in {"queued", "running"}})
+                                        if entry["status"] in {"queued", "running"}
+                                        or entry.get("error_category") == "admission_indeterminate"})
             self._local_ref_manager = mgr
         for media_root in (app_home, d.RUNS_DIR, d.IMPORTS_DIR, d.VOICEOVER_DIR, app_home / "thumbs"):
             mgr.add_trusted_root(media_root)
@@ -1360,12 +1361,15 @@ class StudioMixin:
         if video is None or not voiceover.is_file():
             return {"ok": False, "voiceover": "skipped: video or voiceover file missing"}
         try:
-            voiced = runway_api.replace_audio_track(video, "voiceover", voiceover)
+            voiced = runway_api.replace_audio_track(
+                video, "voiceover", voiceover,
+                admit=lambda asset: register_managed_asset(
+                    _desktop().MANAGED_ASSETS_PATH, asset, origin="generated_output", job_id=item.id),
+            )
         except runway_api.RunwayError as exc:
             return {"ok": False, "voiceover": f"not added: {exc}"}
         item.outputs.insert(0, str(voiced))
         item.output_hashes[str(voiced)] = sha256_file(voiced)
-        register_managed_asset(_desktop().MANAGED_ASSETS_PATH, voiced, origin="generated_output", job_id=item.id)
         return {"ok": True, "voiceover": "added", "file": voiced.name}
 
     def _shot_video(self, queue_id: str, current: Any) -> Path | None:
@@ -1398,15 +1402,18 @@ class StudioMixin:
         joined = "".join(f"[v{i}]" for i in range(len(videos)))
         command += ["-filter_complex", ";".join(parts) + f";{joined}concat=n={len(videos)}:v=1:a=0[out]",
                     "-map", "[out]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18"]
+        def admit(asset):
+            register_managed_asset(_desktop().MANAGED_ASSETS_PATH, asset, origin="generated_output", job_id=item.id)
+
         try:
-            target = render_output(command, target)
+            target = render_output(command, target, admit=admit)
         except (subprocess.SubprocessError, OSError) as exc:
             return {"ok": False, "scene": f"not joined: {type(exc).__name__}"}
         final = target
         voiceover = Path(str(item.runtime.get("studio_voiceover") or ""))
         if item.runtime.get("studio_voiceover") and voiceover.is_file():
             try:
-                final = runway_api.replace_audio_track(target, "voiceover", voiceover)
+                final = runway_api.replace_audio_track(target, "voiceover", voiceover, admit=admit)
             except runway_api.RunwayError:
                 final = target
         item.outputs.insert(0, str(final))
@@ -1414,7 +1421,6 @@ class StudioMixin:
             item.outputs.insert(1, str(target))  # the silent version is kept too
         for output in {final, target}:
             item.output_hashes[str(output)] = sha256_file(output)
-            register_managed_asset(_desktop().MANAGED_ASSETS_PATH, output, origin="generated_output", job_id=item.id)
         return {"ok": True, "scene": "joined", "shots": len(videos), "file": final.name}
 
     def studio_avatars(self) -> dict[str, Any]:
@@ -1831,6 +1837,9 @@ class StudioMixin:
             return {"ok": False, "scene": "not started: no shots"}
         try:
             queue_ids = self.queue.add_many(items)
+        except AdmissionIndeterminate as exc:
+            item.phase = "recovery_required"
+            return {**exc.public(), "scene": str(exc), "recovery_required": True}
         except (ValueError, OSError) as exc:
             for it in items:
                 self._reference_manager().unpin_job(it.id)
@@ -2269,6 +2278,8 @@ class StudioMixin:
                 if deferred_end:
                     mgr_pin.pin_staged(deferred_end, it.id)
             queue_ids = self.queue.add_many(items)
+        except AdmissionIndeterminate as exc:
+            return exc.public()
         except (ValueError, OSError) as exc:
             for it in locals().get("items", []):
                 self._reference_manager().unpin_job(it.id)

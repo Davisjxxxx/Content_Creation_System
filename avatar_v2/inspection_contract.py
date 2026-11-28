@@ -597,10 +597,12 @@ def revalidate_item_inspections(
     qa_data = item.get("candidate_qa") if isinstance(item.get("candidate_qa"), dict) else {}
     inspection = dict(qa_data["inspection"]) if isinstance(qa_data.get("inspection"), dict) else None
     raw_map = qa_data.get("output_inspections") if isinstance(qa_data.get("output_inspections"), dict) else None
+    current_outputs = list(dict.fromkeys(p for p in item.get("outputs") or [] if isinstance(p, str) and p))
+    if not current_outputs:
+        return None, None, None
     correction = dict(qa_data["correction"]) if isinstance(qa_data.get("correction"), dict) else None
 
     from .integrity import sha256_file
-    from pathlib import Path
     try:
         record = GenerationVerificationRecord.model_validate(item.get("verification_record"))
     except ValueError:
@@ -628,69 +630,51 @@ def revalidate_item_inspections(
             "is_best": False,
         }
 
-    def _check_entry(path_str: str, entry: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    def _check_entry(path_str: str, entry: dict[str, Any]) -> dict[str, Any]:
         result = evidence.get(path_str)
-        if not result or entry.get("inspected") is False:
-            return _stale_entry(path_str, "unbound_evidence"), True
+        finality = item.get("renderer_finality") or {}
+        local_prompt = item.get("provider") == "comfyui" and item.get("prompt_id")
+        if local_prompt and (
+            not isinstance(finality, dict) or finality.get("prompt_id") != local_prompt
+            or not finality.get("endpoint") or not finality.get("client_id") or not finality.get("final_outputs")
+            or not isinstance(finality.get("files"), dict) or finality["files"].get(path_str) != entry.get("output_sha256")
+        ):
+            return _stale_entry(path_str, "unbound_final_output")
+        if (not result or entry.get("inspected") is False
+                or (entry.get("output_path") or path_str) != path_str
+                or item.get("status") != "done"
+                or path_str in (item.get("partial_outputs") or [])):
+            return _stale_entry(path_str, "unbound_evidence")
         if entry.get("requirement_set_hash") != result.requirement_set_hash:
-            return _stale_entry(path_str, "requirement_set_changed"), True
+            return _stale_entry(path_str, "requirement_set_changed")
         if entry.get("output_sha256") != result.output_sha256:
-            return _stale_entry(path_str, "binding_changed"), True
+            return _stale_entry(path_str, "binding_changed")
         decision, status, label, _ = bound_inspection_status(record, result, path_str)
         if label == "Not inspected":
-            return _stale_entry(path_str, "binding_changed"), True
-        return {**entry, "decision": decision, "ui_status": status, "ui_status_label": label}, False
+            return _stale_entry(path_str, "binding_changed")
+        return {**entry, "decision": decision, "ui_status": status, "ui_status_label": label}
 
     revalidated_map: dict[str, dict[str, Any]] | None = None
-    any_stale = False
     if raw_map is not None:
         revalidated_map = {}
-        for out_path, raw_entry in raw_map.items():
-            if not isinstance(raw_entry, dict):
-                continue
-            checked, is_stale = _check_entry(str(out_path), raw_entry)
-            revalidated_map[str(out_path)] = checked
-            if is_stale:
-                any_stale = True
-        # Ensure EVERY present output on the item has an explicit per-output status.
-        for raw_out in item.get("outputs") or []:
-            op = str(raw_out)
-            if op not in revalidated_map:
-                revalidated_map[op] = {
-                    "output_path": op,
-                    "output_sha256": sha256_file(op) or "" if Path(op).is_file() else "",
-                    "inspected": False,
-                    "ui_status": "generated",
-                    "ui_status_label": "Not inspected",
-                    "decision": "uninspected",
-                    "is_best": False,
-                }
-        if any_stale:
-            # If the primary/best output became stale, invalidate job-level inspection & correction labels too!
-            best_still_valid = any(
-                v.get("is_best") and v.get("inspected") is True and not v.get("stale")
-                for v in revalidated_map.values()
-            )
-            if not best_still_valid:
-                inspection = _stale_entry(
-                    str((item.get("outputs") or [""])[-1]),
-                    "output_bytes_changed",
-                )
-                correction = None
+        for path in current_outputs:
+            entry = raw_map.get(path)
+            if isinstance(entry, dict):
+                checked = _check_entry(path, entry)
+            else:
+                checked = _stale_entry(path, "uninspected", sha256_file(path) or "")
+            revalidated_map[path] = checked
+        # Prefer a best candidate only when it remains in the current output list.
+        best = next((e for e in revalidated_map.values() if e.get("is_best") and e.get("inspected")), None)
+        inspection = best or revalidated_map[current_outputs[0]]
     elif inspection is not None:
-        # Legacy single-output record without output_inspections map: validate against output_hashes / file!
-        outs = [str(o) for o in (item.get("outputs") or []) if isinstance(o, str)]
-        if not outs:
-            return None, None, None
-        if outs:
-            checked, is_stale = _check_entry(outs[-1], inspection)
-            inspection = checked
-            if is_stale:
-                correction = None
-    # A job-level display label must come from the same validated candidate.
-    if revalidated_map:
-        best = next((e for e in revalidated_map.values() if e.get("is_best")), None)
-        inspection = best or next(iter(revalidated_map.values()))
+        path = inspection.get("output_path") or current_outputs[-1]
+        if path not in current_outputs:
+            inspection = _stale_entry(current_outputs[0], "output_not_in_job")
+        else:
+            inspection = _check_entry(path, inspection)
+    if (inspection or {}).get("stale"):
+        correction = None
     if correction:
         correction = {**correction, "ui_status": (inspection or {}).get("ui_status", "generated"),
                       "ui_status_label": (inspection or {}).get("ui_status_label", "Not inspected")}

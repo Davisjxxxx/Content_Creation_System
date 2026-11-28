@@ -15,8 +15,8 @@ CONTAINERS = {".mp4": "mp4", ".m4v": "mp4", ".mov": "mov", ".webm": "webm", ".mk
               ".avi": "avi", ".wav": "wav", ".mp3": "mp3", ".m4a": "m4a", ".ogg": "ogg", ".flac": "flac"}
 
 
-def validate_media(path: Path) -> dict:
-    suffix = path.suffix.lower()
+def validate_media(path: Path, *, suffix: str | None = None) -> dict:
+    suffix = suffix or path.suffix.lower()
     before = path.stat()
     if not path.is_file() or before.st_size == 0:
         raise ValueError(f"Missing or empty output: {path.name}")

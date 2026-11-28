@@ -16,6 +16,8 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable
 
+from .render_queue import AdmissionIndeterminate
+
 JS_API_METHODS: tuple[str, ...] = (
     # The simple Studio app (Make / My stuff / Settings) calls exactly these.
     "cancel_queue_item", "character_profiles", "choose_files", "comfyui_start", "comfyui_stop", "engine_status", "forge_go",
@@ -86,6 +88,8 @@ def _proxy(name: str) -> Callable[..., Any]:
         _BRIDGE_CTX.active = True
         try:
             return getattr(self._api, name)(*args)
+        except AdmissionIndeterminate as exc:
+            return exc.public()
         finally:
             _BRIDGE_CTX.active = prev
 

@@ -833,7 +833,7 @@ class GenerationBroker:
             try:
                 job_id = str(self._submit_fn(ctx))
             except Exception as exc:
-                from .render_queue import AdmissionRejected
+                from .render_queue import AdmissionIndeterminate, AdmissionRejected
                 if not isinstance(exc, AdmissionRejected):
                     self._submitted_count = item_index
                 # An unknown outcome keeps its durable charge.
@@ -846,6 +846,8 @@ class GenerationBroker:
                             write_json_atomic(self._budget_path, existing)
                     except (OSError, json.JSONDecodeError, ValueError):
                         pass
+                if isinstance(exc, AdmissionIndeterminate):
+                    return exc.public()
                 return {"ok": False, "code": "submit_failed", "error": str(exc)}
 
             self._submitted_count = item_index

@@ -178,7 +178,7 @@ def test_queue_item_round_trip_and_restore_marks_running_interrupted(tmp_path: P
 
     items_dir = queue.work_dir / "items"
     items_dir.mkdir()
-    (items_dir / "valid.json").write_text(json.dumps(queue._item_to_dict(_item(tmp_path))))
+    (items_dir / "valid.json").write_text(json.dumps(queue._item_to_dict(_item(tmp_path, id="valid"))))
     (items_dir / "bad.json").write_text("not json")
     queue._items = []
     queue._restore()
@@ -301,14 +301,14 @@ def test_execute_forces_cleanup_renders_archives_and_extracts_candidate(tmp_path
             self.config = config
 
         def render(self, workflow, job):
-            return {"prompt_id": "p1", "outputs": ["clip.mp4"]}
+            return {"prompt_id": job.job_id, "outputs": ["clip.mp4"]}
 
     queue.memory_manager = Memory()
     monkeypatch.setattr(render_queue, "ComfyUIProvider", Provider)
     (tmp_path / "candidate.png").write_bytes((Path(__file__).parent / "fixtures/rc5/still.png").read_bytes())
     queue._extract_candidate_frame = lambda rendered: rendered.outputs.append(str(tmp_path / "candidate.png"))
     queue._execute(item)
-    assert item.prompt_id == "p1"
+    assert item.prompt_id == item.job.job_id
     assert Path(item.outputs[0]).read_bytes() == output.read_bytes()
     assert item.outputs[-1].endswith("candidate.png")
     assert item.gpu_trace["peak"][0]["used_mb"] == 7000
@@ -349,7 +349,7 @@ def test_image_jobs_keep_models_loaded_for_fast_replay(tmp_path: Path, monkeypat
 
         def render(self, workflow, job):
             out = stub_png if workflow == "builtin:flux2_txt2img" else stub_mp4
-            return {"prompt_id": "p1", "outputs": [str(out)]}
+            return {"prompt_id": job.job_id, "outputs": [str(out)]}
 
     queue = _queue_shell(tmp_path, [image_item])
     queue.memory_manager = Memory()

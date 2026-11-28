@@ -907,7 +907,7 @@ def test_h3_candidate_frame_is_appended_to_designer_outputs(tmp_path: Path, monk
     item = type("Item", (), {"outputs": [str(video)]})()
     queue = RenderQueue.__new__(RenderQueue)
 
-    def fake_extract(source, target):
+    def fake_extract(source, target, *, admit=None):
         assert source == str(video)
         target.write_bytes(b"png")
         return target

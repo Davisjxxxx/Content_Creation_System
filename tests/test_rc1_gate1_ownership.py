@@ -6,6 +6,8 @@ owner processes, live ~/.avatar_v2, or production bundles.
 
 from __future__ import annotations
 
+from conftest import register_owned_fixture
+
 import hashlib
 import json
 import os
@@ -416,10 +418,8 @@ def test_p0b_rc02_external_original_master_and_links_never_unlinked(
         hard_path.unlink()  # clean up test hardlink
 
         # 5. Verified managed archive output: failed unlink leaves history intact (no orphaning!)
-        from avatar_v2.ownership import register_managed_asset
-
         managed_img = _make_png(app_home / "runs" / "outputs" / "job_own" / "gen_001.png", (60, 160, 90))
-        register_managed_asset(desktop.MANAGED_ASSETS_PATH, managed_img, origin="managed_archive_copy", job_id="job_own")
+        register_owned_fixture(desktop.MANAGED_ASSETS_PATH, managed_img, origin="managed_archive_copy", job_id="job_own")
         hist_file = app_home / "history" / "job_own.json"
         hist_file.write_text(
             json.dumps({"id": "job_own", "status": "done", "outputs": [str(managed_img)]}), encoding="utf-8"
@@ -428,7 +428,7 @@ def test_p0b_rc02_external_original_master_and_links_never_unlinked(
         orig_os_unlink = os.unlink
 
         def _fail_os_unlink(path: Any, *a: Any, **kw: Any) -> None:
-            if str(path) == managed_img.name or str(path) == str(managed_img):
+            if str(path) == "asset" and kw.get("dir_fd") is not None:
                 raise PermissionError("simulated read-only filesystem")
             return orig_os_unlink(path, *a, **kw)
 

@@ -36,6 +36,12 @@ class FakeClient:
 
     def _response(self, method, url, **kwargs):
         self.calls.append((method, url, kwargs))
+        trace = kwargs.get("extensions", {}).get("trace")
+        if trace:
+            network = SimpleNamespace(get_extra_info=lambda key: ("127.0.0.1", 8188)
+                                      if key == "server_addr" else ("127.0.0.1", 12345))
+            trace("connection.connect_tcp.complete", {"return_value":network})
+            trace("http11.send_request_headers.started", {})
         return FakeResponse(self.responses.pop(0))
 
     def get(self, url, **kwargs):
@@ -69,13 +75,13 @@ def test_health_object_info_queue_interrupt_status_and_free(monkeypatch):
     assert provider.queue_status() == {"running": 1, "pending": 2, "busy": True}
     provider.free_memory(unload_models=False)
     assert calls[1][1].endswith("/object_info/Node")
-    assert calls[2][2]["json"] == {"prompt": {"1": {}}}
+    assert calls[2][2]["json"] == {"prompt": {"1": {}}, "client_id": provider.submission_client_id}
     assert calls[-1][2]["json"] == {"unload_models": False, "free_memory": True}
 
 
 def test_queue_requires_prompt_id(monkeypatch):
     monkeypatch.setattr(comfyui.httpx, "Client", lambda **_kwargs: FakeClient([{}], []))
-    with pytest.raises(RuntimeError, match="did not return prompt_id"):
+    with pytest.raises(comfyui.RendererSubmissionError, match="did not return a valid prompt ID"):
         _provider().queue({})
 
 
@@ -209,8 +215,8 @@ def test_output_files_and_render_pipeline():
     history = {
         "outputs": {
             "1": {
-                "images": [{"filename": "a.png", "subfolder": "images"}],
-                "videos": [{"filename": "b.mp4"}],
+                "images": [{"filename": "a.png", "subfolder": "images", "type": "output"}],
+                "videos": [{"filename": "b.mp4", "type": "output"}],
                 "audio": ["invalid"],
             }
         }

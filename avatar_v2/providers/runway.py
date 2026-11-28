@@ -1367,7 +1367,7 @@ def strip_audio_track(source: Path, staging_dir: Path) -> Path:
     return target
 
 
-def replace_audio_track(video: Path, mode: str, voiceover: Path | None = None) -> Path:
+def replace_audio_track(video: Path, mode: str, voiceover: Path | None = None, *, admit=None) -> Path:
     """Write a muted copy, or a copy whose audio is the approved voiceover. The original is kept."""
     if not shutil.which("ffmpeg"):
         raise RunwayValidationError("ffmpeg is required to mute or replace output audio.")
@@ -1381,7 +1381,7 @@ def replace_audio_track(video: Path, mode: str, voiceover: Path | None = None) -
     else:
         command += ["-map", "0:v:0", "-c:v", "copy", "-an"]
     try:
-        target = render_output(command, target)
+        target = render_output(command, target, admit=admit)
     except (subprocess.SubprocessError, OSError) as exc:
         raise RunwayValidationError(f"Could not post-process the audio of {video.name}: {type(exc).__name__}") from exc
     return target

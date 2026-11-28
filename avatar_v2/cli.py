@@ -130,7 +130,7 @@ def render(
     if config.provider != "comfyui":
         raise typer.BadParameter("The CLI render command requires a local ComfyUI provider")
     from .desktop import DesktopAPI
-    from .render_queue import QueuedRender
+    from .render_queue import AdmissionIndeterminate, QueuedRender
 
     api = DesktopAPI()
     item = QueuedRender(job=render_job, workflow=str(workflow.resolve()), provider_config=config,
@@ -146,6 +146,8 @@ def render(
         if result["status"] != "done":
             raise typer.BadParameter(result.get("error") or f"Render {result['status']}")
         typer.echo(json.dumps({"prompt_id": result["prompt_id"], "outputs": result["outputs"]}, indent=2))
+    except AdmissionIndeterminate as exc:
+        raise typer.BadParameter(str(exc)) from exc
     except KeyboardInterrupt:
         api.queue.cancel(item.id)
         raise

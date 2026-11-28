@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import inspect
+import ipaddress
 import json
 import mimetypes
 import re
 import shutil
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -41,6 +44,10 @@ class ComfyUICancelledError(RuntimeError):
 
 class ComfyUINotReadyError(RuntimeError):
     """ComfyUI is unreachable at the configured base URL."""
+
+
+class RendererSubmissionError(OSError):
+    """The renderer request cannot be associated with a verified submission."""
 
 
 class RendererOwnershipError(PermissionError):
@@ -103,6 +110,9 @@ class ComfyUIProvider:
         self.config = config
         self.base_url = config.base_url.rstrip("/")
         self._ownership_authorizer = ownership_authorizer
+        self._submission_lock = threading.RLock()
+        self.submission_endpoint: str | None = None
+        self.submission_client_id: str | None = None
 
     def _authorize_global_target(self, operation: str) -> str:
         """Authorize a global renderer operation and return the concrete pinned base URL (F01 / RC-01)."""
@@ -284,15 +294,58 @@ class ComfyUIProvider:
             resolved = with_tiled_vae(resolved)
         return resolved
 
+    def _submission_trace(self, *, submitting: bool = False):
+        """Identify the connected service before HTTP headers leave this client."""
+        configured = urlsplit(self.base_url)
+        port = configured.port or (443 if configured.scheme == "https" else 80)
+        host = (configured.hostname or "").rstrip(".").lower()
+        peer = None
+
+        def trace(event: str, info: dict) -> None:
+            nonlocal peer
+            if event == "connection.connect_tcp.complete":
+                peer = info["return_value"].get_extra_info("server_addr")
+            if event != "http11.send_request_headers.started":
+                return
+            if not peer or peer[1] != port:
+                raise RendererSubmissionError("Renderer connection did not prove its configured port")
+            address = ipaddress.ip_address(peer[0])
+            if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+                address = address.ipv4_mapped
+            if host == "localhost" and not address.is_loopback:
+                raise RendererSubmissionError("localhost renderer resolved outside loopback")
+            literal = f"[{address}]" if address.version == 6 else str(address)
+            identity = f"{configured.scheme}://{literal}:{port}{configured.path.rstrip('/')}"
+            if self.submission_endpoint and identity != self.submission_endpoint:
+                raise RendererSubmissionError("Renderer endpoint changed after submission")
+            if submitting:
+                self.submission_endpoint = identity
+
+        return {"trace": trace} if submitting or self.submission_endpoint else {}
+
     def queue(self, workflow: dict[str, Any]) -> str:
-        with httpx.Client(timeout=30) as client:
-            response = client.post(f"{self.base_url}/prompt", json={"prompt": workflow})
-            response.raise_for_status()
-            data = response.json()
-        prompt_id = data.get("prompt_id")
-        if not prompt_id:
-            raise RuntimeError(f"ComfyUI did not return prompt_id: {data}")
-        return str(prompt_id)
+        with self._submission_lock:
+            self.submission_endpoint = None
+            self.submission_client_id = uuid.uuid4().hex
+            with httpx.Client(timeout=30, trust_env=False, follow_redirects=False) as client:
+                try:
+                    response = client.post(f"{self.base_url}/prompt",
+                                           json={"prompt": workflow, "client_id": self.submission_client_id},
+                                           extensions=self._submission_trace(submitting=True))
+                    response.raise_for_status()
+                    data = response.json()
+                except httpx.HTTPStatusError as exc:
+                    if 400 <= exc.response.status_code < 500:
+                        raise
+                    raise RendererSubmissionError("Renderer acknowledgement is uncertain") from exc
+                except (httpx.TransportError, ValueError) as exc:
+                    raise RendererSubmissionError("Renderer acknowledgement is uncertain") from exc
+            if not self.submission_endpoint:
+                raise RendererSubmissionError("Renderer acknowledgement has no connected endpoint evidence")
+            prompt_id = data.get("prompt_id") if isinstance(data, dict) else None
+            if not isinstance(prompt_id, str) or re.fullmatch(r"[a-zA-Z0-9_-]{1,200}", prompt_id) is None:
+                raise RendererSubmissionError("ComfyUI did not return a valid prompt ID")
+            return prompt_id
 
     def interrupt(self, prompt_id: str | None = None, *, allow_global: bool = False) -> bool:
         """Cancel a specific ComfyUI prompt without disrupting unrelated work on a shared renderer.
@@ -303,10 +356,12 @@ class ComfyUIProvider:
         - Disables HTTP redirects on all ownership-sensitive cancellation requests.
         """
         pid = str(prompt_id or "").strip()
-        with httpx.Client(timeout=10, follow_redirects=False) as client:
+        with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as client:
+            trace = self._submission_trace()
+            request_args = {"extensions": trace} if trace else {}
             if pid:
                 try:
-                    q_resp = client.get(f"{self.base_url}/queue")
+                    q_resp = client.get(f"{self.base_url}/queue", **request_args)
                     q_resp.raise_for_status()
                     q_data = q_resp.json()
                 except Exception:
@@ -316,13 +371,13 @@ class ComfyUIProvider:
                 pending_ids = {str(entry[1]) for entry in pending if isinstance(entry, list) and len(entry) >= 2}
                 running_ids = {str(entry[1]) for entry in running if isinstance(entry, list) and len(entry) >= 2}
                 if pid in pending_ids:
-                    resp = client.post(f"{self.base_url}/queue", json={"delete": [pid]})
+                    resp = client.post(f"{self.base_url}/queue", json={"delete": [pid]}, **request_args)
                     if 300 <= getattr(resp, "status_code", 200) < 400:
                         raise RendererOwnershipError(f"Refusing HTTP redirect ({resp.status_code}) on /queue delete")
                     resp.raise_for_status()
                     return True
                 if pid in running_ids:
-                    resp = client.post(f"{self.base_url}/interrupt", json={"prompt_id": pid})
+                    resp = client.post(f"{self.base_url}/interrupt", json={"prompt_id": pid}, **request_args)
                     if 300 <= getattr(resp, "status_code", 200) < 400:
                         raise RendererOwnershipError(f"Refusing HTTP redirect ({resp.status_code}) on /interrupt")
                     resp.raise_for_status()
@@ -395,7 +450,9 @@ class ComfyUIProvider:
 
     def wait(self, prompt_id: str, *, cancel_event: threading.Event | None = None) -> dict[str, Any]:
         deadline = time.monotonic() + self.config.timeout_s
-        with httpx.Client(timeout=30) as client:
+        with httpx.Client(timeout=30, trust_env=False, follow_redirects=False) as client:
+            trace = self._submission_trace()
+            request_args = {"extensions": trace} if trace else {}
             while time.monotonic() < deadline:
                 if cancel_event is not None and cancel_event.is_set():
                     try:
@@ -403,7 +460,7 @@ class ComfyUIProvider:
                     except Exception:
                         pass
                     raise ComfyUICancelledError(f"ComfyUI job {prompt_id} was cancelled")
-                response = client.get(f"{self.base_url}/history/{prompt_id}")
+                response = client.get(f"{self.base_url}/history/{prompt_id}", **request_args)
                 response.raise_for_status()
                 data = response.json()
                 if prompt_id in data:
@@ -426,8 +483,11 @@ class ComfyUIProvider:
                     status_str = str(status.get("status_str") or "").strip().lower()
                     # RC-16: Require explicit terminal completion from ComfyUI; never promote
                     # intermediate/preview outputs while status has no terminal marker.
-                    if status.get("completed") is True or status_str == "success":
+                    if status.get("completed") is True and status_str == "success":
                         return item
+                    if status.get("completed") is True or status_str == "success":
+                        raise ComfyUIExecutionError("Renderer ended without a terminal success status",
+                                                    partial_outputs=self.output_files(item), history_item=item)
                 if cancel_event is not None:
                     if cancel_event.wait(timeout=1.5):
                         try:
@@ -440,15 +500,17 @@ class ComfyUIProvider:
         raise TimeoutError(f"ComfyUI job {prompt_id} exceeded {self.config.timeout_s}s")
 
     @staticmethod
-    def output_files(history_item: dict[str, Any]) -> list[str]:
+    def output_files(history_item: dict[str, Any], *, final_only: bool = False) -> list[str]:
         found: list[str] = []
         for node_output in (history_item.get("outputs") or {}).values():
             if not isinstance(node_output, dict):
                 continue
             for key in ("images", "gifs", "videos", "audio"):
                 for item in node_output.get(key, []) or []:
-                    filename = item.get("filename") if isinstance(item, dict) else None
-                    subfolder = item.get("subfolder", "") if isinstance(item, dict) else ""
+                    if not isinstance(item, dict) or (final_only and item.get("type") != "output"):
+                        continue
+                    filename = item.get("filename")
+                    subfolder = item.get("subfolder", "")
                     if not filename:
                         continue
                     rel = Path(str(subfolder)) / str(filename)
@@ -467,19 +529,27 @@ class ComfyUIProvider:
         on_submitted: Callable[[str], None] | None = None,
         cancel_event: threading.Event | None = None,
     ) -> dict[str, Any]:
-        if cancel_event is not None and cancel_event.is_set():
-            raise ComfyUICancelledError("ComfyUI job was cancelled before submission")
-        workflow = self.resolve_workflow(workflow_path, job, stage_assets=True)
-        if on_resolved is not None:
-            on_resolved(workflow)
-        if cancel_event is not None and cancel_event.is_set():
-            raise ComfyUICancelledError("ComfyUI job was cancelled before submission")
-        prompt_id = self.queue(workflow)
-        if on_submitted is not None:
-            on_submitted(prompt_id)
-        if cancel_event is not None:
-            history = self.wait(prompt_id, cancel_event=cancel_event)
-        else:
-            history = self.wait(prompt_id)
-        outputs = self.output_files(history)
-        return {"prompt_id": prompt_id, "outputs": outputs, "history": history}
+        with self._submission_lock:
+            if cancel_event is not None and cancel_event.is_set():
+                raise ComfyUICancelledError("ComfyUI job was cancelled before submission")
+            workflow = self.resolve_workflow(workflow_path, job, stage_assets=True)
+            if on_resolved is not None:
+                on_resolved(workflow)
+            if cancel_event is not None and cancel_event.is_set():
+                raise ComfyUICancelledError("ComfyUI job was cancelled before submission")
+            prompt_id = self.queue(workflow)
+            if on_submitted is not None:
+                on_submitted(prompt_id)
+            if cancel_event is not None:
+                history = self.wait(prompt_id, cancel_event=cancel_event)
+            else:
+                history = self.wait(prompt_id)
+            echoed = history.get("prompt")
+            if self.submission_client_id is not None:
+                if (not isinstance(echoed, list) or len(echoed) < 4 or echoed[1] != prompt_id
+                        or not isinstance(echoed[3], dict) or echoed[3].get("client_id") != self.submission_client_id):
+                    raise RendererSubmissionError("Renderer history does not prove association with this submission")
+            outputs = self.output_files(history, final_only=True)
+            if not outputs:
+                raise ComfyUIExecutionError("Renderer completed without a final output artifact", history_item=history)
+            return {"prompt_id": prompt_id, "outputs": outputs, "history": history}

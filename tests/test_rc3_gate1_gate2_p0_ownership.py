@@ -14,6 +14,8 @@ Reproduces every exact counterexample reported in ASTRA_RC2_INDEPENDENT_RECHECK.
 
 from __future__ import annotations
 
+from conftest import register_owned_fixture
+
 import hashlib
 import json
 import os
@@ -35,7 +37,6 @@ from avatar_v2 import desktop
 from avatar_v2.js_bridge import JsBridge
 from avatar_v2.ownership import (
     ProcessOwnershipRecord,
-    register_managed_asset,
     save_ownership_record,
     send_signal_if_owned,
     verify_endpoint_ownership,
@@ -118,7 +119,7 @@ def test_gate1_rc02_copied_moved_replaced_symlink_and_hardlink_assets(
     try:
         # 1. Legitimate generated output registered by Avatar V2
         gen = _make_png(out_dir / "gen.png", color=(50, 150, 200))
-        rec = register_managed_asset(desktop.MANAGED_ASSETS_PATH, gen, origin="generated_output", job_id="j1")
+        rec = register_owned_fixture(desktop.MANAGED_ASSETS_PATH, gen, origin="generated_output", job_id="j1")
         assert rec is not None
 
         # 2. Copied asset at a new path has NO ownership record -> refused!
@@ -141,7 +142,7 @@ def test_gate1_rc02_copied_moved_replaced_symlink_and_hardlink_assets(
 
         # 4. Moved registered asset -> refused!
         gen2 = _make_png(out_dir / "gen2.png", color=(10, 200, 10))
-        register_managed_asset(desktop.MANAGED_ASSETS_PATH, gen2, origin="generated_output", job_id="j2")
+        register_owned_fixture(desktop.MANAGED_ASSETS_PATH, gen2, origin="generated_output", job_id="j2")
         moved = out_dir / "gen2_moved.png"
         gen2.rename(moved)
         (app_home / "history" / "h_moved.json").write_text(
@@ -152,7 +153,7 @@ def test_gate1_rc02_copied_moved_replaced_symlink_and_hardlink_assets(
 
         # 5. Hard-linked registered asset (user creates hardlink after generation) -> st_nlink > 1 -> refused!
         gen3 = _make_png(out_dir / "gen3.png", color=(90, 90, 240))
-        register_managed_asset(desktop.MANAGED_ASSETS_PATH, gen3, origin="generated_output", job_id="j3")
+        register_owned_fixture(desktop.MANAGED_ASSETS_PATH, gen3, origin="generated_output", job_id="j3")
         hard_ext = tmp_path / "user_hardlink.png"
         os.link(gen3, hard_ext)
         (app_home / "history" / "h_hard.json").write_text(
@@ -169,7 +170,7 @@ def test_gate1_rc02_copied_moved_replaced_symlink_and_hardlink_assets(
 
         # 7. Genuine unmodified registered asset WITH history -> cleanly deleted!
         gen4 = _make_png(out_dir / "gen4.png", color=(33, 66, 99))
-        register_managed_asset(desktop.MANAGED_ASSETS_PATH, gen4, origin="managed_archive_copy", job_id="j4")
+        register_owned_fixture(desktop.MANAGED_ASSETS_PATH, gen4, origin="managed_archive_copy", job_id="j4")
         (app_home / "history" / "h_ok.json").write_text(
             json.dumps({"id": "h_ok", "status": "done", "outputs": [str(gen4)]}), encoding="utf-8"
         )

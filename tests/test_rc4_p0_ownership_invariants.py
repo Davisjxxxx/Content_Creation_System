@@ -6,6 +6,8 @@ live HTTP fixture servers, real IPv4/IPv6 listeners, real OS processes & concurr
 
 from __future__ import annotations
 
+from conftest import register_owned_fixture
+
 import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -454,7 +456,7 @@ def test_f02_registry_fails_closed_when_external_process_holds_lock_and_rejects_
     try:
         assert ready_q.get(timeout=5.0) == "LOCKED"
         with pytest.raises(ownership.RegistryLockError):
-            ownership.register_managed_asset(
+            register_owned_fixture(
                 reg_path,
                 asset,
                 origin="managed_archive_copy",
@@ -467,7 +469,7 @@ def test_f02_registry_fails_closed_when_external_process_holds_lock_and_rejects_
         holder.join(timeout=5.0)
 
     # 3. Once lock is released, registration + atomic locked delete succeed cleanly
-    rec = ownership.register_managed_asset(reg_path, asset, origin="managed_archive_copy", job_id="job-ok")
+    rec = register_owned_fixture(reg_path, asset, origin="managed_archive_copy", job_id="job-ok")
     assert rec is not None and rec.job_id == "job-ok"
 
     # 4. Concurrent multi-thread registrations preserve ALL entries (zero lost updates!)
@@ -476,7 +478,7 @@ def test_f02_registry_fails_closed_when_external_process_holds_lock_and_rejects_
 
     def _reg_one(idx: int) -> None:
         try:
-            ownership.register_managed_asset(
+            register_owned_fixture(
                 reg_path, extra_assets[idx], origin="managed_archive_copy", job_id=f"job-t-{idx}"
             )
         except Exception as exc:
@@ -556,7 +558,7 @@ def test_f02_delete_managed_asset_if_owned_refuses_replaced_file_and_empty_job_i
     """
     reg_path = tmp_path / "managed_assets.json"
     asset = _make_png(tmp_path / "managed.png", color=(50, 90, 140))
-    rec = ownership.register_managed_asset(reg_path, asset, origin="managed_archive_copy", job_id="job-del-1")
+    rec = register_owned_fixture(reg_path, asset, origin="managed_archive_copy", job_id="job-del-1")
     assert rec is not None
 
     # Replace file with a different image at the same path -> MUST refuse & preserve new bytes!

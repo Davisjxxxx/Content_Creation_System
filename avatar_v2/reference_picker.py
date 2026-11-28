@@ -463,13 +463,16 @@ class LocalReferenceManager:
         with self._lock:
             copied = False
             from .ownership import copy_file_exclusive, register_managed_asset, verify_managed_asset_ownership
-            from .safe_output import publish_output
+            from .safe_output import publish_managed_output
+
+            def admit(asset):
+                register_managed_asset(self._ownership_path, asset, origin="ephemeral_staging", job_id=checked.sha256)
+
             owned, _ = verify_managed_asset_ownership(self._ownership_path, target)
             if not owned or _sha256_file(target) != checked.sha256:
-                target = copy_file_exclusive(resolved, self.staging_dir, target.name)
+                target = copy_file_exclusive(resolved, self.staging_dir, target.name, admit=admit)
                 if _sha256_file(target) != checked.sha256:
                     raise ValueError("Selected reference changed while staging")
-                register_managed_asset(self._ownership_path, target, origin="ephemeral_staging", job_id=checked.sha256)
                 copied = True
             meta_path = target.with_suffix(".json")
             provenance = {
@@ -484,8 +487,11 @@ class LocalReferenceManager:
                 "staged_at": datetime.now(timezone.utc).isoformat(),
             }
             if copied:
-                meta_path = publish_output(meta_path, lambda p: p.write_text(json.dumps(provenance, indent=2), encoding="utf-8"))
-                register_managed_asset(self._ownership_path, meta_path, origin="ephemeral_staging", job_id=checked.sha256)
+                def write_provenance(fd):
+                    with open(fd, "w", encoding="utf-8", closefd=False) as stream:
+                        json.dump(provenance, stream, indent=2)
+
+                publish_managed_output(meta_path, write_provenance, admit)
             self._prune_staging_locked()
 
         return {

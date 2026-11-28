@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from conftest import register_owned_fixture
+
 import json
 import subprocess
 from types import SimpleNamespace
@@ -436,10 +438,9 @@ def test_long_talking_scripts_become_parts(api, home, monkeypatch):
 
 
 def test_delete_removes_a_file_from_the_library_and_its_records(api, home):
-    from avatar_v2.ownership import register_managed_asset
 
     still = _png(home / "toss.png", size=(300, 400))
-    register_managed_asset(desktop.MANAGED_ASSETS_PATH, still, origin="generated_output", job_id="x")
+    register_owned_fixture(desktop.MANAGED_ASSETS_PATH, still, origin="generated_output", job_id="x")
     now = __import__("time").time()
     records = {
         "x": {"id": "x", "status": "done", "label": "Old render", "outputs": [str(still)], "finished_at": now},
@@ -498,11 +499,10 @@ def test_any_picture_can_be_added_to_presenter_options(api, home):
 
 
 def test_delete_keeps_a_record_when_other_outputs_remain(api, home):
-    from avatar_v2.ownership import register_managed_asset
 
     first = _png(home / "keep.png", size=(300, 400))
     second = _png(home / "toss.png", size=(300, 400))
-    register_managed_asset(desktop.MANAGED_ASSETS_PATH, second, origin="generated_output", job_id="z")
+    register_owned_fixture(desktop.MANAGED_ASSETS_PATH, second, origin="generated_output", job_id="z")
     now = __import__("time").time()
     (home / "history" / "z.json").write_text(json.dumps(
         {"id": "z", "status": "done", "label": "Pair", "outputs": [str(first), str(second)], "finished_at": now}))

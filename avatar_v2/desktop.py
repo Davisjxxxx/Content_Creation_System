@@ -57,7 +57,7 @@ from .prompt_presets import adult_prompt_presets_payload
 from .reference_cache import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, scan_reference_cache
 from .providers import ComfyUIProvider
 from .providers import runway as runway_api
-from .render_queue import QueuedRender, RenderQueue
+from .render_queue import AdmissionIndeterminate, QueuedRender, RenderQueue
 from .secret_store import SecretStoreError, clear_secret, save_secret, secret_status
 from .runtime_profiles import payload as runtime_profiles_payload
 from .runtime_profiles import resolve_profile
@@ -816,6 +816,8 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 "engine": job.selected_engine,
                 "reference_bindings": _reference_bindings(job),
             }
+        except AdmissionIndeterminate as exc:
+            return exc.public()
         except Exception as exc:
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -1017,12 +1019,14 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         try:
             res = RenderQueue._call_provider_render(
                 provider, workflow_target, cor_job, cancel_event=cancel_ev,
-                on_submitted=lambda pid: self.queue.corrective_submission(item, attempt, pid),
+                on_submitted=lambda pid: self.queue.corrective_submission(
+                    item, attempt, pid, endpoint=getattr(provider, "submission_endpoint", None)),
             )
             if attempt.get("prompt_id") and attempt["prompt_id"] != res["prompt_id"]:
                 raise ValueError("Corrective completion differs from its acknowledgement")
             if not attempt.get("prompt_id"):
-                self.queue.corrective_submission(item, attempt, res["prompt_id"])
+                self.queue.corrective_submission(
+                    item, attempt, res["prompt_id"], endpoint=getattr(provider, "submission_endpoint", None))
         except Exception:
             if not cancel_ev.is_set():
                 item.phase = "recovery_required"
@@ -1040,9 +1044,12 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         out_path = resolved[0]
         if item.archive_dir:
             target_dir = Path(item.archive_dir).expanduser() / item.id
-            dest = copy_file_exclusive(Path(out_path), target_dir, Path(out_path).name)
+            dest = copy_file_exclusive(
+                Path(out_path), target_dir,
+                admit=lambda asset: register_managed_asset(
+                    MANAGED_ASSETS_PATH, asset, origin="managed_archive_copy", job_id=item.id),
+            )
             out_path = str(dest)
-            register_managed_asset(MANAGED_ASSETS_PATH, out_path, origin="managed_archive_copy", job_id=item.id)
         # F02: Do NOT register unarchived external provider output paths as app-deletable!
         return out_path, elapsed_ms
 
@@ -1948,6 +1955,8 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 "runtime": runtime,
                 "reference_bindings": _reference_bindings(job),
             }
+        except AdmissionIndeterminate as exc:
+            return exc.public()
         except Exception as exc:
             return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 

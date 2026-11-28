@@ -110,8 +110,8 @@ def test_render_queue_unloads_on_workflow_switch_and_error(tmp_path: Path, monke
         def __init__(self, _cfg):
             pass
 
-        def render(self, _wf, _job):
-            return {"prompt_id": "p1", "outputs": [str(still_png)]}
+        def render(self, _wf, job):
+            return {"prompt_id": job.job_id, "outputs": [str(still_png)]}
 
     queue.memory_manager = FakeMem()
     monkeypatch.setattr(render_queue, "ComfyUIProvider", FakeProv)

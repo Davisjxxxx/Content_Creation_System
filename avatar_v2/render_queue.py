@@ -28,7 +28,7 @@ from .ownership import (
     reserve_fresh_output_path,
 )
 from .providers import ComfyUIProvider, RunwayProvider
-from .providers.comfyui import ComfyUICancelledError, ComfyUIExecutionError
+from .providers.comfyui import ComfyUICancelledError, ComfyUIExecutionError, RendererSubmissionError
 from .resource_monitor import check_storage_for_job, estimate_job_storage_bytes
 from .resource_planner import ResourcePlanner, WorkloadRequest
 
@@ -322,6 +322,8 @@ class QueuedRender:
             "error_category": self.error_category,
             "error_message": self.error_message,
             "prompt_id": self.prompt_id,
+            "renderer_endpoint": self.runtime.get("renderer_endpoint"),
+            "renderer_finality": self.runtime.get("renderer_finality"),
             "corrective_submissions": self.runtime.get("corrective_submissions", []),
             "outputs": self.outputs,
             "partial_outputs": self.partial_outputs,
@@ -352,6 +354,17 @@ class QueuedRender:
 
 class AdmissionRejected(OSError):
     """The queue did not commit admission for this batch."""
+
+
+class AdmissionIndeterminate(OSError):
+    """The durable decision could not be read. The caller must reconcile the supplied job IDs."""
+
+    def __init__(self, ids: list[str]):
+        self.job_ids = tuple(ids)
+        super().__init__(f"Admission outcome unknown for {', '.join(ids)}. Reconcile these job IDs before retrying.")
+
+    def public(self) -> dict[str, Any]:
+        return {"ok": False, "code": "admission_indeterminate", "job_ids": list(self.job_ids), "error": str(self)}
 
 
 class RenderQueue:
@@ -451,25 +464,35 @@ class RenderQueue:
                     raise ValueError("Invalid queue item ID")
                 item.runtime["admission_token"] = token
                 item.state_revision += 1
-            self._items.extend(items)
             try:
-                # Readers and the worker take this lock. Restore schedules only after
-                # the single atomic decision for this entire batch is present.
                 self._admitting = items
                 self._persist()
-                self._commit_admission(token, ids)
             except Exception as exc:
-                del self._items[-len(items):]
-                for item in items:
-                    try:
-                        self._drop_item_file(item)
-                    except OSError:
-                        pass
+                self._discard_provisional(items)
                 raise AdmissionRejected(str(exc)) from exc
             finally:
                 self._admitting = None
+
             try:
-                write_durable(self.work_dir / "queue_state.json", json.dumps([it.public() for it in self._items], indent=2))
+                self._commit_admission(token, ids)
+            except Exception as exc:
+                # A commit, connection close, or storage error can be reported after SQLite
+                # committed. Never remove checkpoints or refund a budget on that basis alone.
+                try:
+                    committed = self._admission_members(token)
+                except (sqlite3.Error, OSError, ValueError) as read_error:
+                    self._show_indeterminate_admission(items)
+                    raise AdmissionIndeterminate(ids) from read_error
+                if not committed:
+                    self._discard_provisional(items)
+                    raise AdmissionRejected(str(exc)) from exc
+                if committed != set(ids):
+                    self._show_indeterminate_admission(items)
+                    raise AdmissionIndeterminate(ids) from exc
+
+            self._items.extend(items)
+            try:
+                self._persist_index()
             except OSError:
                 pass  # Derived display index. Restore uses the committed job records.
         self._wake.set()
@@ -483,16 +506,48 @@ class RenderQueue:
             db.execute("CREATE TABLE IF NOT EXISTS admissions (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
             db.executemany("INSERT INTO admissions VALUES (?, ?)", ((job_id, token) for job_id in ids))
 
-    def _admitted(self, token: str, job_id: str) -> bool:
+    def _discard_provisional(self, items: list[QueuedRender]) -> None:
+        for item in items:
+            try:
+                self._drop_item_file(item)
+            except OSError:
+                pass  # Without a committed admission row, restore cannot execute the file.
+
+    def _show_indeterminate_admission(self, items: list[QueuedRender]) -> None:
+        for item in items:
+            item.status, item.phase = "error", "recovery_required"
+            item.error_category = "admission_indeterminate"
+            item.error = item.error_message = "Admission could not be verified. Reconcile this job ID before retrying."
+            self._items.append(item)
+        try:
+            self._persist_index()
+        except OSError:
+            pass  # The original provisional checkpoints and the database remain available for reconciliation.
+
+    def _admission_members(self, token: str) -> set[str]:
         database = self.work_dir / "admissions.sqlite3"
-        if not database.is_file():
-            return False
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return set()
         with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-            return db.execute("SELECT 1 FROM admissions WHERE job=? AND token=?", (job_id, token)).fetchone() is not None
+            table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admissions'").fetchone()
+            if not table:
+                return set()
+            return {row[0] for row in db.execute("SELECT job FROM admissions WHERE token=?", (token,))}
+
+    def _item_view(self, item: QueuedRender) -> dict[str, Any]:
+        committed = self._has_committed_terminal_history(item.id)
+        if committed is None:
+            return item.public()
+        cleanup = [event for event in item.memory_events if event.get("reason") == "checkpoint-retirement-failed"]
+        if cleanup:
+            return {**committed, "memory_events": [*(committed.get("memory_events") or []), *cleanup]}
+        return committed
 
     def list(self) -> list[dict[str, Any]]:
         with self._lock:
-            entries = [item.public() for item in self._items]
+            entries = [self._item_view(item) for item in self._items]
         from .inspection_contract import present_job
         return [present_job(entry) for entry in entries]
 
@@ -537,8 +592,12 @@ class RenderQueue:
                     item.phase = "cancelled"
                     item.state_revision += 1
                     item.finished_at = time.time()
-                    self._persist()
-                    self._persist_history(item)
+                    if not self._finalize_terminal(item):
+                        return False
+                    try:
+                        self._persist_index()
+                    except OSError:
+                        pass  # The terminal receipt is already authoritative.
                     cancelled_queued_item = item
                     break
                 if item.status == "running":
@@ -558,12 +617,12 @@ class RenderQueue:
                     item.phase = "cancelled"
                     item.state_revision += 1
                     item.finished_at = time.time()
+                    committed = self._finalize_terminal(item)
                     try:
-                        self._persist()
-                        self._persist_history(item)
+                        self._persist_index()
                     except OSError:
                         pass
-                    return True
+                    return committed
                 return False
         if cancelled_queued_item is not None:
             # F13 / RC-19: Release staged reference pins on queued cancellation as well as worker finish!
@@ -593,18 +652,17 @@ class RenderQueue:
         if thread is None or not thread.is_alive():
             self._release_dir_lock()
 
+    def _persist_index(self) -> None:
+        views = [self._item_view(item) for item in self._items]
+        write_durable(self.work_dir / "queue_state.json", json.dumps(views, indent=2))
+
     def _persist(self) -> None:
-        path = self.work_dir / "queue_state.json"
-        pending = {item.id for item in (getattr(self, "_admitting", None) or [])}
-        write_durable(path, json.dumps([item.public() for item in self._items if item.id not in pending], indent=2))
         items_dir = self.work_dir / "items"
         items_dir.mkdir(parents=True, exist_ok=True)
         for item in getattr(self, "_admitting", None) or self._items:
             if item.status in {"queued", "running"}:
-                write_durable(
-                    items_dir / f"{item.id}.json",
-                    json.dumps(self._item_to_dict(item), indent=2),
-                )
+                write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+        self._persist_index()
 
     def _item_to_dict(self, item: QueuedRender) -> dict[str, Any]:
         return {
@@ -748,7 +806,9 @@ class RenderQueue:
             data = read_json_safe(path, None, quarantine=True, expected_type=dict)
             if data is None:
                 continue
-            item_id = str(data.get("id") or path.stem)
+            item_id = str(data.get("id") or "")
+            if item_id != path.stem:
+                continue
             # F07 / RC-10 / RC-18: Committed terminal history ALWAYS takes precedence over a stale active
             # checkpoint left behind if the process crashed before retiring items/<id>.json!
             committed = self._has_committed_terminal_history(item_id)
@@ -758,11 +818,37 @@ class RenderQueue:
                 except OSError:
                     pass
                 continue
+            try:
+                (self.history_dir / f"{item_id}.json").stat()
+            except FileNotFoundError:
+                history_unresolved = False
+            except OSError:
+                history_unresolved = True
+            else:
+                history_unresolved = True
+            if history_unresolved:
+                try:
+                    pending = self._item_from_dict(data)
+                except (KeyError, OSError, ValueError):
+                    continue
+                pending.status, pending.phase = "error", "recovery_required"
+                pending.error_category = "persistence_failed"
+                pending.error = pending.error_message = "Existing history could not be verified. Review before retrying."
+                self._items.append(pending)
+                continue
             token = (data.get("runtime") or {}).get("admission_token")
             if token:
-                if not isinstance(token, str) or len(token) != 32 or not token.isalnum():
+                if not isinstance(token, str) or len(token) != 32 or any(c not in "0123456789abcdef" for c in token):
                     continue
-                if not self._admitted(token, item_id):
+                try:
+                    if item_id not in self._admission_members(token):
+                        continue
+                except (sqlite3.Error, OSError, ValueError):
+                    try:
+                        pending = self._item_from_dict(data)
+                    except (KeyError, OSError, ValueError):
+                        continue
+                    self._show_indeterminate_admission([pending])
                     continue
             elif data.get("status") == "queued":
                 data.update(status="error", phase="recovery_required", error_category="admission_unconfirmed",
@@ -782,7 +868,9 @@ class RenderQueue:
             except (KeyError, OSError, ValueError):
                 continue
             self._items.append(item)
-            if was_running and item.status == "error":
+            if not was_running and item.status in {"done", "error", "cancelled"}:
+                self._finalize_terminal(item)
+            elif was_running and item.status == "error":
                 if item.provider_config.provider == "comfyui" and item.phase != "recovery_required":
                     # Only pre-submission local renders (no prompt_id / submission_token yet) safely requeue.
                     item.status = "queued"
@@ -799,7 +887,7 @@ class RenderQueue:
                     # record durably once and retire the active item file so it cannot blindly resubmit.
                     try:
                         self._record_cloud_final(item)
-                        self._persist_history(item)
+                        self._finalize_terminal(item)
                     except OSError:
                         pass
         try:
@@ -815,18 +903,47 @@ class RenderQueue:
             pass
 
     def _persist_history(self, item: QueuedRender) -> None:
-        if item.phase == "recovery_required" or item.candidate_qa.get("recovery_required"):
-            self._finish_execution(item, False, False)
-        if item.status not in {"done", "error", "cancelled"}:
-            raise ValueError("Only terminal jobs may enter history")
-        path = self.history_dir / f"{item.id}.json"
-        # F07: NEVER overwrite an already-committed done/complete history receipt with a non-done recovery record!
         existing = self._has_committed_terminal_history(item.id)
-        if existing is not None and existing.get("status") == "done" and item.status != "done":
+        if existing is None:
+            path = self.history_dir / f"{item.id}.json"
+            if path.exists():
+                raise OSError("An existing history record could not be verified")
+            if item.phase == "recovery_required" or item.candidate_qa.get("recovery_required"):
+                self._finish_execution(item, False, False)
+            if item.status not in {"done", "error", "cancelled"}:
+                raise ValueError("Only terminal jobs may enter history")
+            item.state_revision += 1
+            snapshot = item.public()
+            try:
+                write_durable(path, json.dumps(snapshot, indent=2))
+            except OSError:
+                # A directory flush may fail after replacement. When the receipt is
+                # observable, its state is authoritative in all current views.
+                if self._has_committed_terminal_history(item.id) != snapshot:
+                    raise
+            existing = snapshot
+
+        item.status, item.phase = existing["status"], existing.get("phase") or "complete"
+        item.state_revision = max(item.state_revision, int(existing.get("state_revision") or 0))
+        try:
             self._drop_item_file(item)
-            return
-        write_durable(path, json.dumps(item.public(), indent=2))
-        self._drop_item_file(item)
+        except OSError as exc:
+            item.memory_events.append({"reason": "checkpoint-retirement-failed", "error": str(exc)})
+
+    def _finalize_terminal(self, item: QueuedRender) -> bool:
+        try:
+            self._persist_history(item)
+        except OSError as exc:
+            item.status, item.phase = "error", "recovery_required"
+            item.error_category = "persistence_failed"
+            item.error = item.error_message = f"Terminal history commit unavailable: {exc}"
+            item.finished_at = item.finished_at or time.time()
+            try:
+                self._persist_item_durable(item)
+            except OSError:
+                pass  # The previous durable submission marker still prevents replay.
+            return False
+        return True
 
     def _next(self) -> QueuedRender | None:
         broken: set[str] = set()
@@ -862,19 +979,19 @@ class RenderQueue:
                 changed = False
                 for item in self._items:
                     if item.status == "queued" and str(item.runtime.get("chain_from_id") or "") in pending:
-                        item.status = "cancelled"
+                        item.status, item.phase = "cancelled", "cancelled"
                         item.error = "Scene stopped: the previous shot failed."
                         item.finished_at = time.time()
                         pending.append(item.id)
                         cancelled.append(item)
                         changed = True
-        for item in cancelled:
-            try:
-                self._persist_history(item)
-            except OSError:
-                pass
-        if cancelled:
-            self._persist()
+            for item in cancelled:
+                self._finalize_terminal(item)
+            if cancelled:
+                try:
+                    self._persist_index()
+                except OSError:
+                    pass
         return len(cancelled)
 
     def _previous_output(self, current: QueuedRender) -> str | None:
@@ -907,12 +1024,12 @@ class RenderQueue:
                             return output
         return None
 
-    def _extract_last_frame(self, video: str, target: Path) -> Path:
+    def _extract_last_frame(self, video: str, target: Path, *, admit=None) -> Path:
         if not shutil.which("ffmpeg"):
             raise RuntimeError("ffmpeg is required for last-frame chaining")
         target.parent.mkdir(parents=True, exist_ok=True)
         from .safe_output import render_output
-        return render_output(["ffmpeg", "-sseof", "-0.08", "-i", video, "-frames:v", "1"], target)
+        return render_output(["ffmpeg", "-sseof", "-0.08", "-i", video, "-frames:v", "1"], target, admit=admit)
 
     def _resolve_outputs(self, item: QueuedRender, outputs: list[str]) -> list[str]:
         root = item.output_dir or item.provider_config.output_dir
@@ -930,21 +1047,15 @@ class RenderQueue:
             resolved.append(str(path))
         return resolved
 
-    def _register_managed_outputs(
-        self,
-        item: QueuedRender,
-        paths: list[str],
-        *,
-        origin: Literal["generated_output", "managed_archive_copy"] = "generated_output",
-    ) -> None:
-        reg_path = getattr(self, "_managed_assets_path", None)
-        if reg_path is None:
-            return
-        for out_p in paths:
-            try:
-                register_managed_asset(reg_path, out_p, origin=origin, job_id=item.id)
-            except OSError:
-                pass
+    def _managed_output_admitter(self, item: QueuedRender, origin: Literal["generated_output", "managed_archive_copy"]):
+        registry_path = getattr(self, "_managed_assets_path", None)
+        if registry_path is None:
+            return None
+
+        def admit(asset):
+            register_managed_asset(registry_path, asset, origin=origin, job_id=item.id)
+
+        return admit
 
     def _archive_outputs(self, item: QueuedRender) -> list[str]:
         target = Path(item.archive_dir).expanduser() / item.id
@@ -958,9 +1069,8 @@ class RenderQueue:
             try:
                 # F02 / RC-02: Exclusively create a brand-new archive file (O_CREAT|O_EXCL|O_NOFOLLOW).
                 # NEVER overwrite a pre-existing unregistered file at target / src.name!
-                dest = copy_file_exclusive(src, target, src.name)
+                dest = copy_file_exclusive(src, target, admit=self._managed_output_admitter(item, "managed_archive_copy"))
                 archived.append(str(dest))
-                self._register_managed_outputs(item, [str(dest)], origin="managed_archive_copy")
             except OSError:
                 # Preserve external reference on copy/lock failure without registering or overwriting.
                 archived.append(output)
@@ -979,16 +1089,15 @@ class RenderQueue:
         if video is None or not video.is_file():
             raise RuntimeError("H3 Avatar Designer completed without a readable video output")
         target = reserve_fresh_output_path(video.parent, f"{video.stem}_candidate.png")
-        frame = self._extract_last_frame(str(video), target)
+        frame = self._extract_last_frame(str(video), target, admit=self._managed_output_admitter(item, "generated_output"))
         item.outputs.append(str(frame))
-        self._register_managed_outputs(item, [str(frame)], origin="generated_output")
 
     def _persist_item_durable(self, item: QueuedRender) -> None:
         """Durably write one item's record. Raises on failure, so callers can stop safely."""
         with self._lock:
             write_durable(self.work_dir / "items" / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
             try:
-                write_durable(self.work_dir / "queue_state.json", json.dumps([it.public() for it in self._items], indent=2))
+                self._persist_index()
             except OSError:
                 pass  # The item checkpoint is authoritative.
 
@@ -1120,21 +1229,41 @@ class RenderQueue:
                                        "unavailable" if free is None else "complete", "free_mb": free})
             raise RuntimeError("Cannot confirm available local GPU headroom; refusing renderer dispatch")
 
-    def _claim_prompt(self, item: QueuedRender, prompt_id: str, attempt: str) -> None:
+    def _claim_prompt(self, item: QueuedRender, prompt_id: str, attempt: str, endpoint: str | None) -> None:
         import hashlib
+        from urllib.parse import urlsplit
+
         if not str(prompt_id).strip():
-            raise ValueError("Renderer acknowledgement has no identifier")
-        identity = [item.provider_config.base_url.rstrip("/"), str(prompt_id)]
-        key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
-        path = self.work_dir / "prompt_claims" / f"{key}.json"
-        claim = {"item": item.id, "attempt": attempt}
+            raise RendererSubmissionError("Renderer acknowledgement has no identifier")
+        configured = item.provider_config.base_url.rstrip("/")
+        endpoint = endpoint or configured
+        claim_dir = self.work_dir / "prompt_claims"
+        claim = {"item": item.id, "attempt": attempt, "renderer_endpoint": endpoint, "prompt_id": str(prompt_id)}
+
+        def claim_path(identity: list[str]) -> Path:
+            key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+            return claim_dir / f"{key}.json"
+
+        # Preserve RC5 claims on upgrade, including the old localhost spelling.
+        legacy_endpoints = {configured, endpoint}
+        parsed = urlsplit(endpoint)
+        if parsed.hostname in {"127.0.0.1", "::1"}:
+            legacy_endpoints.add(parsed._replace(netloc=f"localhost:{parsed.port}").geturl())
+        for former in legacy_endpoints:
+            path = claim_path([former, str(prompt_id)])
+            if path.exists():
+                recorded = read_json_safe(path, None, quarantine=False, expected_type=dict)
+                if recorded != {"item": item.id, "attempt": attempt}:
+                    raise RendererSubmissionError("Renderer prompt identifier already belongs to another submission")
+        path = claim_path(["connected-endpoint-v2", endpoint, str(prompt_id)])
         if path.exists():
             if read_json_safe(path, None, quarantine=False, expected_type=dict) != claim:
-                raise OSError("Renderer prompt identifier already belongs to another submission")
+                raise RendererSubmissionError("Renderer prompt identifier already belongs to another submission")
         else:
             write_durable(path, json.dumps(claim))
 
-    def corrective_submission(self, item: QueuedRender, attempt: dict, prompt_id: str | None = None) -> None:
+    def corrective_submission(self, item: QueuedRender, attempt: dict, prompt_id: str | None = None,
+                              *, endpoint: str | None = None) -> None:
         with self._lock:
             if item.phase == "recovery_required" or self.get_cancel_event(item.id).is_set():
                 raise ComfyUICancelledError("Correction admission stopped")
@@ -1142,8 +1271,9 @@ class RenderQueue:
                 if prompt_id is None:
                     item.runtime.setdefault("corrective_submissions", []).append(attempt)
                 else:
-                    self._claim_prompt(item, prompt_id, attempt["token"])
+                    self._claim_prompt(item, prompt_id, attempt["token"], endpoint)
                     attempt["prompt_id"] = prompt_id
+                    attempt["renderer_endpoint"] = endpoint
                 item.state_revision += 1
                 self._persist_item_durable(item)
             except (OSError, ValueError):
@@ -1151,14 +1281,15 @@ class RenderQueue:
                 self.get_cancel_event(item.id).set()
                 raise
 
-    def _record_local_submitted(self, item: QueuedRender, prompt_id: str) -> None:
+    def _record_local_submitted(self, item: QueuedRender, prompt_id: str, *, endpoint: str | None = None) -> None:
         """Persist local ComfyUI prompt_id durably BEFORE waiting so crashes can reconcile safely (F08 / RC-10)."""
         with self._lock:
             item.phase = "rendering"
             item.state_revision += 1
             try:
-                self._claim_prompt(item, prompt_id, "base")
+                self._claim_prompt(item, prompt_id, item.runtime.get("submission_token") or "base", endpoint)
                 item.prompt_id = str(prompt_id)
+                item.runtime["renderer_endpoint"] = endpoint
                 self._persist_item_durable(item)
             except OSError as exc:
                 item.runtime["unconfirmed_acknowledgement"] = str(prompt_id)
@@ -1232,6 +1363,7 @@ class RenderQueue:
                 # NEVER clear prompt_id or automatically schedule a duplicate fresh submission!
                 if already_submitted and (
                     classified.category == "timeout"
+                    or isinstance(exc, RendererSubmissionError)
                     or item.runtime.get("ack_persist_error")
                     or item.phase == "recovery_required"
                 ):
@@ -1457,7 +1589,8 @@ class RenderQueue:
                     item.workflow,
                     job,
                     on_resolved=lambda wf: self._record_resolved_params(item, wf),
-                    on_submitted=lambda pid: self._record_local_submitted(item, pid),
+                    on_submitted=lambda pid: self._record_local_submitted(
+                        item, pid, endpoint=getattr(provider, "submission_endpoint", None)),
                     cancel_event=cancel_event,
                 )
             finally:
@@ -1479,6 +1612,8 @@ class RenderQueue:
             result = provider.render(item.workflow, job)
 
         with self._lock:
+            if _uses_local_gpu(provider) and not item.prompt_id:
+                self._record_local_submitted(item, result["prompt_id"], endpoint=getattr(provider, "submission_endpoint", None))
             if item.prompt_id and item.prompt_id != result["prompt_id"]:
                 item.phase = "recovery_required"
                 raise ValueError("Completion identifier differs from acknowledged renderer request")
@@ -1488,6 +1623,11 @@ class RenderQueue:
         if result.get("cloud_receipt"):
             item.cloud_receipt = {**item.cloud_receipt, **dict(result["cloud_receipt"])}
         item.outputs = self._resolve_outputs(item, result["outputs"])
+        if _uses_local_gpu(provider) and getattr(provider, "submission_client_id", None):
+            item.runtime["renderer_finality"] = {
+                "prompt_id": item.prompt_id, "endpoint": item.runtime.get("renderer_endpoint"),
+                "client_id": provider.submission_client_id, "final_outputs": list(item.outputs),
+            }
         if item.archive_dir:
             item.outputs = self._archive_outputs(item)
         # F02 / RC-02: Never grant physical deletion authority to unarchived external provider paths!
@@ -1664,8 +1804,9 @@ class RenderQueue:
                 except OSError as exc:
                     item.status, item.phase = "error", "recovery_required"
                     item.error = f"Failed to persist job start: {exc}"
+                    self._finalize_terminal(item)
                     try:
-                        self._persist_history(item)
+                        self._persist_index()
                     except OSError:
                         pass
                     continue
@@ -1698,6 +1839,8 @@ class RenderQueue:
                         # QA may add a new export or correction to the original outputs.
                         item.observed_media = _probe_output_media(item.outputs)
                         item.output_hashes = {m["path"]: m["sha256"] for m in item.observed_media}
+                        if item.runtime.get("renderer_finality"):
+                            item.runtime["renderer_finality"]["files"] = dict(item.output_hashes)
                     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                         item.status, item.phase = "error", "failed"
                         item.error = f"Final media validation failed: {exc}"
@@ -1714,30 +1857,19 @@ class RenderQueue:
                     self._active_id = None
                     if item.status == "done":
                         item.phase = "complete"
-                    persist_err: str | None = None
-                    try:
-                        if item.status == "queued":
+                    if item.status == "queued":
+                        try:
                             self._persist_item_durable(item)
-                        else:
-                            self._persist_history(item)
-                    except OSError as exc:
-                        if item.status == "queued":
+                        except OSError as exc:
                             item.status, item.phase = "error", "recovery_required"
                             item.error = f"Retry checkpoint failed: {exc}"
-                        persist_err = f"{type(exc).__name__}: {exc}"
-                        item.memory_events.append({"reason": "history-persist-failed", "error": persist_err})
-                        if item.status == "done":
-                            item.status = "error"
-                            item.phase = "failed"
-                            item.error = f"Failed to persist finished render record: {persist_err}"
-                            item.error_category = "persistence_failed"
-                            item.error_message = item.error
+                            self._finalize_terminal(item)
+                    else:
+                        self._finalize_terminal(item)
                     try:
-                        self._persist()
+                        self._persist_index()
                     except OSError as exc:
-                        item.memory_events.append(
-                            {"reason": "queue-persist-failed", "error": f"{type(exc).__name__}: {exc}"}
-                        )
+                        item.memory_events.append({"reason": "queue-persist-failed", "error": str(exc)})
                     self._cancel_events.pop(item.id, None)
                 on_finished = getattr(self, "_on_job_finished", None)
                 if item.status != "queued" and callable(on_finished):
