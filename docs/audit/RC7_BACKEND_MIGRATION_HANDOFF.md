@@ -8,11 +8,11 @@
 |---|---|
 | Repository / branch | `Davisjxxxx/Content_Creation_System` · `rc7-backend-migration` |
 | Baseline | RC6 build source `e6f0995403c800ba20dbcf05737f664d3b457bb1` (`rc6-focused-remediation`) |
-| RC7 build source commit | `42b0d41785ed7e6db7ed7b061d89747ebea2e4a6` |
+| RC7 build source commit | `4db4e6e9aaa338cc108e30b1d35cc48a0a46d6d2` |
 | Isolated worktree | `/home/jd/avatar_rc7` |
 | Packaged executable | `/home/jd/avatar_rc7/dist/AvatarV2.rc7/AvatarV2` |
-| Executable SHA-256 | `83dc0a59cf10cf96dd446ef5de8dbb3287bc6efa9a1b3ded5e8b02439a0d34a5` |
-| Full bundle SHA-256 | `27355429a9ec50272aab327c221b9044be87d76b2f19ceb1f194b083d23f1890` (42,720 entries) |
+| Executable SHA-256 | `99b1f6d0212b37ad91e09405e9e4949c736dd33a6fbcd688903771af399703c9` |
+| Full bundle SHA-256 | `72f8caa3eb59c74b58d2fc13dd5371e7ccf26b3e76bff7a7d5a97579a30b73ed` (42,720 entries) |
 | Source correspondence | 61 application code objects + 15 bundled assets (UI HTML, prompt libraries, SDK, 4 workflows, 8 heart icons) matched Git blobs with 0 mismatches |
 
 ## 2. Original Heart Icon Verification
@@ -32,11 +32,11 @@ All 8 original heart icon PNGs from `assets/icons/` were preserved byte-for-byte
 
 ## 3. RC6 P1 Release Blockers Resolved
 
-1. **Indeterminate SQLite admissions (`avatar_v2/render_queue.py`, `desktop.py`, `desktop_studio.py`, `desktop_presenter.py`):**
-   - `_show_indeterminate_admission` durably persists `admission_indeterminate` recovery state onto `items/<id>.json`.
-   - `clear_finished()` retains unresolved `admission_indeterminate` entries.
-   - `cancel()` allows explicit cancellation during `admission_indeterminate` recovery (committing terminal `cancelled` history, retiring the item file, and releasing staged pins).
-   - `_restore()` restores `admission_indeterminate` items in explicit `error / recovery_required` state rather than blindly auto-executing them on restart.
+1. **Indeterminate SQLite admissions & positive dispatch authorization (`avatar_v2/render_queue.py`, `desktop.py`, `desktop_studio.py`, `desktop_presenter.py`):**
+   - Provisional `items/<id>.json` files are written pre-commit with `runtime.dispatch_authorized = False`.
+   - Only after durable SQLite admission is confirmed for the entire batch does `_authorize_dispatch` update each item checkpoint (`dispatch_authorized = True`) and then atomically commit `(job, token)` rows to SQLite `dispatch_authorizations`.
+   - `_show_indeterminate_admission` durably marks `admission_indeterminate` (best-effort), `clear_finished()` retains unresolved indeterminate items, and `cancel()` permits explicit cancellation during recovery (writing terminal `cancelled` history, retiring `items/<id>.json`, and releasing pins).
+   - `_restore()` refuses to auto-execute any queued item lacking BOTH `runtime.dispatch_authorized == True` AND a matching SQLite `dispatch_authorizations` row — even if persisting `admission_indeterminate` failed and left the original provisional `queued` checkpoint on disk.
    - Direct `DesktopAPI.studio_go`, `queue_runway`, and `lesson_render` catch `AdmissionIndeterminate` and return structured `recovery_required: true` responses.
 2. **Local ComfyUI finality gate bypass (`avatar_v2/inspection_contract.py`):**
    - `revalidate_item_inspections` now enforces `prompt_id` and `renderer_finality` unconditionally whenever `item.get("provider") == "comfyui"`, preventing local records with missing/null `prompt_id` from displaying `Requirements verified`.
@@ -70,15 +70,16 @@ All 8 original heart icon PNGs from `assets/icons/` were preserved byte-for-byte
 
 ## 6. Acceptance Verification
 
-- **Full source test suite:** `523 passed, 0 failed` (`pytest` in `/home/jd/avatar_rc7`, including `tests/test_rc7_migration_and_blockers.py`).
+- **Full source test suite:** `524 passed, 0 failed` (`pytest` in `/home/jd/avatar_rc7`, including the 6-step admission safety regression in `tests/test_rc7_migration_and_blockers.py`).
 - **Packaged RC7 executable (`/home/jd/avatar_rc7/dist/AvatarV2.rc7/AvatarV2`):**
-  - All 8 heart icon pixbufs (`16×16` through `512×512`) loaded in GTK default icon list with `prgname=avatar-v2`, `app_name=Avatar V2`, and `avatar_v2_512.png` SHA-256 verified.
-  - Blocker 1 closed across two boots of `/rc/AvatarV2`: `clear_finished()` kept the indeterminate item, Boot 1 issued `0` prompts and preserved `error / recovery_required (admission_indeterminate)`, `cancel()` returned `True` and committed `cancelled`, and Boot 2 issued `0` prompts.
-  - Blocker 2 closed: local ComfyUI record with `prompt_id=None` and no `renderer_finality` displayed `Not inspected` across `present_job`, History API, Studio API, and `verification_record`.
-  - Packaged WebKit UI smoke: all 4 views (`make`, `forge`, `library`, `settings`), all 7 recipes, `browse_local_present: true`, `settings_limits: true`, `automatic_restored: true`, `subject_refs_roles: true`, `character_profiles_ok: true`, `script_panel_shown: true`, and `0` JS errors.
-- **Preservation:** Production binary, RC1–RC6 candidates, `/home/jd/.avatar_v2/desktop.json`, desktop shortcuts, and `/home/jd/AvatarForge` models all preserved intact.
+  - **6-step indeterminate + failed indeterminate-persist scenario:** Reproduced on prior RC7 `42b0d41` (auto-executed `POST /prompt` on restart). On rebuilt RC7 `4db4e6e`, SQLite committed `ind-6step`, `_admission_members()` raised `OperationalError`, `items_dir` was locked (`0o500`) so persisting `admission_indeterminate` failed, preserving the original provisional `queued` checkpoint (`dispatch_authorized: false`). Restarting `/rc/AvatarV2` with SQLite readable issued **`0` POSTs** and restored `error / recovery_required (admission_indeterminate)`; explicit `cancel()` returned `True`, committed `cancelled/cancelled` to history, and Boot 2 issued **`0` POSTs**.
+  - **Admission positive & negative controls:** Replayed `binary_probe admission` (post-commit readable DB executes once across two boots) and `binary_probe rejected` (pre-commit failure submits `0` prompts) cleanly against `/home/jd/avatar_rc7/dist/AvatarV2.rc7/AvatarV2`.
+  - **Heart icons:** All 8 heart icon pixbufs (`16×16` through `512×512`) loaded in GTK default icon list with `prgname=avatar-v2`, `app_name=Avatar V2`, and `avatar_v2_512.png` SHA-256 verified.
+  - **Blocker 2 (ComfyUI finality):** Local ComfyUI record with `prompt_id=None` and no `renderer_finality` displayed `Not inspected` across `present_job`, History API, Studio API, and `verification_record`.
+  - **Packaged WebKit UI smoke:** All 4 views (`make`, `forge`, `library`, `settings`), all 7 recipes, `browse_local_present: true`, `settings_limits: true`, `automatic_restored: true`, `subject_refs_roles: true`, `character_profiles_ok: true`, `script_panel_shown: true`, and `0` JS errors.
+- **Preservation:** Production binary (`8e71ad4d...`), RC1–RC6 candidates, `/home/jd/.avatar_v2/desktop.json` (`5dd11ff5...`), desktop shortcuts (`c12a013f...`), and `/home/jd/AvatarForge` models all preserved intact.
 
 ## 7. Remaining Release Gate & Rollback
 
-- **Remaining blockers before production activation:** Independent release recheck of `42b0d41785ed7e6db7ed7b061d89747ebea2e4a6` / `/home/jd/avatar_rc7/dist/AvatarV2.rc7/AvatarV2` and explicit owner authorization.
+- **Remaining blockers before production activation:** Independent release recheck of `4db4e6e9aaa338cc108e30b1d35cc48a0a46d6d2` / `/home/jd/avatar_rc7/dist/AvatarV2.rc7/AvatarV2` and explicit owner authorization.
 - **Rollback:** Production has not been modified. After any future promotion, restore from `/home/jd/avatar_project_archives/avatar_v2_prod_legacy_20261128/ROLLBACK.md` or run with `AVATAR_V2_ROLLBACK_LEGACY=1`.
