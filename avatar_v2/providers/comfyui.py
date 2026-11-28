@@ -238,8 +238,6 @@ class ComfyUIProvider:
                 if prompt_id in data:
                     item = data[prompt_id]
                     status = item.get("status", {})
-                    if status.get("completed") is True or item.get("outputs"):
-                        return item
                     if status.get("status_str") == "error":
                         messages = status.get("messages") or []
                         for message in reversed(messages):
@@ -251,6 +249,8 @@ class ComfyUIProvider:
                                     f"{detail.get('exception_message', 'unknown error').strip()}"
                                 )
                         raise ComfyUIExecutionError("ComfyUI execution failed without a node-level message")
+                    if status.get("completed") is True and status.get("status_str") == "success":
+                        return item
                 time.sleep(1.5)
         raise TimeoutError(f"ComfyUI job {prompt_id} exceeded {self.config.timeout_s}s")
 
@@ -260,8 +260,10 @@ class ComfyUIProvider:
         for node_output in history_item.get("outputs", {}).values():
             for key in ("images", "gifs", "videos", "audio"):
                 for item in node_output.get(key, []) or []:
-                    filename = item.get("filename") if isinstance(item, dict) else None
-                    subfolder = item.get("subfolder", "") if isinstance(item, dict) else ""
+                    if not isinstance(item, dict) or item.get("type") != "output":
+                        continue
+                    filename = item.get("filename")
+                    subfolder = item.get("subfolder", "")
                     if filename:
                         found.append(str(Path(subfolder) / filename))
         return found
@@ -271,4 +273,6 @@ class ComfyUIProvider:
         prompt_id = self.queue(workflow)
         history = self.wait(prompt_id)
         outputs = self.output_files(history)
+        if not outputs:
+            raise ComfyUIExecutionError("Renderer returned no final output")
         return {"prompt_id": prompt_id, "outputs": outputs, "history": history}

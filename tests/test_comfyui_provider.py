@@ -178,13 +178,19 @@ def test_wait_handles_completion_node_error_and_timeout(monkeypatch):
     monkeypatch.setattr(
         comfyui.httpx,
         "Client",
-        lambda **_kwargs: FakeClient([{"p": {"outputs": {"1": {"images": []}}}}], calls),
+        lambda **_kwargs: FakeClient([
+            {"p": {"outputs": {"1": {"images": []}}}},
+            {"p": {"status": {"completed": True, "status_str": "success"}, "outputs": {"2": {"images": []}}}},
+        ], calls),
     )
-    assert _provider(timeout_s=30).wait("p")["outputs"]
+    monkeypatch.setattr(comfyui.time, "sleep", lambda _: None)
+    assert "2" in _provider(timeout_s=30).wait("p")["outputs"]
 
     error = {
         "p": {
+            "outputs": {"1": {"images": [{"filename": "partial.png"}]}},
             "status": {
+                "completed": True,
                 "status_str": "error",
                 "messages": [["execution_error", {"node_id": "4", "node_type": "Sampler", "exception_message": "CUDA OOM"}]],
             }
@@ -206,8 +212,8 @@ def test_output_files_and_render_pipeline():
     history = {
         "outputs": {
             "1": {
-                "images": [{"filename": "a.png", "subfolder": "images"}],
-                "videos": [{"filename": "b.mp4"}],
+                "images": [{"filename": "a.png", "subfolder": "images", "type": "output"}, {"filename": "temp.png", "type": "temp"}],
+                "videos": [{"filename": "b.mp4", "type": "output"}],
                 "audio": ["invalid"],
             }
         }
@@ -218,3 +224,13 @@ def test_output_files_and_render_pipeline():
     provider.wait = lambda prompt_id: history
     result = provider.render("builtin:h3_ref2va", SimpleNamespace())
     assert result == {"prompt_id": "prompt-2", "outputs": ["images/a.png", "b.mp4"], "history": history}
+
+
+@pytest.mark.parametrize("outputs", [{}, {"1": {"images": [{"filename": "preview.png", "type": "temp"}]}}])
+def test_render_requires_a_final_output(outputs):
+    provider = _provider()
+    provider.resolve_workflow = lambda *_args, **_kwargs: {"1": {}}
+    provider.queue = lambda _workflow: "prompt"
+    provider.wait = lambda _prompt: {"outputs": outputs}
+    with pytest.raises(ComfyUIExecutionError, match="final output"):
+        provider.render("builtin:h3_ref2va", SimpleNamespace())
