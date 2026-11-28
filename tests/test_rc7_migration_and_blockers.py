@@ -106,6 +106,71 @@ def test_indeterminate_admission_does_not_auto_execute_on_restart_and_is_cancell
             reopened2.shutdown()
 
 
+def test_indeterminate_admission_when_persisting_indeterminate_also_fails_never_auto_executes(tmp_path):
+    """Exact 6-step RC7 final admission safety scenario:
+    1. SQLite commit succeeds, then admission ack is lost.
+    2. _admission_members() is temporarily unreadable.
+    3. Persisting admission_indeterminate also fails (items_dir unwritable).
+    4. Original provisional queued checkpoint is preserved on disk.
+    5. Restart with SQLite readable again.
+    6. Job MUST NOT execute automatically without verified dispatch authorization,
+       and explicit cancellation permanently prevents future execution.
+    """
+    qdir = tmp_path / "queue"
+    items_dir = qdir / "items"
+    queue = RenderQueue(qdir)
+    queue.shutdown()
+    item = _item(tmp_path)
+    real_commit = queue._commit_admission
+
+    def commit_lost_ack_and_block_indeterminate_persist(token, ids):
+        real_commit(token, ids)
+        items_dir.chmod(0o500)
+        raise OSError("lost ack after SQLite commit")
+
+    try:
+        with patch.object(queue, "_commit_admission", side_effect=commit_lost_ack_and_block_indeterminate_persist), \
+             patch.object(queue, "_admission_members", side_effect=sqlite3.OperationalError("unreadable")):
+            with pytest.raises(AdmissionIndeterminate) as exc_info:
+                queue.add(item)
+        assert exc_info.value.job_ids == (item.id,)
+    finally:
+        items_dir.chmod(0o700)
+
+    # Original provisional checkpoint survived with status=queued and dispatch_authorized=False
+    saved = json.loads((items_dir / f"{item.id}.json").read_text(encoding="utf-8"))
+    assert saved["status"] == "queued"
+    assert saved["runtime"]["dispatch_authorized"] is False
+    assert queue._admission_members(item.runtime["admission_token"]) == {item.id}
+    assert queue._dispatch_authorized_members(item.runtime["admission_token"]) == set()
+
+    # Restart with SQLite readable again: MUST NOT execute automatically
+    with patch.object(RenderQueue, "_execute") as execute:
+        reopened = RenderQueue(qdir)
+        try:
+            time.sleep(0.25)
+            execute.assert_not_called()
+            entries = [x for x in reopened.list() if x["id"] == item.id]
+            assert len(entries) == 1
+            assert entries[0]["status"] == "error"
+            assert entries[0]["phase"] == "recovery_required"
+            assert entries[0]["error_category"] == "admission_indeterminate"
+            # Explicit cancellation permanently blocks future execution
+            assert reopened.cancel(item.id) is True
+        finally:
+            reopened.shutdown()
+
+    hist = json.loads((qdir / "history" / f"{item.id}.json").read_text(encoding="utf-8"))
+    assert hist["status"] == "cancelled" and hist["phase"] == "cancelled"
+    with patch.object(RenderQueue, "_execute") as execute:
+        reopened2 = RenderQueue(qdir)
+        try:
+            time.sleep(0.2)
+            execute.assert_not_called()
+        finally:
+            reopened2.shutdown()
+
+
 def test_direct_desktop_api_callers_handle_admission_indeterminate(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop, "APP_HOME", tmp_path)
     monkeypatch.setattr(desktop, "CONFIG_PATH", tmp_path / "desktop.json")

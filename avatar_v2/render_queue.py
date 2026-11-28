@@ -463,6 +463,7 @@ class RenderQueue:
                 if not item.id or Path(item.id).name != item.id:
                     raise ValueError("Invalid queue item ID")
                 item.runtime["admission_token"] = token
+                item.runtime["dispatch_authorized"] = False
                 item.state_revision += 1
             try:
                 self._admitting = items
@@ -490,6 +491,16 @@ class RenderQueue:
                     self._show_indeterminate_admission(items)
                     raise AdmissionIndeterminate(ids) from exc
 
+            # Only after durable admission is confirmed for the entire batch may we grant
+            # positive dispatch authorization (in both SQLite and each item checkpoint).
+            # If this fails (or cannot be verified), an old provisional queued checkpoint
+            # can NEVER authorize automatic execution after restart.
+            try:
+                self._authorize_dispatch(token, ids, items)
+            except (sqlite3.Error, OSError, ValueError) as auth_exc:
+                self._show_indeterminate_admission(items)
+                raise AdmissionIndeterminate(ids) from auth_exc
+
             self._items.extend(items)
             try:
                 self._persist_index()
@@ -506,6 +517,41 @@ class RenderQueue:
             db.execute("CREATE TABLE IF NOT EXISTS admissions (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
             db.executemany("INSERT INTO admissions VALUES (?, ?)", ((job_id, token) for job_id in ids))
 
+    def _authorize_dispatch(self, token: str, ids: list[str], items: list[QueuedRender]) -> None:
+        """Persist explicit post-commit dispatch authorization before acknowledging admission.
+
+        Per-item checkpoints are updated BEFORE the single atomic SQLite dispatch_authorizations
+        commit so a mid-batch checkpoint failure leaves zero SQLite dispatch authorization rows.
+        """
+        items_dir = self.work_dir / "items"
+        for item in items:
+            item.runtime["dispatch_authorized"] = True
+            item.state_revision += 1
+            write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+        try:
+            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
+                db.execute("PRAGMA synchronous=EXTRA")
+                db.execute("CREATE TABLE IF NOT EXISTS dispatch_authorizations (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
+                db.executemany(
+                    "INSERT OR IGNORE INTO dispatch_authorizations VALUES (?, ?)",
+                    ((job_id, token) for job_id in ids),
+                )
+        except (sqlite3.Error, OSError, ValueError):
+            if self._dispatch_authorized_members(token) != set(ids):
+                raise
+
+    def _dispatch_authorized_members(self, token: str) -> set[str]:
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return set()
+        with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_authorizations'").fetchone()
+            if not table:
+                return set()
+            return {row[0] for row in db.execute("SELECT job FROM dispatch_authorizations WHERE token=?", (token,))}
+
     def _discard_provisional(self, items: list[QueuedRender]) -> None:
         for item in items:
             try:
@@ -520,6 +566,7 @@ class RenderQueue:
             item.error_category = "admission_indeterminate"
             item.error = item.error_message = "Admission could not be verified. Reconcile this job ID before retrying."
             item.runtime["admission_indeterminate"] = True
+            item.runtime["dispatch_authorized"] = False
             item.state_revision += 1
             self._items.append(item)
             try:
@@ -884,9 +931,33 @@ class RenderQueue:
                     "Admission outcome was unverified prior to restart. Cancel or reconcile this job ID explicitly."
                 )
                 pending.runtime["admission_indeterminate"] = True
+                pending.runtime["dispatch_authorized"] = False
                 # Keep visible in explicit recovery_required state (never auto-execute on restart!).
                 self._items.append(pending)
                 continue
+            if token and data.get("status") == "queued":
+                runtime_data = data.get("runtime") or {}
+                try:
+                    authorized = (
+                        runtime_data.get("dispatch_authorized") is True
+                        and item_id in self._dispatch_authorized_members(token)
+                    )
+                except (sqlite3.Error, OSError, ValueError):
+                    authorized = False
+                if not authorized:
+                    try:
+                        pending = self._item_from_dict(data)
+                    except (KeyError, OSError, ValueError):
+                        continue
+                    pending.status, pending.phase = "error", "recovery_required"
+                    pending.error_category = "admission_indeterminate"
+                    pending.error = pending.error_message = (
+                        "Admission lacked verified dispatch authorization prior to restart. Cancel or reconcile this job ID explicitly."
+                    )
+                    pending.runtime["admission_indeterminate"] = True
+                    pending.runtime["dispatch_authorized"] = False
+                    self._items.append(pending)
+                    continue
             if data.get("status") == "queued" and (data.get("prompt_id") or
                     data.get("phase") in POST_SUBMIT_PHASES or (data.get("runtime") or {}).get("submission_token")):
                 # Cloud resume with a known task id polls the original task.
@@ -901,7 +972,12 @@ class RenderQueue:
             if not was_running and item.status in {"done", "error", "cancelled"}:
                 self._finalize_terminal(item)
             elif was_running and item.status == "error":
-                if item.provider_config.provider == "comfyui" and item.phase != "recovery_required":
+                if (
+                    item.provider_config.provider == "comfyui"
+                    and item.phase != "recovery_required"
+                    and item.runtime.get("dispatch_authorized") is not False
+                    and not item.runtime.get("admission_indeterminate")
+                ):
                     # Only pre-submission local renders (no prompt_id / submission_token yet) safely requeue.
                     item.status = "queued"
                     item.phase = "queued"
