@@ -64,3 +64,37 @@ def test_scene_and_motion_descriptions_have_no_short_character_cap():
 def test_scene_goes_to_twelve_shots_with_a_full_video_template():
     assert "st.sceneShots.length>=12" in HTML and "Fill in a full-video template" in HTML
     assert "SCENE_TEMPLATE" in HTML and "starts from the previous shot's last frame" in HTML
+
+
+def test_engine_health_refresh_preserves_the_chosen_move_provider():
+    import shutil
+    import subprocess
+
+    import pytest
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required to exercise the shipped JavaScript controller")
+    start = HTML.index("async function engLoad()")
+    controller = HTML[start:HTML.index("async function engStart()", start)]
+    fixture = """
+    const assert = require('node:assert/strict');
+    let state = 'ready';
+    const st = {opts: {moveEngine: 'local'}, engineChosen: true};
+    const $ = () => ({});
+    const document = {querySelector: () => ({})};
+    const window = {pywebview: {api: {engine_status: async () => ({ok: true, state})}}};
+    function stChipSet(key, value) { st.opts[key] = value; }
+    function stPriceSoon() {}
+    (async () => {
+        await engLoad();
+        state = 'stopped';
+        await engLoad();
+        assert.equal(st.opts.moveEngine, 'local');
+        st.opts.moveEngine = 'fast';
+        state = 'ready';
+        await engLoad();
+        assert.equal(st.opts.moveEngine, 'fast');
+    })().catch(err => { console.error(err); process.exitCode = 1; });
+    """
+    subprocess.run([node, "-e", controller + fixture], check=True)

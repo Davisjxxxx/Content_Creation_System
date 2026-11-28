@@ -1125,6 +1125,8 @@ class StudioMixin:
             return {"ok": True, "action": action, "queue_id": queue_ids[0],
                     "queued": [{"queue_id": queue_id} for queue_id in queue_ids], "total_credits": 0, "local": True,
                     "shots": len(items), "minutes": local_engine.ESTIMATED_MINUTES * len(items)}
+        if action == "move" and options.get("engine", options.get("quality")) not in ("best", "fast"):
+            return {"ok": False, "error": "Choose a rendering provider for this clip."}
         if action in ("voiceover", "sample"):
             self._studio_remember_voice(self._studio_voice(options.get("voice")))
         try:

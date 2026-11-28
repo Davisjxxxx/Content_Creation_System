@@ -665,3 +665,12 @@ def test_chained_shot_uses_exactly_its_previous_shot(tmp_path):
     queue._items = [older, current]  # shot 1 was cleared from the list: its saved record is used
     (tmp_path / "shot1.json").write_text(json.dumps({"status": "done", "outputs": [str(clip)]}))
     assert queue._previous_output(current) == str(clip)
+
+
+@pytest.mark.parametrize("options", [{}, {"engine": "unknown", "quality": "best"}])
+def test_move_submission_requires_an_explicit_provider(api, home, options):
+    api.runway_save_key(KEY)
+    _pick_master(api, home)
+    result = api.studio_go({"action": "move", **options})
+    assert not result["ok"]
+    assert not api.queue.items
