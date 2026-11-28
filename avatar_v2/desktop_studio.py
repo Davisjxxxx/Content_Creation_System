@@ -1307,6 +1307,9 @@ class StudioMixin:
         profile = self._studio_profile()
         front = str(profile.identity_refs.get("front") or "") if profile is not None else ""
         was_master = bool(front) and Path(front).expanduser() == target
+        if was_master:
+            self._clear_master_refs()
+            return {"ok": True, "detached": target.name, "records_updated": 0}
         history_dir = _desktop().HISTORY_DIR
         updated = 0
         for record_file in history_dir.glob("*.json"):
@@ -1324,14 +1327,12 @@ class StudioMixin:
             else:
                 record_file.unlink(missing_ok=True)  # nothing left to show for this job
             updated += 1
-        if not updated and not was_master:
+        if not updated:
             return {"ok": False, "error": "That file isn't in My stuff."}
         try:
             target.unlink(missing_ok=True)
         except OSError as exc:
             return {"ok": False, "error": f"Could not delete the file: {exc}"}
-        if was_master:
-            self._clear_master_refs()  # blank slate: recipes ask which picture to start from
         # Its cached thumbnail becomes an orphan; harmless, and reused hashes avoid clutter.
         return {"ok": True, "deleted": target.name, "records_updated": updated}
 

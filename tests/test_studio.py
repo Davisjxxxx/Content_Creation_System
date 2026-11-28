@@ -455,10 +455,17 @@ def test_delete_removes_a_file_from_the_library_and_its_records(api, home):
     assert refused["ok"] is False and outside.is_file()
 
 
-def test_delete_of_the_master_photo_goes_back_to_a_blank_slate(api, home):
+@pytest.mark.parametrize("in_history", [False, True])
+def test_delete_of_the_master_photo_goes_back_to_a_blank_slate(api, home, in_history):
     master = _pick_master(api, home)
+    original = master.read_bytes()
+    record = home / "history" / "kept.json"
+    if in_history:
+        record.write_text(json.dumps({"outputs": [str(master)]}))
     assert api.studio_delete({"path": str(master)})["ok"] is True
-    assert not master.is_file()
+    assert master.read_bytes() == original
+    if in_history:
+        assert json.loads(record.read_text())["outputs"] == [str(master)]
     assert api._studio_master() == (None, None)  # the app asks which photo to start from now
     profile = api._library_or_none().get_avatar(bi.PROFILE_ID)
     assert "front" not in profile["identity_refs"] and "front" not in profile["reference_hashes"]
