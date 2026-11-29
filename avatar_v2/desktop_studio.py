@@ -1964,13 +1964,16 @@ class StudioMixin:
                 raise ValueError(f'People shown have to be adults (18+). Remove "{phrase}" from the description.')
             if image and not Path(image).expanduser().is_file():
                 raise ValueError("That start picture isn't on this computer anymore.")
-            photos = ob.inspect(self._settings())
-            model_info = (photos.get("models") or {}).get(photo_model)
-            if model_info is None or model_info.get("missing_models"):
-                raise ValueError(
-                    f"The {model_info['label'] if model_info else photo_model} image model isn't installed yet. "
-                    "Run scripts/setup_offline_builder.sh."
-                )
+            # A supplied start picture goes directly to Wan. Only require a FLUX
+            # starter model when this request will actually generate a still.
+            if action == "photo" or not image:
+                photos = ob.inspect(self._settings())
+                model_info = (photos.get("models") or {}).get(photo_model)
+                if model_info is None or model_info.get("missing_models"):
+                    raise ValueError(
+                        f"The {model_info['label'] if model_info else photo_model} image model isn't installed yet. "
+                        "Run scripts/setup_offline_builder.sh."
+                    )
             videos = local_engine.video_model_info(self._settings())
             if action == "scene" and videos[video_model].get("missing_models"):
                 raise ValueError(
@@ -2002,7 +2005,7 @@ class StudioMixin:
             "warnings": [
                 *(
                     ["The 9B model is non-commercial: only for testing and research."]
-                    if photo_model == "9b"
+                    if photo_model == "9b" and (action == "photo" or not image)
                     else []
                 ),
                 *guided_warnings,
