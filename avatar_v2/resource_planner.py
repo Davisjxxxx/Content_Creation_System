@@ -37,6 +37,27 @@ TILED_STILL_PIXELS = 1024 * 1280
 # Free VRAM floor below which video text encoders default to CPU and tiled VAE is activated.
 TIGHT_VRAM_FREE_MB = 5200
 
+# Minimum available host physical RAM (MiB) required for safe cold/offloaded model loading.
+WORKLOAD_MIN_RAM_MB: dict[str, int] = {
+    "flux2_4b": 4096,
+    "flux2_9b": 6144,
+    "wan22_5b": 8192,
+    "wan22_a14b": 12288,
+    "wan22_funcontrol": 12288,
+}
+DEFAULT_WORKLOAD_MIN_RAM_MB = 4096
+
+# Minimum free GPU VRAM (MiB) required on cold start (matching RenderQueue cold-load budgets).
+WORKLOAD_MIN_COLD_VRAM_MB: dict[str, int] = {
+    "flux2_4b": 5120,
+    "flux2_9b": 5632,
+    "wan22_5b": 4864,
+    "wan22_a14b": 5632,
+    "wan22_funcontrol": 5632,
+}
+DEFAULT_WORKLOAD_MIN_COLD_VRAM_MB = 3584
+WARM_SAME_MODEL_MIN_VRAM_MB = 512
+
 
 @dataclass(frozen=True)
 class WorkloadRequest:
@@ -108,6 +129,9 @@ class ResourcePlanner:
         storage_check: StorageCheck | None = None,
         active_generation_running: bool = False,
         comfyui_dir: str | Path | None = None,
+        now: float | None = None,
+        max_snapshot_age_s: float | None = None,
+        require_gpu_telemetry: bool = False,
     ) -> ExecutionPlan:
         """Produce a deterministic ExecutionPlan for an upcoming job using live or simulated telemetry."""
         rationale: list[str] = []
@@ -159,9 +183,21 @@ class ResourcePlanner:
         # Component residency diff (strictly verifying file/loader/compat_group identity).
         transition: ComponentTransition = self.registry.diff_components(current_model_id, spec.model_id)
 
-        # Admission gates: storage reserve, local-only policy, emergency RAM/thermal/swap pressure.
+        # Admission gates: storage reserve, local-only policy, telemetry freshness/completeness,
+        # workload-specific physical RAM & GPU headroom, and verified emergency memory/thermal pressure.
         admitted = True
         admission_reason = "ok"
+        measured_vram = measured_gpu_headroom(snap.gpus)
+        min_ram_mb = WORKLOAD_MIN_RAM_MB.get(spec.model_id, DEFAULT_WORKLOAD_MIN_RAM_MB)
+        min_cold_vram_mb = WORKLOAD_MIN_COLD_VRAM_MB.get(spec.model_id, DEFAULT_WORKLOAD_MIN_COLD_VRAM_MB)
+        snapshot_stale = False
+        if max_snapshot_age_s is not None:
+            import time as _time
+
+            ref_now = _time.monotonic() if now is None else float(now)
+            age_s = ref_now - snap.timestamp
+            snapshot_stale = age_s < 0.0 or age_s > float(max_snapshot_age_s)
+
         if not request.local_only and str(request.workflow).lower().startswith("runway"):
             admitted = False
             admission_reason = "Cloud provider requires explicit user authorization."
@@ -169,6 +205,18 @@ class ResourcePlanner:
             admitted = False
             admission_reason = s_check.reason
             rationale.append(f"Blocked by predictive storage guard: {s_check.reason}")
+        elif not snap.telemetry_complete or snap.host.ram_total_mb <= 0:
+            admitted = False
+            admission_reason = "Host physical RAM telemetry is unavailable; refusing workload admission."
+            rationale.append("Deferred admission due to missing host memory telemetry.")
+        elif snapshot_stale:
+            admitted = False
+            admission_reason = "Resource telemetry snapshot is stale; refusing workload admission."
+            rationale.append("Deferred admission due to stale resource telemetry.")
+        elif require_gpu_telemetry and measured_vram is None:
+            admitted = False
+            admission_reason = "GPU telemetry is unavailable or incomplete; refusing local GPU workload admission."
+            rationale.append("Deferred admission due to missing GPU telemetry.")
         elif snap.temp_severity == "emergency":
             admitted = False
             admission_reason = "GPU temperature reached emergency thermal pause threshold; wait for cooldown."
@@ -177,10 +225,45 @@ class ResourcePlanner:
             admitted = False
             admission_reason = "Available physical RAM fell below 5% emergency reserve."
             rationale.append("Deferred admission due to emergency physical RAM state.")
-        elif snap.swap_severity == "emergency" and snap.active_memory_pressure:
+        elif snap.host.ram_available_mb < min_ram_mb:
             admitted = False
-            admission_reason = "Active swap thrashing detected above 90% swap utilization."
-            rationale.append("Deferred admission due to active swap/PSI thrashing.")
+            admission_reason = (
+                f"Insufficient available physical RAM for {spec.label}: "
+                f"{snap.host.ram_available_mb} MiB available < {min_ram_mb} MiB required."
+            )
+            rationale.append(admission_reason)
+        elif snap.swap_severity == "emergency" and (snap.active_memory_pressure or snap.psi_pressure):
+            admitted = False
+            if snap.pressure_evidence.get("cgroup_oom"):
+                admission_reason = "Cgroup OOM activity detected; refusing workload admission."
+            elif snap.psi_pressure:
+                admission_reason = "Active Linux PSI memory stalls detected; refusing workload admission."
+            else:
+                admission_reason = "Sustained swap-out thrashing with declining/constrained RAM detected."
+            rationale.append(f"Deferred admission: {admission_reason}")
+        elif measured_vram is not None:
+            min_total_vram_mb = min(g.total_mb for g in snap.gpus)
+            if min_total_vram_mb < min_cold_vram_mb:
+                admitted = False
+                admission_reason = (
+                    f"Insufficient total GPU memory for {spec.label}: "
+                    f"{min_total_vram_mb} MiB total < {min_cold_vram_mb} MiB required."
+                )
+                rationale.append(admission_reason)
+            elif require_gpu_telemetry and transition.transition_kind == "cold_start" and measured_vram < min_cold_vram_mb:
+                admitted = False
+                admission_reason = (
+                    f"Insufficient free GPU memory for cold load of {spec.label}: "
+                    f"{measured_vram} MiB free < {min_cold_vram_mb} MiB required."
+                )
+                rationale.append(admission_reason)
+            elif measured_vram < WARM_SAME_MODEL_MIN_VRAM_MB:
+                admitted = False
+                admission_reason = (
+                    f"Insufficient free GPU working memory for {spec.label}: "
+                    f"{measured_vram} MiB free < {WARM_SAME_MODEL_MIN_VRAM_MB} MiB minimum working headroom."
+                )
+                rationale.append(admission_reason)
 
         if comfyui_dir is not None:
             missing = [c.filename for c in spec.components if not c.exists_in(Path(comfyui_dir).expanduser())]
