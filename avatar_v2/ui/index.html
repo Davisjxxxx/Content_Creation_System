@@ -343,10 +343,11 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
   </details>
   <div class="pair" style="margin:14px 0">
     <div><span class="label">What to make</span><div class="chips" data-chips="forgeAction"><button data-v="scene" class="on">Video scene<small>split into shots, stitched into one video</small></button><button data-v="photo">Avatar photo<small>one portrait to keep and reuse</small></button></div></div>
-    <div><span class="label">Photo model</span><select id="forgePhotoModel"></select><span class="tiny" id="forgePhotoHint"></span></div>
-    <div><span class="label">Video model</span><select id="forgeVideoModel"></select><span class="tiny" id="forgeVideoHint"></span></div>
+    <div id="forgePhotoModelWrap"><span class="label" id="forgePhotoModelLabel">Starter image model</span><select id="forgePhotoModel"></select><span class="tiny" id="forgePhotoHint"></span></div>
+    <div id="forgeVideoModelWrap"><span class="label">Video generation model</span><select id="forgeVideoModel"></select><span class="tiny" id="forgeVideoHint"></span></div>
     <div><span class="label">VRAM mode</span><select id="forgeVram"></select><span class="tiny" id="forgeVramHint"></span></div>
   </div>
+  <p class="tiny" id="forgeRouteHint" aria-live="polite"></p>
   <div id="forgeCountWrap" style="display:none"><span class="label">How many options?</span><div class="chips" data-chips="forgeCount" style="margin-top:6px"><button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="4">4</button></div></div>
   <div class="row" id="forgeQaOpts" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px">
     <label class="tiny" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="forgeVlmQa" onchange="forgeQaPrefChanged()"> Local VLM quality check (optional)</label>
@@ -543,7 +544,7 @@ function stChipInit(){document.querySelectorAll('.chips[data-chips]').forEach(gr
 function stChipSet(name,value){const group=document.querySelector(`.chips[data-chips="${name}"]`);if(!group)return;group.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===value));st.opts[name]=value;
   if(name==='stTalkMode'){$('talkTypeBox').style.display=value==='type'?'block':'none';$('talkVoBox').style.display=value==='voiceover'?'block':'none'}
   if(name==='moveEngine'){const local=value==='local';$('moveTen').disabled=local;if(local&&st.opts.moveSeconds!=='5')stChipSet('moveSeconds','5')}
-  if(name==='forgeAction'){$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided()}
+  if(name==='forgeAction'){$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided();forgeSyncModelVisibility()}
   if(name==='forgeInputMode'){
     const isScript=value==='script';
     $('forgePromptPanels').hidden=isScript;
@@ -1135,6 +1136,14 @@ function forgeQaPrefChanged(){
     window.pywebview.api.save_settings(payload).catch(()=>{});
   }
 }
+function forgeSyncModelVisibility(){
+  const scene=(st.opts.forgeAction||'scene')==='scene',hasStarter=!!st.forge.image;
+  const photoWrap=$('forgePhotoModelWrap'),videoWrap=$('forgeVideoModelWrap');
+  if(photoWrap)photoWrap.style.display=scene&&hasStarter?'none':'';
+  if(videoWrap)videoWrap.style.display=scene?'':'none';
+  if($('forgePhotoModelLabel'))$('forgePhotoModelLabel').textContent=scene?'Starter image model':'Photo model';
+  if($('forgeRouteHint'))$('forgeRouteHint').textContent=!scene?'FLUX.2 makes one still image.':hasStarter?'Video scene: selected start image → Wan 2.2 video. No FLUX starter render.':'Video scene: FLUX.2 makes a starter image → Wan 2.2 video.';
+}
 function forgeOptions(){const o={action:st.opts.forgeAction||'scene',prompt:$('forgePrompt').value,photo_model:$('forgePhotoModel').value||'4b',video_model:$('forgeVideoModel').value||'a14b',vram_mode:$('forgeVram').value||'balanced',image:st.forge.image,visual_inspection_vlm:!!($('forgeVlmQa')&&$('forgeVlmQa').checked),auto_correct:!!($('forgeAutoCorrect')&&$('forgeAutoCorrect').checked)};
   if(o.auto_correct)o.visual_inspection_vlm=true;
   if(o.action==='photo')o.count=Number(st.opts.forgeCount);
@@ -1301,7 +1310,7 @@ async function forgeLoad(){
   if($('forgeVlmQa'))$('forgeVlmQa').checked=!!r.local_vlm_inspection;
   if($('forgeAutoCorrect'))$('forgeAutoCorrect').checked=!!r.local_auto_correct;
   await stLoadImages();  // so "Choose from My stuff…" has the pictures to offer
-  stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:forgePriceSoon});
+  stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:()=>{forgeSyncModelVisibility();forgePriceSoon()}});
   if($('forgeEndImages'))stPickImages('forgeEndImages',()=>st.forge.endImage,v=>st.forge.endImage=v,{workflow:'image_to_video',onChange:forgePriceSoon});
   forgeRenderGuided();
   st.forge.profiles=r.character_profiles||[];
@@ -1309,7 +1318,7 @@ async function forgeLoad(){
   charProfilesRefresh();
   scriptRender();
   if(!st.forge.edited&&!st.forge.shots.length)forgeSplit();
-  forgeRender();forgePriceSoon();
+  forgeSyncModelVisibility();forgeRender();forgePriceSoon();
 }
 function forgeUseIdea(text){$('forgePrompt').value=text;$('forgeCount').textContent=`${text.length} / 8000`;if(!st.forge.edited)forgeSplit();forgePriceSoon()}
 
