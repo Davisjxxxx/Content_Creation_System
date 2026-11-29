@@ -49,3 +49,9 @@ The child request and graph receipt retain the prompt, Wan identifiers and gener
 Unit and exact-binary evidence isolated the cause. No physical inference was run for this routing investigation. The permitted two-second 480p physical exception was unnecessary. No model download, paid call, shortcut change, merge or promotion occurred. This correction leaves the six independent RC8 P1 release blockers open. Semantic clothing-edit and still-life fidelity remain separate physical acceptance questions.
 
 The routing and automatic continuation fix is commit `77512c223c2a450df5bfffa8d880eac464539400`. The visibility fix is `6782a63798805fc25406bc04addbcdf8105d1cb7`. Commit `4dd2b8e4e10c766f6c68f5ac7847e0f7e7ad6ce5` adjusts the self-test to use layout width. Broadway returned a negative bounding-rectangle width for a visible control; the separate GTK driver used offsetWidth and directly confirmed the display state. An intermediate packaged test showed that the grid display rule overrode the HTML hidden attribute. The final desktop test measures rendered width.
+
+## Recheck after retiring Klein 4B
+
+Review source `cb2501a07a187a822f5dccf5be484ab55f52a040` changes the fresh-page photo default to 9B. In both native routing fixtures, the scene action, Klein 9B and Wan A14B selections survived submission, refresh and page reload. The supplied-frame case submitted one Wan graph. The prompt-only case submitted one Klein 9B graph and then one Wan graph. The bytes of the image loaded by Wan matched the supplied or generated starter in each case. Both fixture videos decoded. The packaged UI offered only 9B in both editors' image selectors and hid the starter selector for a supplied image. [Recheck receipt and bundle hashes](video_image_model_retirement.json)
+
+The model change concerns new jobs on the review branch. The independent RC8 release hold and the visual acceptance questions remain open.

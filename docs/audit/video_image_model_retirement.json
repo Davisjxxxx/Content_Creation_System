@@ -1,0 +1,159 @@
+{
+  "source": "cb2501a07a187a822f5dccf5be484ab55f52a040",
+  "integrity": {
+    "executable": "a513ec2e40ed04974012adff61eede47dfb271c451e8a3bfd3eabf0b89b6fe27",
+    "bundle": "2b45cf904413b8be309e028f3564b11c7538b4437d5fe974f1576823b6cdd213",
+    "entries": 42720,
+    "matched_modules": [
+      "avatar_v2/desktop_studio.py",
+      "avatar_v2/js_bridge.py",
+      "avatar_v2/offline_builder.py",
+      "avatar_v2/providers/comfyui.py",
+      "avatar_v2/render_queue.py",
+      "avatar_v2/scene_planner.py",
+      "avatar_v2/script_broker.py",
+      "avatar_v2/script_runner.py",
+      "avatar_v2/sdk_client.py",
+      "avatar_v2/subject_references.py",
+      "avatar_v2/video_scene.py",
+      "avatar_v2/workflow_router.py",
+      "avatar_v2/workflows_builder.py"
+    ],
+    "html_identical": true,
+    "manifest": "SHA-256 of JSON lines [relative path,type,value], compact ASCII, LF, sorted by relative POSIX path. type=file uses content SHA-256; link uses readlink; dir uses empty string. Excludes root."
+  },
+  "ui": {
+    "active_image_models": true,
+    "supplied_starter_hides_flux": true,
+    "automatic_starter_shows_flux": true,
+    "photo_hides_wan": true
+  },
+  "route_cases": {
+    "A": {
+      "native": "/rc/AvatarV2",
+      "ui": {
+        "UI pre-submit": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-submit": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-refresh": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-reload": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        }
+      },
+      "graph_model_files": [
+        [
+          "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+          "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+        ]
+      ],
+      "posts": 1,
+      "verified_wan_start_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+      "video": {
+        "width": 480,
+        "height": 832,
+        "frames": 81,
+        "sha256": "cfebcb36aac7196f9490e7f23bdd9e912a5ac7c841b4981274028dbdd3457bf8"
+      }
+    },
+    "B": {
+      "native": "/rc/AvatarV2",
+      "ui": {
+        "UI pre-submit": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-submit": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-refresh": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        },
+        "UI post-reload": {
+          "action": "scene",
+          "photo": "9b",
+          "video": "a14b"
+        }
+      },
+      "graph_model_files": [
+        [
+          "flux-2-klein-base-9b-Q4_K_M.gguf"
+        ],
+        [
+          "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+          "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+        ]
+      ],
+      "posts": 2,
+      "verified_wan_start_sha256": "46c85dfc44a21fe9d063d6802f549487ac20e760aea658f52104b8256cd2b292",
+      "video": {
+        "width": 480,
+        "height": 832,
+        "frames": 81,
+        "sha256": "cfebcb36aac7196f9490e7f23bdd9e912a5ac7c841b4981274028dbdd3457bf8"
+      }
+    }
+  },
+  "multiview": {
+    "mugs": {
+      "executables": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "graph_sha": [
+        "296efd504b3a993f5758a198c0fb777b06c62003530c871eee58f25d4d35cccf",
+        "d3677279ac7c49a81f62138925653fb3758eb2b89372d52fb53275567ee55733",
+        "161c6c9656abb491e5534cef3d780b6bf2474ad894a55138e04fe99e3ce7b64b"
+      ],
+      "keyframe_hash": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+      "post_count": 3,
+      "joined": {
+        "width": 832,
+        "height": 480,
+        "nb_frames": "161"
+      }
+    },
+    "removal": {
+      "executables": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "graph_sha": [
+        "18a1642a34d1c47cc0a653e480a15be6696a83dd72f7e01e9a1e5085ee2a905b",
+        "c911e6b593c53e4b28ec86bcdebebb2e9e1ae8ce5e04475a6bccd1b1bc526b2d",
+        "77d8d63579ea3f4afcb077739908beb7b9c318fd6a71570ae8ec4a5c26537c92"
+      ],
+      "keyframe_hash": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+      "post_count": 3,
+      "joined": {
+        "width": 832,
+        "height": 480,
+        "nb_frames": "161"
+      }
+    }
+  },
+  "source_suite": {
+    "passed": 543,
+    "skipped": 5,
+    "summary": "543 passed, 5 skipped, 1 warning in 92.86s (0:01:32)",
+    "skips": "Nested bubblewrap unavailable inside isolated test namespace"
+  },
+  "evidence_scope": "Native UI, frozen worker, loopback HTTP renderer fixture and decoded fixture media. No live model inference or semantic quality measurements."
+}
