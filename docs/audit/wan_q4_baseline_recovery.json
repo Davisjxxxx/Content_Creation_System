@@ -1,0 +1,1710 @@
+{
+  "source": "e0d498fa59b590e165fb8809d51a46c7034392e7",
+  "audit_commit": "d5ce313e0979d977538e476d3e71dad8ccf75bb0",
+  "known_good": {
+    "graph_hash": "e0c04337e03af69b06ebde2ec2263faac6df8db914e43d8dc91456c11c6de579",
+    "success_receipt_hash": "2a9699c4f5fec453e3b1dfebfca77d2faa31d8dfb356ec61e838c592807838ef",
+    "dimensions": [
+      {
+        "width": 832,
+        "height": 480,
+        "nb_read_frames": "81"
+      }
+    ],
+    "rc8_video": "3c2f5a105d6754977f89e124d98c4d7a87cf8abc5839a69001fb2a4b6829c64e",
+    "starter": "2c45c25d156ea3edac30ab67b8aff662a2a6eefe8aae5c67207974fc019236ef",
+    "profile": "low_memory",
+    "rc8_gpu_trace": {
+      "label": "caf1b167ff",
+      "samples": 67,
+      "peak": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+          "used_mb": 6694,
+          "total_mb": 8188,
+          "usage": 0.8175378602833415
+        }
+      ]
+    },
+    "prior_duration": 350.27429604530334,
+    "diffs": {
+      "8": {
+        "text": [
+          "Slow camera move toward the vase.",
+          "Locked camera. The three red mugs remain stationary on the wooden table. The brass lamp stays to their right. No people, hands, pouring, movement, or new objects."
+        ]
+      },
+      "9": {
+        "text": [
+          "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image",
+          "unwanted objects, additional people or limbs, warped fingers, unnatural anatomy, extra hands, flickering, shifting objects, abrupt camera movements"
+        ]
+      },
+      "11": {
+        "image": [
+          "avatar_v2_studio-forge_scene-local-c4aeca67_init_image_forge_studio-forge_00001_.png",
+          "table.png"
+        ]
+      },
+      "13": {
+        "noise_seed": [
+          698578128,
+          87031
+        ]
+      },
+      "14": {
+        "noise_seed": [
+          698578128,
+          87031
+        ]
+      },
+      "17": {
+        "filename_prefix": [
+          "avatar_v2/studio_forge_scene_studio-forge",
+          "A_stationary"
+        ]
+      }
+    },
+    "args": [
+      "/home/jd/AvatarForge/venv/bin/python",
+      "main.py",
+      "--listen",
+      "127.0.0.1",
+      "--port",
+      "18189",
+      "--disable-auto-launch",
+      "--cache-ram",
+      "6",
+      "24"
+    ]
+  },
+  "installed_model_bytes": {
+    "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf": {
+      "bytes": 8748151296,
+      "sha256": "8fc5f726ccf1214e43c6a599bdef1e63daf7fab06e71fb74081416c4b9ce200b"
+    },
+    "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf": {
+      "bytes": 8748151296,
+      "sha256": "54e2313ef7fbb169e72ab1d7cecdc90a04db01097c86f9f39097b8caacea50fb"
+    },
+    "wan2.2_i2v_lightning_4step_high.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "d176c808d6fc461999b68e321efcb7501b20b8c3797523ed0df14f7d1deff11e"
+    },
+    "wan2.2_i2v_lightning_4step_low.safetensors": {
+      "bytes": 1226977424,
+      "sha256": "024f21de095bc8fad9809ded3e9e49a2e170dcf27075da8145ba7d60d8aab7f9"
+    },
+    "umt5_xxl_fp8_e4m3fn_scaled.safetensors": {
+      "bytes": 6735906897,
+      "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68"
+    },
+    "wan_2.1_vae.safetensors": {
+      "bytes": 253815318,
+      "sha256": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b"
+    }
+  },
+  "replayed_graph": {
+    "1": {
+      "class_type": "UnetLoaderGGUF",
+      "inputs": {
+        "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+      },
+      "_meta": {
+        "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+      }
+    },
+    "2": {
+      "class_type": "UnetLoaderGGUF",
+      "inputs": {
+        "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+      },
+      "_meta": {
+        "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+      }
+    },
+    "3": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "1",
+          0
+        ],
+        "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+        "strength_model": 1.0
+      },
+      "_meta": {
+        "title": "Lightning 4-step LoRA (high)"
+      }
+    },
+    "4": {
+      "class_type": "LoraLoaderModelOnly",
+      "inputs": {
+        "model": [
+          "2",
+          0
+        ],
+        "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+        "strength_model": 1.0
+      },
+      "_meta": {
+        "title": "Lightning 4-step LoRA (low)"
+      }
+    },
+    "5": {
+      "class_type": "ModelSamplingSD3",
+      "inputs": {
+        "model": [
+          "3",
+          0
+        ],
+        "shift": 5.0
+      }
+    },
+    "6": {
+      "class_type": "ModelSamplingSD3",
+      "inputs": {
+        "model": [
+          "4",
+          0
+        ],
+        "shift": 5.0
+      }
+    },
+    "7": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+        "type": "wan",
+        "device": "default"
+      }
+    },
+    "8": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "7",
+          0
+        ],
+        "text": "Slow camera move toward the vase."
+      },
+      "_meta": {
+        "title": "Positive prompt"
+      }
+    },
+    "9": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "clip": [
+          "7",
+          0
+        ],
+        "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image"
+      },
+      "_meta": {
+        "title": "Negative prompt (no effect at CFG 1)"
+      }
+    },
+    "10": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "wan_2.1_vae.safetensors"
+      }
+    },
+    "11": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "avatar_v2_studio-forge_scene-local-c4aeca67_init_image_forge_studio-forge_00001_.png"
+      },
+      "_meta": {
+        "title": "Start photo"
+      }
+    },
+    "12": {
+      "class_type": "WanImageToVideo",
+      "inputs": {
+        "positive": [
+          "8",
+          0
+        ],
+        "negative": [
+          "9",
+          0
+        ],
+        "vae": [
+          "10",
+          0
+        ],
+        "start_image": [
+          "11",
+          0
+        ],
+        "width": 832,
+        "height": 480,
+        "length": 81,
+        "batch_size": 1
+      }
+    },
+    "13": {
+      "class_type": "KSamplerAdvanced",
+      "inputs": {
+        "model": [
+          "5",
+          0
+        ],
+        "add_noise": "enable",
+        "noise_seed": 698578128,
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "12",
+          0
+        ],
+        "negative": [
+          "12",
+          1
+        ],
+        "latent_image": [
+          "12",
+          2
+        ],
+        "start_at_step": 0,
+        "end_at_step": 2,
+        "return_with_leftover_noise": "enable"
+      },
+      "_meta": {
+        "title": "Steps 1-2 (high-noise expert)"
+      }
+    },
+    "14": {
+      "class_type": "KSamplerAdvanced",
+      "inputs": {
+        "model": [
+          "6",
+          0
+        ],
+        "add_noise": "disable",
+        "noise_seed": 698578128,
+        "steps": 4,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "12",
+          0
+        ],
+        "negative": [
+          "12",
+          1
+        ],
+        "latent_image": [
+          "13",
+          0
+        ],
+        "start_at_step": 2,
+        "end_at_step": 4,
+        "return_with_leftover_noise": "disable"
+      },
+      "_meta": {
+        "title": "Steps 3-4 (low-noise expert)"
+      }
+    },
+    "15": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "14",
+          0
+        ],
+        "vae": [
+          "10",
+          0
+        ]
+      }
+    },
+    "16": {
+      "class_type": "CreateVideo",
+      "inputs": {
+        "images": [
+          "15",
+          0
+        ],
+        "fps": 16
+      }
+    },
+    "17": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "16",
+          0
+        ],
+        "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+        "format": "mp4",
+        "format.codec": "h264"
+      }
+    }
+  },
+  "tests": "26 passed in 3.40s",
+  "post_count": 1,
+  "prompt_id": "c5b39900-24a0-4414-847d-838388446f18",
+  "duration_to_guard_s": 16.63,
+  "renderer_elapsed_s": 31.25,
+  "history_status": {
+    "status_str": "error",
+    "completed": false,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "c5b39900-24a0-4414-847d-838388446f18",
+          "timestamp": 1795975701745
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [],
+          "prompt_id": "c5b39900-24a0-4414-847d-838388446f18",
+          "timestamp": 1795975701759
+        }
+      ],
+      [
+        "execution_interrupted",
+        {
+          "prompt_id": "c5b39900-24a0-4414-847d-838388446f18",
+          "node_id": "13",
+          "node_type": "KSamplerAdvanced",
+          "executed": [
+            "5",
+            "3",
+            "7",
+            "10",
+            "11",
+            "1",
+            "9",
+            "12",
+            "8"
+          ],
+          "timestamp": 1795975732998
+        }
+      ]
+    ]
+  },
+  "outputs": {},
+  "phases_unreached": [
+    "first completed denoising step",
+    "low-noise denoising",
+    "final VAE decode"
+  ],
+  "before_dispatch": {
+    "headroom": {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "wan22_a14b",
+      "telemetry_status": "complete",
+      "free_mb": 6775,
+      "used_mb": 1006,
+      "total_mb": 8188,
+      "required_free_mb": 5632,
+      "workload_base_mb": 5120,
+      "safety_margin_mb": 512,
+      "ollama_status": "clean",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 6775 MiB free VRAM >= 5632 MiB required for cold_load (wan22_a14b)."
+    },
+    "plan": {
+      "admitted": true,
+      "admission_reason": "ok",
+      "model_id": "wan22_a14b",
+      "selected_workflow": "wan22_i2v_14b_gguf",
+      "fallback_workflow": "workflows/wan22_i2v_5b_turbo_gguf_api.json",
+      "transition_kind": "cold_start",
+      "required_components": [
+        "wan22_14b_high",
+        "wan22_14b_low",
+        "wan22_lightning_high",
+        "wan22_lightning_low",
+        "wan_umt5_fp8",
+        "wan21_vae_16ch"
+      ],
+      "reusable_components": [],
+      "evict_components": [],
+      "retention_strategy": "full_evict",
+      "pre_unload_models": true,
+      "respect_retention_above_threshold": false,
+      "offloading_strategy": "dynamic_vram_stream",
+      "wan_clip_device": "default",
+      "vae_strategy": "standard",
+      "vlm_schedule": "after_full_unload",
+      "recovery_strategy": "step_down_tiled_cpu_te_and_retry_once",
+      "storage_check": {
+        "allowed": true,
+        "tier": "normal",
+        "free_gb": 30.67,
+        "estimated_mb": 168.0,
+        "projected_free_gb": 30.506,
+        "reserve_gb": 15.0,
+        "reason": ""
+      },
+      "resource_severity": "warning",
+      "rationale": [
+        "Cold start for wan22_a14b: retention=full_evict.",
+        "Standard Wan 2.2 DynamicVRAM / block streaming path."
+      ]
+    },
+    "ollama": "online",
+    "models": []
+  },
+  "device_allocator_before": {
+    "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+    "type": "cuda",
+    "index": 0,
+    "vram_total": 8158576640,
+    "vram_free": 7103840256,
+    "torch_vram_total": 0,
+    "torch_vram_free": 0
+  },
+  "background": {
+    "top_rss_kib": [
+      {
+        "name": "beam.smp",
+        "rss_kib": 718500,
+        "swap_kib": 0
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 588240,
+        "swap_kib": 18772
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 513928,
+        "swap_kib": 44832
+      },
+      {
+        "name": "agy",
+        "rss_kib": 490708,
+        "swap_kib": 103420
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 483900,
+        "swap_kib": 69852
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 453332,
+        "swap_kib": 76124
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 440376,
+        "swap_kib": 61952
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 439924,
+        "swap_kib": 204020
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 429956,
+        "swap_kib": 46044
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 422408,
+        "swap_kib": 50144
+      }
+    ],
+    "top_swap_kib": [
+      {
+        "name": "clamd",
+        "rss_kib": 10772,
+        "swap_kib": 952640
+      },
+      {
+        "name": "MainThread",
+        "rss_kib": 12332,
+        "swap_kib": 436456
+      },
+      {
+        "name": "MainThread",
+        "rss_kib": 6976,
+        "swap_kib": 419856
+      },
+      {
+        "name": "MainThread",
+        "rss_kib": 11452,
+        "swap_kib": 418968
+      },
+      {
+        "name": "python3",
+        "rss_kib": 13832,
+        "swap_kib": 244904
+      },
+      {
+        "name": "soffice.bin",
+        "rss_kib": 44472,
+        "swap_kib": 218428
+      },
+      {
+        "name": "gnome-shell",
+        "rss_kib": 321332,
+        "swap_kib": 206444
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 439924,
+        "swap_kib": 204020
+      },
+      {
+        "name": "agy",
+        "rss_kib": 207320,
+        "swap_kib": 180324
+      },
+      {
+        "name": "chrome",
+        "rss_kib": 196152,
+        "swap_kib": 131036
+      }
+    ]
+  },
+  "gpu_background": [
+    {
+      "name": "chrome",
+      "gpu_memory": "231 MiB"
+    },
+    {
+      "name": "file-roller",
+      "gpu_memory": "13 MiB"
+    },
+    {
+      "name": "gnome-text-edit",
+      "gpu_memory": "46 MiB"
+    }
+  ],
+  "cgroup_limits": [
+    {
+      "level": 5,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    {
+      "level": 4,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    {
+      "level": 3,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    {
+      "level": 2,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    {
+      "level": 1,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    },
+    {
+      "level": 0,
+      "memory_max": "max",
+      "memory_high": "max",
+      "swap_max": "max",
+      "before": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "after": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      }
+    }
+  ],
+  "host_when_idle": [
+    {
+      "t": 99311.730394503,
+      "ram_available_kib": 50366692,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 70484,
+      "swap_total_kib": 8388604,
+      "pswpin": 1316325,
+      "pswpout": 3952063,
+      "pgmajfault": 1488392,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.2% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99313.772813866,
+      "ram_available_kib": 50180152,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82140,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319165,
+      "pswpout": 3952063,
+      "pgmajfault": 1490145,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (active paging 1390 pg/s) [emergency]"
+      ]
+    },
+    {
+      "t": 99315.82138078,
+      "ram_available_kib": 50164300,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82196,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319178,
+      "pswpout": 3952063,
+      "pgmajfault": 1490157,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (active paging 699 pg/s) [emergency]"
+      ]
+    },
+    {
+      "t": 99317.87658632,
+      "ram_available_kib": 50166976,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82212,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319181,
+      "pswpout": 3952063,
+      "pgmajfault": 1490160,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (active paging 466 pg/s) [emergency]"
+      ]
+    },
+    {
+      "t": 99319.913542125,
+      "ram_available_kib": 50412424,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82256,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319191,
+      "pswpout": 3952063,
+      "pgmajfault": 1490167,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (active paging 350 pg/s) [emergency]"
+      ]
+    },
+    {
+      "t": 99321.977054713,
+      "ram_available_kib": 50598164,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82272,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319194,
+      "pswpout": 3952063,
+      "pgmajfault": 1490171,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99324.00981621,
+      "ram_available_kib": 50714932,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82300,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319202,
+      "pswpout": 3952063,
+      "pgmajfault": 1490178,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99326.045050482,
+      "ram_available_kib": 50633948,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 82456,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319238,
+      "pswpout": 3952063,
+      "pgmajfault": 1490218,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230047\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765082",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99328.078099421,
+      "ram_available_kib": 50617848,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 83088,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319436,
+      "pswpout": 3952063,
+      "pgmajfault": 1490222,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230049\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765084",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99330.11477453,
+      "ram_available_kib": 50499232,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 83120,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319448,
+      "pswpout": 3952063,
+      "pgmajfault": 1490232,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230049\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765084",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99332.14429165,
+      "ram_available_kib": 50648720,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 83124,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319448,
+      "pswpout": 3952063,
+      "pgmajfault": 1490236,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230049\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765084",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    },
+    {
+      "t": 99334.201789982,
+      "ram_available_kib": 50483700,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 83168,
+      "swap_total_kib": 8388604,
+      "pswpin": 1319458,
+      "pswpout": 3952063,
+      "pgmajfault": 1490247,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14230049\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13765084",
+      "reasons": [
+        "Swap used 99.0% (static swap, no active thrashing) [warning]"
+      ]
+    }
+  ],
+  "preflight": [
+    {
+      "label": "before launch",
+      "t": 99436.575551409,
+      "ram_available_kib": 50836820,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2608,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322642,
+      "pswpout": 3974679,
+      "pgmajfault": 1493653,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295377\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13829742",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 0.0,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99438.634502076,
+      "ram_available_kib": 50859980,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2740,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322679,
+      "pswpout": 3974679,
+      "pgmajfault": 1493675,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295377\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13829742",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 18.24166281172287,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99440.661525322,
+      "ram_available_kib": 50812652,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2804,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322692,
+      "pswpout": 3974679,
+      "pgmajfault": 1493681,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295377\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13829742",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 12.232839656676381,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99442.728178166,
+      "ram_available_kib": 50918048,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2824,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322699,
+      "pswpout": 3974679,
+      "pgmajfault": 1493686,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295377\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13829742",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 9.32245888238954,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99444.768252549,
+      "ram_available_kib": 50797660,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2844,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322707,
+      "pswpout": 3974679,
+      "pgmajfault": 1493697,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295377\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13829742",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 7.9452315951279795,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99446.829847214,
+      "ram_available_kib": 50561464,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 3092,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322769,
+      "pswpout": 3974679,
+      "pgmajfault": 1493754,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295694\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13830050",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 10.985223462356382,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99448.87526137,
+      "ram_available_kib": 50452564,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 3100,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322771,
+      "pswpout": 3974679,
+      "pgmajfault": 1493756,
+      "psi": "some avg10=0.00 avg60=0.01 avg300=0.00 total=14295694\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=13830050",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 9.639431386596186,
+      "admissible": true
+    },
+    {
+      "label": "before launch",
+      "t": 99450.91703943,
+      "ram_available_kib": 50372076,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 3164,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322790,
+      "pswpout": 3974679,
+      "pgmajfault": 1493774,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14295744\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13830100",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 11.078829505426098,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99459.207116633,
+      "ram_available_kib": 49673752,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 92,
+      "swap_total_kib": 8388604,
+      "pswpin": 1322978,
+      "pswpout": 3975587,
+      "pgmajfault": 1493865,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299315\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833650",
+      "reasons": [
+        "Swap used 100.0% (active paging 132 pg/s) [emergency]"
+      ],
+      "pages": 132.13034298107803,
+      "admissible": false
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99461.23870013,
+      "ram_available_kib": 49584500,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2332,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323532,
+      "pswpout": 3975587,
+      "pgmajfault": 1493984,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299315\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833650",
+      "reasons": [
+        "Swap used 100.0% (active paging 272 pg/s) [emergency]"
+      ],
+      "pages": 271.6102152365795,
+      "admissible": false
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99463.269723088,
+      "ram_available_kib": 49462956,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2376,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323537,
+      "pswpout": 3975587,
+      "pgmajfault": 1493989,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299372\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833707",
+      "reasons": [
+        "Swap used 100.0% (active paging 137 pg/s) [emergency]"
+      ],
+      "pages": 137.39608199423708,
+      "admissible": false
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99465.299652919,
+      "ram_available_kib": 49589328,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2380,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323538,
+      "pswpout": 3975587,
+      "pgmajfault": 1493991,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299372\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833707",
+      "reasons": [
+        "Swap used 100.0% (active paging 92 pg/s) [emergency]"
+      ],
+      "pages": 91.80855444449097,
+      "admissible": false
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99467.331577884,
+      "ram_available_kib": 50019460,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2400,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323542,
+      "pswpout": 3975587,
+      "pgmajfault": 1494002,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299378\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833713",
+      "reasons": [
+        "Swap used 100.0% (active paging 69 pg/s) [emergency]"
+      ],
+      "pages": 69.37679568761392,
+      "admissible": false
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99469.364271028,
+      "ram_available_kib": 50044524,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2432,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323554,
+      "pswpout": 3975587,
+      "pgmajfault": 1494080,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299440\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833768",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 2.0931200258768317,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99471.38510308,
+      "ram_available_kib": 49974232,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2468,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323561,
+      "pswpout": 3975587,
+      "pgmajfault": 1494093,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299460\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833788",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 2.9536182104986315,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99473.414534477,
+      "ram_available_kib": 50022140,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2476,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323563,
+      "pswpout": 3975587,
+      "pgmajfault": 1494095,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299460\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833788",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 3.08063103477472,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99475.463203263,
+      "ram_available_kib": 50084608,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2496,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323572,
+      "pswpout": 3975587,
+      "pgmajfault": 1494097,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299460\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833788",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 3.696899110873596,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99477.505830324,
+      "ram_available_kib": 50139904,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2512,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323576,
+      "pswpout": 3975587,
+      "pgmajfault": 1494100,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299462\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833790",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 3.320386223886582,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99479.560319246,
+      "ram_available_kib": 50133568,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2536,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323585,
+      "pswpout": 3975587,
+      "pgmajfault": 1494105,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299487\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833816",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 2.9477957691078718,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99481.613126065,
+      "ram_available_kib": 49806548,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2664,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323614,
+      "pswpout": 3975587,
+      "pgmajfault": 1494151,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299497\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833822",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 6.238238223821183,
+      "admissible": true
+    },
+    {
+      "label": "owned renderer ready",
+      "t": 99483.661571006,
+      "ram_available_kib": 49553640,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2724,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323624,
+      "pswpout": 3975587,
+      "pgmajfault": 1494158,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299497\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833822",
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "pages": 6.342440913169823,
+      "admissible": true
+    }
+  ],
+  "samples": [
+    {
+      "ram_available_kib": 49533268,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2728,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323625,
+      "pswpout": 3975587,
+      "pgmajfault": 1494188,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 0.06,
+      "rate": 7.820762709373716,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 7103840256,
+        "torch_vram_total": 0,
+        "torch_vram_free": 0
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 1006,
+        "total_mb": 8188,
+        "free_mb": 6775,
+        "temp_c": 59,
+        "util_pct": 19,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 1075832,
+        "RssAnon": 618032,
+        "RssFile": 449608,
+        "VmSwap": 0,
+        "VmHWM": 1075832
+      },
+      "pss_kib": 1066419
+    },
+    {
+      "ram_available_kib": 49149216,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2736,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323626,
+      "pswpout": 3975587,
+      "pgmajfault": 1494254,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 1.63,
+      "rate": 6.359922218901991,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 4968435708,
+        "torch_vram_total": 33554432,
+        "torch_vram_free": 33050620
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 3074,
+        "total_mb": 8188,
+        "free_mb": 4707,
+        "temp_c": 60,
+        "util_pct": 17,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 1571100,
+        "RssAnon": 905808,
+        "RssFile": 460492,
+        "VmSwap": 0,
+        "VmHWM": 1571100
+      },
+      "pss_kib": 1559495
+    },
+    {
+      "ram_available_kib": 48739064,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2736,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323626,
+      "pswpout": 3975587,
+      "pgmajfault": 1494534,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 3.2,
+      "rate": 5.3150222867110415,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 1137856508,
+        "torch_vram_total": 738197504,
+        "torch_vram_free": 627462140
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 7358,
+        "total_mb": 8188,
+        "free_mb": 423,
+        "temp_c": 69,
+        "util_pct": 98,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 1942824,
+        "RssAnon": 1255408,
+        "RssFile": 480568,
+        "VmSwap": 0,
+        "VmHWM": 1942824
+      },
+      "pss_kib": 1931227
+    },
+    {
+      "ram_available_kib": 46860356,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2736,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323626,
+      "pswpout": 3975587,
+      "pgmajfault": 1495490,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 4.79,
+      "rate": 4.5704281400583895,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 553900758,
+        "torch_vram_total": 872415232,
+        "torch_vram_free": 209181398
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 7450,
+        "total_mb": 8188,
+        "free_mb": 331,
+        "temp_c": 65,
+        "util_pct": 13,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3325064,
+        "RssAnon": 2570316,
+        "RssFile": 545852,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3317379
+    },
+    {
+      "ram_available_kib": 46708552,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2740,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323627,
+      "pswpout": 3975587,
+      "pgmajfault": 1495581,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 6.38,
+      "rate": 1.527570102467483,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 2415780038,
+        "torch_vram_total": 3858759680,
+        "torch_vram_free": 2175918278
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 7552,
+        "total_mb": 8188,
+        "free_mb": 229,
+        "temp_c": 71,
+        "util_pct": 100,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3501028,
+        "RssAnon": 2737668,
+        "RssFile": 554464,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3489407
+    },
+    {
+      "ram_available_kib": 46679020,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2752,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323628,
+      "pswpout": 3975587,
+      "pgmajfault": 1495587,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 7.95,
+      "rate": 0.4983220077163982,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 2837676758,
+        "torch_vram_total": 3858759680,
+        "torch_vram_free": 2060944086
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 7104,
+        "total_mb": 8188,
+        "free_mb": 677,
+        "temp_c": 70,
+        "util_pct": 99,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3501168,
+        "RssAnon": 2737808,
+        "RssFile": 554464,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3489545
+    },
+    {
+      "ram_available_kib": 46770628,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2752,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323628,
+      "pswpout": 3975587,
+      "pgmajfault": 1495587,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 9.58,
+      "rate": 0.25199400788960613,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 3483955926,
+        "torch_vram_total": 3858759680,
+        "torch_vram_free": 2237461206
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 6592,
+        "total_mb": 8188,
+        "free_mb": 1189,
+        "temp_c": 73,
+        "util_pct": 100,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3501184,
+        "RssAnon": 2737824,
+        "RssFile": 554464,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3489561
+    },
+    {
+      "ram_available_kib": 46805020,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2760,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323628,
+      "pswpout": 3975587,
+      "pgmajfault": 1495591,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299498\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13833823",
+      "elapsed": 11.17,
+      "rate": 0.20985479048880193,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 3217998550,
+        "torch_vram_total": 3858759680,
+        "torch_vram_free": 1904394966
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 6592,
+        "total_mb": 8188,
+        "free_mb": 1189,
+        "temp_c": 72,
+        "util_pct": 100,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3501188,
+        "RssAnon": 2737828,
+        "RssFile": 554464,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3489565
+    },
+    {
+      "ram_available_kib": 46945020,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2772,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323629,
+      "pswpout": 3975587,
+      "pgmajfault": 1495593,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299703\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13834028",
+      "elapsed": 13.45,
+      "rate": 0.346221712880366,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 3586208470,
+        "torch_vram_total": 3892314112,
+        "torch_vram_free": 2306159318
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 6560,
+        "total_mb": 8188,
+        "free_mb": 1221,
+        "temp_c": 72,
+        "util_pct": 100,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3501188,
+        "RssAnon": 2737828,
+        "RssFile": 554464,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3489565
+    },
+    {
+      "ram_available_kib": 47340508,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 2776,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323630,
+      "pswpout": 3975587,
+      "pgmajfault": 1495607,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14299703\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13834028",
+      "elapsed": 15.06,
+      "rate": 0.34525413781323605,
+      "reasons": [
+        "Swap used 100.0% (static swap, no active thrashing) [warning]"
+      ],
+      "phase": "encoder/input-VAE",
+      "torch": {
+        "name": "cuda:0 NVIDIA GeForce RTX 4070 Laptop GPU : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 8158576640,
+        "vram_free": 5328956098,
+        "torch_vram_total": 67108864,
+        "torch_vram_free": 58026690
+      },
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 2914,
+        "total_mb": 8188,
+        "free_mb": 4867,
+        "temp_c": 66,
+        "util_pct": 3,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 3149760,
+        "RssAnon": 2385452,
+        "RssFile": 555412,
+        "VmSwap": 0,
+        "VmHWM": 3896380
+      },
+      "pss_kib": 3139155
+    },
+    {
+      "ram_available_kib": 48005160,
+      "ram_total_kib": 65445432,
+      "swap_free_kib": 0,
+      "swap_total_kib": 8388604,
+      "pswpin": 1323631,
+      "pswpout": 3976227,
+      "pgmajfault": 1495640,
+      "psi": "some avg10=0.00 avg60=0.00 avg300=0.00 total=14303768\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=13838071",
+      "elapsed": 16.63,
+      "rate": 74.07043660598949,
+      "reasons": [
+        "Swap used 100.0% (active paging 74 pg/s) [emergency]"
+      ],
+      "phase": "expert loading/initialization",
+      "device": {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 1410,
+        "total_mb": 8188,
+        "free_mb": 6371,
+        "temp_c": 65,
+        "util_pct": 12,
+        "torch_reserved_mb": null,
+        "torch_free_mb": null
+      },
+      "renderer_kib": {
+        "VmRSS": 4129424,
+        "RssAnon": 2394128,
+        "RssFile": 1526400,
+        "VmSwap": 0,
+        "VmHWM": 4129424
+      },
+      "pss_kib": 4122535
+    }
+  ],
+  "raw_dir": "/home/jd/avatar_video_checks/wan-recovery.DG6W5263"
+}
