@@ -101,3 +101,59 @@ Avatar’s existing monitor classifies swap above 90% plus at least 64 swap page
 - **Capacity and policy.** The effective cgroup hierarchy reported unlimited memory, high-water and swap limits at the levels exposing those controls. The host had a single approximately 8 GiB swap file. Disk reserve passed. No cache clear, swap resize, memory-policy edit, model replacement or download was performed.
 - **Application regression.** The tested source was `e0d498fa59b590e165fb8809d51a46c7034392e7`. The Wan graph, desktop launcher, local engine, GPU manager, resource monitor and planner had no source delta from the RC8 build. The failed benchmark omitted the launcher’s cache arguments. The verified correction was confined to the test harness. Restoring them did not restore completion. No application-code fix is justified by this result.
 - **Tests and next gate.** The offline-builder, Wan graph and GPU-foundation suites passed all 26 tests, including bounded cache arguments, static versus active swap and protected storage. One physical Q4 submission was made during recovery. Repeatability, standard sampling and Q5 are held. After competing workload or paging conditions change, repeat this same graph with a clean process and keep the guard active. Require two independently decoded 81-frame clips before further quality comparisons. The six RC8 P1 findings remain open.
+
+## Paging-guard false-positive correction and Q4 baseline restoration
+
+**WAN_Q4_BASELINE_RESTORED.** Replaying the eleven captured samples from [wan_q4_baseline_recovery.json](wan_q4_baseline_recovery.json) offline against the unmodified `ResourceGuard` reproduced the exact `74.08 pages/s` emergency stop at `t = 16.63 s` without using the GPU. Source commit `ca49a85c34d35cad11b3e68b18b09681fc25eedb` replaces the undifferentiated paging-rate trigger with an evidence-based pressure classifier while preserving fail-closed stops for genuine memory contention. With the updated guard live and active, two separate clean-start replays of the verified RC8 Wan A14B Q4 Lightning graph completed to 81 decoded frames, producing byte-for-byte identical MP4 outputs matching the original RC8 clip. [Clean-start restoration receipts, telemetry samples and decode records](wan_q4_paging_guard_restoration.json)
+
+### Root cause
+
+1. **Undifferentiated paging counter.** `ResourceGuard.evaluate()` summed Linux `pswpin + pswpout` into one combined rate (`swap_pages_per_s`), treating harmless read-back of previously swapped idle pages identically to active eviction under memory exhaustion.
+2. **Single-sample sensitivity amplified by historical swap occupancy.** Any single sample crossing `64 pages/s` immediately set `active_memory_pressure = True`, and `_eval_swap()` escalated any `active_memory_pressure` on top of historical `>90%` swap occupancy (`99.97%` pre-existing on this host) directly to `emergency` — even with `46,880 MiB` (`73.35%`) available physical RAM, `0.00%` memory PSI (`some`/`full`), and `0 MiB` renderer `VmSwap`.
+3. **Proactive `kswapd` cold-page aging under default `vm.swappiness=60`.** During live Wan A14B model loading (which reads ~19 GiB of GGUF experts into host RAM while leaving `32–45 GiB` physical RAM free), Linux `kswapd` briefly paged cold idle desktop pages out one-way (`swap_in` negligible, `PSI < 1.3%`, renderer `VmSwap = 0 MiB`). Treating one-way proactive aging under abundant physical RAM as thrashing caused false interruptions prior to denoising.
+
+### Exact correction (`ca49a85c34d35cad11b3e68b18b09681fc25eedb`)
+
+- **`avatar_v2/resource_monitor.py`:**
+  - Separated `swap_in_pages_per_s` and `swap_out_pages_per_s` (retaining `swap_pages_per_s = in + out` for backward compatibility) and added structured `pressure_evidence`, `ram_trend_mb_per_s`, `psi_pressure`, `sustained_swap_out_pressure`, `sustained_pressure_samples`, and `telemetry_complete` to `ResourceSnapshot`.
+  - Added process and cgroup v2 attribution (`read_process_vm_swap_mb` via `/proc/<pid>/status` `VmSwap` and `read_cgroup_memory_stats` via `memory.current`, `memory.high`, `memory.max`, `memory.events` `oom`/`oom_kill`, and `memory.pressure`).
+  - Required **sustained** corroborated swap-out contention (`>= 3` consecutive samples spanning `>= 3.0 s`) to classify swap-out pressure as `emergency`: `swap_out_pages_per_s >= 64` must coincide with (a) constrained/declining RAM (`< 35%` or `< 8,192 MiB` available with declining RAM or `< 20%` available), (b) bidirectional thrashing (`swap_in >= 256` and `swap_out >= 256` with declining RAM), (c) monitored process `VmSwap` growth (`>= 16 MiB`), or (d) cgroup memory usage `>= 92%` of `memory.max`.
+  - Preserved immediate protective `emergency` classification for Linux PSI memory stalls (`some >= 10%` or `full >= 2%` with high swap, or severe `some >= 30%` / `full >= 10%` at any swap level), cgroup `oom`/`oom_kill` increments, critically low physical RAM (`< 5%`), missing host RAM telemetry, GPU temperature `>= 84°C`, and storage `< 15 GB`. Preserved all `AVATAR_V2_GPU_*` controls and safe cleanup boundaries.
+- **`avatar_v2/resource_planner.py`:**
+  - Added per-workload physical RAM floors (`WORKLOAD_MIN_RAM_MB`: `wan22_a14b = 12,288 MiB`) and cold-start VRAM floors (`WORKLOAD_MIN_COLD_VRAM_MB`: `wan22_a14b = 5,632 MiB`), plus `now`, `max_snapshot_age_s`, and `require_gpu_telemetry` checks on `plan_execution()`.
+  - Enforced fail-closed admission on missing host RAM telemetry, stale snapshots (`age > max_snapshot_age_s`), missing GPU telemetry when `require_gpu_telemetry=True`, inadequate physical RAM or GPU memory, and verified emergency pressure.
+
+### Adversarial regression verification
+
+Added [tests/test_paging_guard_classifier.py](../../tests/test_paging_guard_classifier.py) (8 tests) covering both negative and positive controls without running the GPU:
+
+- **Negative controls (no false emergency, Wan A14B admitted):** exact 11-sample `74.08 pg/s` trace from `wan_q4_baseline_recovery.json`; nearly full idle swap (`98.8%`) with `47 GiB` free RAM and `0.00%` PSI; modest sustained swap-in (`150 pg/s`, `0 pg/s` out) with abundant RAM and `0.00%` PSI; brief 1–2 sample swap-out spikes (`400 pg/s`) that subside; healthy Wan A14B loading (`48 -> 41 GiB` RAM, `98.5%` static swap, `VmSwap = 0`); proactive `kswapd` one-way aging at `32.6 GiB` (`51%`) free RAM with `0.26%` PSI and `VmSwap = 0`.
+- **Positive controls (protective emergency / fail-closed rejection):** sustained swap-out (`>= 3` samples over `>= 3 s`) with declining constrained RAM; bidirectional thrashing (`in` and `out >= 256 pg/s`) with declining RAM; monitored renderer `VmSwap` growth (`>= 16 MiB`); moderate PSI stalls with high swap (`some=14%, full=3%`) and severe PSI stalls even at low swap (`full=12%`); cgroup OOM event increment; inadequate physical RAM (`< 5%` emergency and `8,000 MiB < 12,288 MiB` Wan floor); inadequate GPU memory (`4,000 MiB < 5,632 MiB` cold floor and `1 MiB` working headroom); missing host telemetry, missing GPU telemetry (`require_gpu_telemetry=True`), and stale telemetry (`45 s > 30 s`).
+
+Full repository regression suite executed in an isolated disposable `HOME` against commit `ca49a85c34d35cad11b3e68b18b09681fc25eedb`: **558 passed, 0 failed, 0 skipped**.
+
+### Clean-start physical Wan A14B Q4 Lightning replays
+
+Both runs launched a fresh, owned ComfyUI process (`--cache-ram 6 24`, separate PID, port, and disposable input/output/temp/user directories), checked empty Ollama residency and fresh `ResourcePlanner` admission with the updated `ResourceGuard` running continuously (~2 s polling), submitted the exact RC8 canonical graph (`e0c04337e03af69b06ebde2ec2263faac6df8db914e43d8dc91456c11c6de579`) and starter image (`2c45c25d156ea3edac30ab67b8aff662a2a6eefe8aae5c67207974fc019236ef`), verified the echoed graph digest, and decoded every frame with `ffprobe`/`ffmpeg`.
+
+| Measurement | Clean-start Run 1 (PID 1504630, port 45141) | Clean-start Run 2 (PID 1539351, port 36179) |
+|---|---|---|
+| Prompt ID & canonical graph match | `d7216285-...`, echoed hash `e0c04337...` verified | `ae9d555f-...`, echoed hash `e0c04337...` verified |
+| Wall-clock completion | `313.28 s` (`139` guard samples) | `319.42 s` (`140` guard samples) |
+| Guard status | `guard_interrupted=false`, `any_emergency=false`, `any_active_memory_pressure=false` | `guard_interrupted=false`, `any_emergency=false`, `any_active_memory_pressure=false` |
+| Preflight GPU / RAM / swap | `6,917 MiB` free VRAM (`0` Torch), `47,700 MiB` RAM, `98.39%` swap | `6,938 MiB` free VRAM (`0` Torch), `48,412 MiB` RAM, `99.97%` swap |
+| Peak GPU used / min free / peak temp | `7,673 MiB` used / `109 MiB` free / `76°C` | `7,492 MiB` used / `290 MiB` free / `76°C` |
+| Peak Torch-reserved VRAM | `4,512 MiB` | `4,640 MiB` |
+| Min available RAM / peak ComfyUI RSS | `25,128 MiB` RAM / `34,582 MiB` RSS | `27,829 MiB` RAM / `37,259 MiB` RSS |
+| Peak ComfyUI `VmSwap` / cgroup OOM | `0 MiB` / `0` | `0 MiB` / `0` |
+| Max swap-in / max swap-out | `931.12 pg/s` in / `2,839.87 pg/s` out | `56.42 pg/s` in / `88.58 pg/s` out |
+| Max memory PSI (`some` / `full` avg10) | `1.27%` / `1.27%` | `0.74%` / `0.74%` |
+| Decoded output verification | `832×480`, `81` frames, `16/1` fps, `h264`, `5.0625 s`, `760,834 B`, `ffmpeg_decode_rc=0` | `832×480`, `81` frames, `16/1` fps, `h264`, `5.0625 s`, `760,834 B`, `ffmpeg_decode_rc=0` |
+| Output MP4 SHA-256 | `3c2f5a105d6754977f89e124d98c4d7a87cf8abc5839a69001fb2a4b6829c64e` (matches RC8) | `3c2f5a105d6754977f89e124d98c4d7a87cf8abc5839a69001fb2a4b6829c64e` (matches RC8) |
+| Post-shutdown GPU state | `710 MiB` used / `7,072 MiB` free | `699 MiB` used / `7,082 MiB` free |
+
+### Preservation and scope boundaries
+
+- No `swapoff`, `drop_caches`, unrelated process termination, or system memory-protection weakening was performed.
+- Production (`/home/jd/avatar_project/dist/AvatarV2/AvatarV2`, SHA-256 `8e71ad4d...`), immutable RC8 (`/home/jd/avatar_rc8/dist/AvatarV2.rc8/AvatarV2`, SHA-256 `dadf5176...`), owner config (`/home/jd/.avatar_v2/desktop.json`, SHA-256 `5dd11ff5...`), rollback archives, and installed Q4 model weights remain unchanged.
+- Q5 downloads and standard-sampling quality runs remain deferred pending owner direction. The six independent RC8 P1 release blockers remain open; this work restores the Wan A14B Q4 baseline only and does not claim release clearance or promote production.
