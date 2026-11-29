@@ -695,3 +695,74 @@ def test_free_builder_scene_with_start_picture_skips_unused_photo_model_check(ap
     needs_starter = api.forge_price({**requested, "image": ""})
     assert needs_starter["ok"] is False
     assert "image model" in needs_starter["error"]
+
+
+def test_free_builder_with_starter_routes_to_wan_without_flux_job(api, home, monkeypatch):
+    """The real Free builder action must queue Wan directly when a starter exists."""
+    from avatar_v2 import local_engine
+
+    _fake_engine(home, monkeypatch)
+    monkeypatch.setattr(api, "engine_status", lambda: {"state": "ready", "message": "Ready"})
+    starter = _png(home / "provided_start.png", size=(832, 480))
+    requested = {
+        "action": "scene",
+        "prompt": "Slow camera push. No new objects or people.",
+        "image": str(starter),
+        "video_model": "a14b",
+        "photo_model": "9b",
+        "shots": ["A slow camera push; all objects stay still."],
+        "visual_inspection_vlm": False,
+        "auto_correct": False,
+    }
+    receipt = api.forge_go(requested)
+    assert receipt["ok"] is True, receipt
+    assert receipt["action"] == "scene" and receipt["photo_first"] is False
+    assert len(api.queue.items) == 1
+    wan = api.queue.items[0]
+    assert wan.runtime["studio_action"] == "forge_scene"
+    assert wan.runtime["engine"] == local_engine.VIDEO_MODELS["a14b"]["engine"]
+    assert sha256_file(Path(wan.job.asset_map["INIT_IMAGE"])) == sha256_file(starter)
+
+
+def test_free_builder_without_starter_continues_from_flux_to_wan(api, home, monkeypatch):
+    """Source QA callback must enqueue the planned Wan scene after FLUX starter output."""
+    from avatar_v2 import local_engine
+
+    _fake_engine(home, monkeypatch)
+    monkeypatch.setattr(api, "engine_status", lambda: {"state": "ready", "message": "Ready"})
+    staged_photo = _png(home / "generated_starter.png", size=(896, 1280))
+
+    def fake_start_photo(**kwargs):
+        return SimpleNamespace(
+            id="starter-photo-only",
+            job=SimpleNamespace(asset_map={}),
+            provider_config=SimpleNamespace(provider="comfyui"),
+            runtime=dict(kwargs.get("extra_runtime") or {}),
+            outputs=[str(staged_photo)],
+        )
+
+    monkeypatch.setattr(api, "_forge_photo_item", fake_start_photo)
+    requested = {
+        "action": "scene",
+        "prompt": "Camera slowly moves toward a stationary brass lamp.",
+        "photo_model": "9b",
+        "video_model": "a14b",
+        "shots": ["Camera slowly moves toward a stationary brass lamp."],
+        "visual_inspection_vlm": False,
+        "auto_correct": False,
+    }
+    receipt = api.forge_go(requested)
+    assert receipt["ok"] is True, receipt
+    assert receipt["action"] == "scene" and receipt["photo_first"] is True
+    assert len(api.queue.items) == 1
+    photo = api.queue.items[0]
+    assert "forge_scene" in photo.runtime
+    assert photo.runtime["forge_scene"]["video_model"] == "a14b"
+    continuation = api._candidate_qa(photo)
+    assert continuation["ok"] is True, continuation
+    assert continuation["scene"] == "queued"
+    assert len(api.queue.items) == 2
+    wan = api.queue.items[1]
+    assert wan.runtime["studio_action"] == "forge_scene"
+    assert wan.runtime["engine"] == local_engine.VIDEO_MODELS["a14b"]["engine"]
+    assert sha256_file(Path(wan.job.asset_map["INIT_IMAGE"])) == sha256_file(staged_photo)
