@@ -1574,10 +1574,10 @@ async function runUiTest(){
     report.checks.forge_manual_kept=st.forge.shots.length===2&&st.forge.shots[1]==='Manually framed close view.';
     report.checks.forge_gallery=$('forgeRefMount').contains($('forgeSubjectRefs'));
     st.forge.image='/synthetic/selected-starter.png';await priceScene('forge');
-    report.checks.supplied_starter_hides_flux=$('forgePhotoModel').getBoundingClientRect().width===0&&$('forgeVideoModel').getBoundingClientRect().width>0;
+    report.checks.supplied_starter_hides_flux=$('forgePhotoModel').offsetWidth===0&&$('forgeVideoModel').offsetWidth>0;
     st.forge.image='';await priceScene('forge');
-    report.checks.automatic_starter_shows_flux=$('forgePhotoModel').getBoundingClientRect().width>0;
-    stChipSet('forgeAction','photo');report.checks.photo_hides_wan=$('forgeVideoModel').getBoundingClientRect().width===0;
+    report.checks.automatic_starter_shows_flux=$('forgePhotoModel').offsetWidth>0;
+    stChipSet('forgeAction','photo');report.checks.photo_hides_wan=$('forgeVideoModel').offsetWidth===0;
     stChipSet('forgeAction','scene');
     stChipSet('forgeInputMode','guided');await wait(150);report.checks.guided_opens=$('forgeGuided').open===true&&$('forgeGuidedGrid').children.length>0;
     $('forgeSubjectRefs').open=true;await wait(100);report.checks.subject_refs_roles=$('subjAddRole').options.length>=8;
