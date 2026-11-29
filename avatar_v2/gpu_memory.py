@@ -219,7 +219,8 @@ class GPUMemoryManager:
         force: bool = False,
         unload_models: bool = True,
         respect_retention: bool = False,
-        wait_s: float = 8.0,
+        wait_s: float = 10.0,
+        required_free_mb: int | None = None,
     ) -> dict[str, Any]:
         """Clean local Python garbage and, when needed, ask ComfyUI to free VRAM."""
         gc.collect()
@@ -285,7 +286,17 @@ class GPUMemoryManager:
                     else:
                         stable_samples = 0
                     previous_total = current_total
-                    if force and saw_drop and stable_samples >= 1:
+                    cur_min_free = min(max(0, g.total_mb - g.used_mb) for g in current)
+                    if required_free_mb is not None:
+                        # F14: Never break early on a tiny activation drop before required_free_mb is actually reached!
+                        if cur_min_free >= int(required_free_mb) and (saw_drop or stable_samples >= 1):
+                            if stable_samples >= 1 or current_total <= before_total - 512:
+                                break
+                        continue
+                    if force and saw_drop and (
+                        (current_total <= before_total - 1024 and stable_samples >= 1)
+                        or stable_samples >= 2
+                    ):
                         break
                     if not force and all(item.usage < self.threshold for item in current):
                         break
@@ -300,7 +311,16 @@ class GPUMemoryManager:
         # - effective: measured VRAM dropped >= 64 MiB across matching measured devices
         complete_samples = bool(before and sampled_after and {g.index for g in before} == {g.index for g in after}
                                 and all(0 <= g.used_mb <= g.total_mb and g.total_mb > 0 for g in before + after))
+        after_free_list = [max(0, g.total_mb - g.used_mb) for g in after] if after else []
+        min_after_free_mb = min(after_free_list) if complete_samples and after_free_list else None
+        sufficient_for_required = (
+            (min_after_free_mb is not None and min_after_free_mb >= int(required_free_mb))
+            if required_free_mb is not None
+            else None
+        )
         vram_drop_verified = complete_samples and released_mb >= 64 and all(g.usage < self.threshold for g in after)
+        if sufficient_for_required is False:
+            vram_drop_verified = False
         return {
             "reason": reason,
             "enabled": self.enabled,
@@ -314,6 +334,10 @@ class GPUMemoryManager:
             "error": error,
             "before": [item.public() for item in before],
             "after": [item.public() for item in after],
+            "after_free_mb": after_free_list,
+            "min_after_free_mb": min_after_free_mb,
+            "required_free_mb": int(required_free_mb) if required_free_mb is not None else None,
+            "sufficient_for_required_mb": sufficient_for_required,
             "released_mb": released_mb,
             "effective": vram_drop_verified,
             "telemetry_status": "verified" if vram_drop_verified else ("complete" if complete_samples else ("incomplete" if before or sampled_after else "unavailable")),

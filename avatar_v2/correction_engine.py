@@ -494,6 +494,62 @@ def select_correction_step(
 # --------------------------------------------------------------------------- 7-Factor Best-Candidate Retention (Section 7)
 
 
+_HARD_CONTRACT_DEFECT_TOKENS = (
+    "aspect ratio mismatch",
+    "far below requested",
+    "expected media kind",
+    "does not exist",
+    "empty (0 bytes)",
+    "unreadable or corrupt",
+    "invalid zero dimensions",
+    "zero duration",
+)
+_REF_ORIENTATION_CATEGORIES = {
+    "orientation",
+    "multiview_reference",
+    "reference_adherence",
+    "character_consistency",
+}
+_QUANTITY_SPATIAL_CATEGORIES = {
+    "object_quantities",
+    "spatial_relationships",
+}
+
+
+def _collect_hard_contract_defects(
+    inspection: VisualInspectionResult,
+    record: GenerationVerificationRecord,
+) -> list[str]:
+    """Identify hard contract violations (dimensions, aspect ratio, media kind, unreadable file)."""
+    issues: list[str] = []
+    det = inspection.deterministic_metrics or {}
+    for raw in list(det.get("issues") or []) + list(inspection.detected_defects or []):
+        msg = str(raw or "").strip()
+        low = msg.lower()
+        if msg and any(tok in low for tok in _HARD_CONTRACT_DEFECT_TOKENS):
+            if msg not in issues:
+                issues.append(msg)
+    exp = record.expected_output
+    w = int(det.get("width") or 0)
+    h = int(det.get("height") or 0)
+    if w > 0 and h > 0 and exp.width > 0 and exp.height > 0:
+        actual_ar = w / h
+        exp_ar = exp.width / exp.height
+        ar_diff = abs(actual_ar - exp_ar) / max(exp_ar, 1e-6)
+        if ar_diff > 0.03:
+            msg = f"Aspect ratio mismatch: output is {w}x{h} ({actual_ar:.3f}) vs expected {exp.width}x{exp.height} ({exp_ar:.3f})."
+            if not any("aspect ratio mismatch" in x.lower() for x in issues):
+                issues.append(msg)
+        if w < int(exp.width * 0.5) or h < int(exp.height * 0.5):
+            msg = f"Output resolution {w}x{h} is far below requested {exp.width}x{exp.height}."
+            if not any("far below requested" in x.lower() for x in issues):
+                issues.append(msg)
+    if det.get("readable") is False:
+        if not any("unreadable" in x.lower() or "does not exist" in x.lower() or "empty" in x.lower() for x in issues):
+            issues.append("Output artifact is unreadable.")
+    return issues
+
+
 def score_candidate(
     inspection: VisualInspectionResult,
     record: GenerationVerificationRecord,
@@ -501,7 +557,7 @@ def score_candidate(
     baseline_passed_ids: set[str] | None = None,
     generation_latency_ms: float = 0.0,
 ) -> dict[str, Any]:
-    """Evaluate a candidate on all 7 Section 7 dimensions without blindly trusting VLM confidence."""
+    """Evaluate a candidate on hard eligibility gates first, then all 7 Section 7 dimensions."""
     mandatory = [a for a in inspection.criterion_assessments if a.mandatory]
     passed_ids = {a.criterion_id for a in mandatory if a.status == "passed"}
     failed_ids = {a.criterion_id for a in mandatory if a.status == "failed"}
@@ -519,6 +575,34 @@ def score_candidate(
     locked_ids = {c.criterion_id for c in record.mandatory_acceptance_criteria if c.locked}
     locked_failed = sorted(locked_ids & failed_ids)
     locked_preserved = len(locked_ids) - len(locked_failed)
+
+    # Hard contract / category gates (F09): must pass BEFORE soft quality ranking can promote a candidate.
+    crit_cat = {c.criterion_id: str(c.category or "").lower() for c in record.mandatory_acceptance_criteria}
+    ref_orient_failed = sorted(
+        a.criterion_id
+        for a in mandatory
+        if a.status == "failed" and (str(a.category or "").lower() in _REF_ORIENTATION_CATEGORIES or crit_cat.get(a.criterion_id, "") in _REF_ORIENTATION_CATEGORIES)
+    )
+    qty_spatial_failed = sorted(
+        a.criterion_id
+        for a in mandatory
+        if a.status == "failed" and (str(a.category or "").lower() in _QUANTITY_SPATIAL_CATEGORIES or crit_cat.get(a.criterion_id, "") in _QUANTITY_SPATIAL_CATEGORIES)
+    )
+    hard_contract_defects = _collect_hard_contract_defects(inspection, record)
+    hard_ineligibility_reasons: list[str] = []
+    if hard_contract_defects:
+        hard_ineligibility_reasons.append(f"hard contract violation ({'; '.join(hard_contract_defects[:2])})")
+    if locked_failed:
+        hard_ineligibility_reasons.append(f"locked attribute(s) failed ({', '.join(locked_failed)})")
+    if lost:
+        hard_ineligibility_reasons.append(f"previously satisfied requirement(s) lost ({', '.join(lost)})")
+    if ref_orient_failed:
+        hard_ineligibility_reasons.append(f"reference/orientation requirement(s) failed ({', '.join(ref_orient_failed)})")
+    if qty_spatial_failed:
+        hard_ineligibility_reasons.append(f"quantity/spatial requirement(s) failed ({', '.join(qty_spatial_failed)})")
+    if mandatory_failed > 0:
+        hard_ineligibility_reasons.append(f"mandatory requirement(s) still failed ({', '.join(sorted(failed_ids))})")
+    hard_eligible = len(hard_ineligibility_reasons) == 0
 
     # 4. Reference consistency (average lightweight CV color-band similarity if refs exist)
     ref_sims = [
@@ -539,11 +623,11 @@ def score_candidate(
     temporal_fails = sum(1 for s in (vid.get("suspicious_intervals") or []) if s.get("severity") == "fail")
     temporal_score = 1.0 if not vid else round(max(0.0, 1.0 - 0.4 * temporal_fails - (0.5 if vid.get("is_effectively_static") else 0.0)), 3)
 
-    # Lexicographic priority tuple (higher is better) matching Section 7's exact 7 criteria!
-    # RC-09: Confirmed mandatory passes come FIRST, followed by total unresolved (failed + uncertain),
-    # so a timed-out/uncertain reinspection (0 passes, 0 fails, 1 uncertain) NEVER beats the original!
+    # Lexicographic priority tuple (higher is better) matching Section 7's exact 7 criteria,
+    # gated strictly by hard_eligible first!
     unresolved_count = mandatory_failed + len(uncertain_ids)
     rank_tuple = (
+        1 if hard_eligible else 0,            # 0. Hard mandatory & contract eligibility gate
         mandatory_passed,                     # 1a. Confirmed mandatory passes strictly first
         -unresolved_count,                    # 1b. Fewer total unresolved (failed + uncertain)
         -mandatory_failed,                    # 1c. Fewer confirmed mandatory failures
@@ -557,6 +641,11 @@ def score_candidate(
         -round(generation_latency_ms / 1000.0, 1),  # 7. Lower latency tie-breaker
     )
     return {
+        "hard_eligible": hard_eligible,
+        "hard_ineligibility_reasons": hard_ineligibility_reasons,
+        "hard_contract_defects": hard_contract_defects,
+        "reference_or_orientation_failed": ref_orient_failed,
+        "quantity_or_spatial_failed": qty_spatial_failed,
         "mandatory_passed": mandatory_passed,
         "mandatory_failed": mandatory_failed,
         "mandatory_uncertain": len(uncertain_ids),
@@ -580,36 +669,56 @@ def is_candidate_strict_improvement(
     candidate_score: dict[str, Any],
     best_score: dict[str, Any],
 ) -> tuple[bool, bool, str]:
-    """Compare a new candidate against the current best.
+    """Compare a new candidate against the current best using a hard eligibility gate before soft ranking.
 
     Returns ``(is_better, is_regression, explanation)``.
-    Enforces Section 7 & RC-09:
-    - A candidate that fixes one requirement but breaks a previously satisfied mandatory
-      requirement or locked attribute is NEVER an unqualified improvement.
-    - A candidate whose reinspection timed out or turned a failure into ``uncertain`` WITHOUT
-      a confirmed gain in passed mandatory criteria NEVER replaces the previous best.
+    Enforces Section 7, RC-09, and F09:
+    - Hard eligibility gate: a candidate with ANY known mandatory requirement failure,
+      broken dimensions/aspect ratio/media contract, broken locked attribute, broken reference/
+      orientation, or regression on previously satisfied requirements is NEVER automatically
+      selected as ``best``. It is retained in ``all_candidate_paths`` for human review.
+    - Missing evidence / timeout -> ``uncertain`` WITHOUT confirmed mandatory pass gain NEVER
+      replaces the previous best.
     """
     lost = candidate_score.get("lost_previously_satisfied") or []
     locked_failed = candidate_score.get("locked_failed") or []
+    hard_defects = candidate_score.get("hard_contract_defects") or []
+    best_hard_defects = best_score.get("hard_contract_defects") or []
+
+    if hard_defects:
+        is_new_hard = any(d not in best_hard_defects for d in hard_defects) or len(hard_defects) >= len(best_hard_defects)
+        return (
+            False,
+            bool(is_new_hard),
+            f"Rejected candidate: hard contract violation ({'; '.join(hard_defects[:2])}); retaining previous best.",
+        )
     if locked_failed:
         return (
             False,
             True,
             f"Rejected regression: broke locked attribute(s) {', '.join(locked_failed)}.",
         )
-    if lost and candidate_score["mandatory_passed"] <= best_score["mandatory_passed"]:
+    if lost:
         return (
             False,
             True,
-            f"Rejected regression: lost previously satisfied requirement(s) {', '.join(lost)} without net mandatory gain.",
+            f"Rejected regression: lost previously satisfied requirement(s) {', '.join(lost)}; retaining previous best.",
         )
-    if lost and candidate_score["mandatory_failed"] >= best_score["mandatory_failed"]:
+
+    # F09 Hard Eligibility Gate: never automatically promote a candidate that still fails ANY mandatory requirement!
+    if not candidate_score.get("hard_eligible", True):
+        reasons = list(candidate_score.get("hard_ineligibility_reasons") or ["failed mandatory requirement"])
+        worsened = (
+            int(candidate_score.get("mandatory_failed") or 0) > int(best_score.get("mandatory_failed") or 0)
+            or int(candidate_score.get("defect_count") or 0) > int(best_score.get("defect_count") or 0)
+        )
         return (
             False,
-            True,
-            f"Rejected regression: introduced failure on {', '.join(lost)} (not an unqualified improvement).",
+            worsened,
+            f"Candidate ineligible for automatic selection ({'; '.join(reasons[:2])}); preserved for human review while retaining previous best.",
         )
-    # RC-09: Never treat failure -> uncertain (e.g. VLM timeout/unavailable) as an improvement!
+
+    # RC-09 / F09: Never treat failure -> uncertain (e.g. VLM timeout/unavailable) as an improvement!
     cand_passed = int(candidate_score.get("mandatory_passed") or 0)
     best_passed = int(best_score.get("mandatory_passed") or 0)
     cand_unc = int(candidate_score.get("mandatory_uncertain") or 0)
@@ -620,17 +729,18 @@ def is_candidate_strict_improvement(
             False,
             "Reinspection increased uncertainty without confirmed mandatory pass gain; retaining previous best.",
         )
+    if cand_unc > 0 and cand_passed <= best_passed and int(best_score.get("mandatory_failed") or 0) == 0:
+        return (
+            False,
+            False,
+            "Mandatory requirements remain uncertain without confirmed improvement; retaining previous best.",
+        )
+
     if tuple(candidate_score["rank_tuple"]) > tuple(best_score["rank_tuple"]):
-        if lost:
-            return (
-                False,
-                True,
-                f"Rejected partial trade-off: broke previously satisfied {', '.join(lost)}; retaining previous best.",
-            )
         return (
             True,
             False,
-            f"Improved mandatory satisfaction ({best_score['mandatory_passed']} -> {candidate_score['mandatory_passed']}, "
+            f"Passed hard eligibility gate and improved mandatory satisfaction ({best_score['mandatory_passed']} -> {candidate_score['mandatory_passed']}, "
             f"failures {best_score['mandatory_failed']} -> {candidate_score['mandatory_failed']}).",
         )
     return (

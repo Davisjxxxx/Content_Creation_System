@@ -28,7 +28,12 @@ from .ownership import (
     reserve_fresh_output_path,
 )
 from .providers import ComfyUIProvider, RunwayProvider
-from .providers.comfyui import ComfyUICancelledError, ComfyUIExecutionError, RendererSubmissionError
+from .providers.comfyui import (
+    ComfyUICancelledError,
+    ComfyUIExecutionError,
+    RendererSubmissionError,
+    comfy_graph_sha256,
+)
 from .resource_monitor import check_storage_for_job, estimate_job_storage_bytes
 from .resource_planner import ResourcePlanner, WorkloadRequest
 
@@ -48,6 +53,22 @@ JobPhase = Literal[
     "recovery_required",
 ]
 POST_SUBMIT_PHASES = {"submitted", "rendering", "output_received", "inspecting", "correcting", "persisting"}
+ADMISSION_STATES = {
+    "provisional",
+    "committed",
+    "dispatch_unresolved",
+    "dispatch_authorized",
+    "remote_submitted",
+    "remote_reconciled",
+    "terminal_completed",
+    "terminal_failed",
+    "terminal_cancelled",
+}
+RECOVERY_HOLD_CATEGORIES = {
+    "admission_indeterminate",
+    "admission_unconfirmed",
+    "checkpoint_corrupt",
+}
 MEMORY_SENSITIVE_PROFILES = {"int8_12gb", "low_memory", "low_memory_quality"}
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
 
@@ -309,6 +330,7 @@ class QueuedRender:
             "cloud_estimate": self.runtime.get("estimate_credits") if self.provider_config.provider != "comfyui" else None,
             "output_hashes": self.output_hashes,
             "requested_params": self.runtime.get("requested_params") or {},
+            "effective_contract": self.runtime.get("effective_contract") or {},
             "submitted_params": self.submitted_params,
             "observed_media": self.observed_media,
             "state_revision": self.state_revision,
@@ -412,6 +434,7 @@ class RenderQueue:
         self._active_id: str | None = None
         self._last_local_workflow: str | None = None
         self._last_local_model_id: str | None = None
+        self._last_local_endpoint: str | None = None
         self._last_local_failed: bool = False
         self.resource_planner = ResourcePlanner()
         self._restore()
@@ -459,14 +482,20 @@ class RenderQueue:
             ) or any((self.history_dir / f"{job_id}.json").exists() or
                      (self.work_dir / "items" / f"{job_id}.json").exists() for job_id in ids):
                 raise ValueError("Queue item IDs must be unique")
+            existing_sql = self._all_sqlite_admitted_ids()
+            if any(job_id in existing_sql for job_id in ids):
+                raise ValueError("Queue item IDs must be unique")
             for item in items:
                 if not item.id or Path(item.id).name != item.id:
                     raise ValueError("Invalid queue item ID")
                 item.runtime["admission_token"] = token
+                item.runtime["admission_state"] = "provisional"
                 item.runtime["dispatch_authorized"] = False
+                item.runtime["recovery_hold"] = False
                 item.state_revision += 1
             try:
                 self._admitting = items
+                self._admitting_by_id = {item.id: item for item in items}
                 self._persist()
             except Exception as exc:
                 self._discard_provisional(items)
@@ -475,31 +504,37 @@ class RenderQueue:
                 self._admitting = None
 
             try:
-                self._commit_admission(token, ids)
-            except Exception as exc:
-                # A commit, connection close, or storage error can be reported after SQLite
-                # committed. Never remove checkpoints or refund a budget on that basis alone.
                 try:
-                    committed = self._admission_members(token)
-                except (sqlite3.Error, OSError, ValueError) as read_error:
-                    self._show_indeterminate_admission(items)
-                    raise AdmissionIndeterminate(ids) from read_error
-                if not committed:
-                    self._discard_provisional(items)
-                    raise AdmissionRejected(str(exc)) from exc
-                if committed != set(ids):
-                    self._show_indeterminate_admission(items)
-                    raise AdmissionIndeterminate(ids) from exc
+                    self._commit_admission(token, ids)
+                except Exception as exc:
+                    # A commit, connection close, or storage error can be reported after SQLite
+                    # committed. Never remove checkpoints or refund a budget on that basis alone.
+                    try:
+                        committed = self._admission_members(token)
+                    except (sqlite3.Error, OSError, ValueError) as read_error:
+                        self._set_recovery_hold(ids, token=token, reason="admission_commit_unreadable")
+                        self._show_indeterminate_admission(items)
+                        raise AdmissionIndeterminate(ids) from read_error
+                    if not committed:
+                        self._discard_provisional(items)
+                        raise AdmissionRejected(str(exc)) from exc
+                    if committed != set(ids):
+                        self._set_recovery_hold(ids, token=token, reason="admission_partial_commit")
+                        self._show_indeterminate_admission(items)
+                        raise AdmissionIndeterminate(ids) from exc
 
-            # Only after durable admission is confirmed for the entire batch may we grant
-            # positive dispatch authorization (in both SQLite and each item checkpoint).
-            # If this fails (or cannot be verified), an old provisional queued checkpoint
-            # can NEVER authorize automatic execution after restart.
-            try:
-                self._authorize_dispatch(token, ids, items)
-            except (sqlite3.Error, OSError, ValueError) as auth_exc:
-                self._show_indeterminate_admission(items)
-                raise AdmissionIndeterminate(ids) from auth_exc
+                # Phase 2: Authorize dispatch in SQLite FIRST, then seal each per-item checkpoint.
+                # Because per-item checkpoints remain dispatch_authorized=False until AFTER SQLite
+                # commit+readback succeeds, a late SQLite commit error (even when items/ is unwritable)
+                # can NEVER leave a restart-executable checkpoint on disk.
+                try:
+                    self._authorize_dispatch(token, ids, items)
+                except (sqlite3.Error, OSError, ValueError) as auth_exc:
+                    self._set_recovery_hold(ids, token=token, reason="dispatch_authorization_unresolved", revoke_auth=True)
+                    self._show_indeterminate_admission(items)
+                    raise AdmissionIndeterminate(ids) from auth_exc
+            finally:
+                self._admitting_by_id = {}
 
             self._items.extend(items)
             try:
@@ -509,36 +544,205 @@ class RenderQueue:
         self._wake.set()
         return ids
 
+    @staticmethod
+    def _ensure_admission_schema(db: sqlite3.Connection) -> None:
+        db.execute("PRAGMA synchronous=EXTRA")
+        db.execute("CREATE TABLE IF NOT EXISTS admissions (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS dispatch_authorizations (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS admission_records ("
+            "job TEXT PRIMARY KEY, "
+            "token TEXT NOT NULL, "
+            "state TEXT NOT NULL, "
+            "recovery_hold INTEGER NOT NULL DEFAULT 0, "
+            "hold_reason TEXT NOT NULL DEFAULT '', "
+            "payload_json TEXT NOT NULL DEFAULT '', "
+            "prompt_id TEXT NOT NULL DEFAULT '', "
+            "updated_at REAL NOT NULL DEFAULT 0)"
+        )
+
+    def _all_sqlite_admitted_ids(self) -> set[str]:
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return set()
+        try:
+            with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admissions'").fetchone()
+                if not table:
+                    return set()
+                return {row[0] for row in db.execute("SELECT job FROM admissions")}
+        except (sqlite3.Error, OSError):
+            return set()
+
     def _commit_admission(self, token: str, ids: list[str]) -> None:
         # SQLite's rollback journal makes the decision atomic even if removing a
-        # provisional job file also fails. Both tables and jobs commit as a batch.
+        # provisional job file also fails. Both tables and job snapshots commit as a batch.
+        by_id = getattr(self, "_admitting_by_id", None) or {}
+        now = time.time()
+        record_rows = []
+        for job_id in ids:
+            item = by_id.get(job_id)
+            payload_json = ""
+            if item is not None:
+                snap = self._item_to_dict(item)
+                snap.setdefault("runtime", {})["admission_state"] = "committed"
+                snap["runtime"]["dispatch_authorized"] = False
+                payload_json = json.dumps(snap)
+            record_rows.append((job_id, token, "committed", 0, "", payload_json, "", now))
         with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
-            db.execute("PRAGMA synchronous=EXTRA")
-            db.execute("CREATE TABLE IF NOT EXISTS admissions (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
+            self._ensure_admission_schema(db)
             db.executemany("INSERT INTO admissions VALUES (?, ?)", ((job_id, token) for job_id in ids))
+            db.executemany(
+                "INSERT OR REPLACE INTO admission_records "
+                "(job, token, state, recovery_hold, hold_reason, payload_json, prompt_id, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                record_rows,
+            )
 
-    def _authorize_dispatch(self, token: str, ids: list[str], items: list[QueuedRender]) -> None:
-        """Persist explicit post-commit dispatch authorization before acknowledging admission.
-
-        Per-item checkpoints are updated BEFORE the single atomic SQLite dispatch_authorizations
-        commit so a mid-batch checkpoint failure leaves zero SQLite dispatch authorization rows.
-        """
-        items_dir = self.work_dir / "items"
-        for item in items:
-            item.runtime["dispatch_authorized"] = True
-            item.state_revision += 1
-            write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+    def _set_recovery_hold(
+        self,
+        ids: list[str],
+        *,
+        token: str | None = None,
+        reason: str = "dispatch_unresolved",
+        revoke_auth: bool = False,
+    ) -> None:
+        """Best-effort durable SQLite recovery hold preventing automatic execution on restart."""
+        if not ids and not token:
+            return
+        now = time.time()
         try:
             with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
-                db.execute("PRAGMA synchronous=EXTRA")
-                db.execute("CREATE TABLE IF NOT EXISTS dispatch_authorizations (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
+                self._ensure_admission_schema(db)
+                if revoke_auth:
+                    if token:
+                        db.execute("DELETE FROM dispatch_authorizations WHERE token=?", (token,))
+                    elif ids:
+                        db.executemany("DELETE FROM dispatch_authorizations WHERE job=?", ((jid,) for jid in ids))
+                if ids:
+                    for job_id in ids:
+                        row = db.execute("SELECT token, payload_json, prompt_id FROM admission_records WHERE job=?", (job_id,)).fetchone()
+                        if row is not None:
+                            db.execute(
+                                "UPDATE admission_records SET state='dispatch_unresolved', recovery_hold=1, "
+                                "hold_reason=?, updated_at=? WHERE job=?",
+                                (reason, now, job_id),
+                            )
+                        elif token:
+                            db.execute(
+                                "INSERT OR IGNORE INTO admission_records "
+                                "(job, token, state, recovery_hold, hold_reason, payload_json, prompt_id, updated_at) "
+                                "VALUES (?, ?, 'dispatch_unresolved', 1, ?, '', '', ?)",
+                                (job_id, token, reason, now),
+                            )
+                elif token:
+                    db.execute(
+                        "UPDATE admission_records SET state='dispatch_unresolved', recovery_hold=1, "
+                        "hold_reason=?, updated_at=? WHERE token=?",
+                        (reason, now, token),
+                    )
+        except (sqlite3.Error, OSError):
+            pass
+
+    def _update_admission_state(
+        self,
+        item: QueuedRender,
+        state: str,
+        *,
+        recovery_hold: bool | None = None,
+        hold_reason: str | None = None,
+        persist_payload: bool = False,
+    ) -> None:
+        """Best-effort update of the authoritative SQLite admission state machine."""
+        if state not in ADMISSION_STATES:
+            return
+        item.runtime["admission_state"] = state
+        if recovery_hold is not None:
+            item.runtime["recovery_hold"] = bool(recovery_hold)
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return
+        now = time.time()
+        payload_json = json.dumps(self._item_to_dict(item)) if persist_payload else None
+        try:
+            with closing(sqlite3.connect(database)) as db, db:
+                self._ensure_admission_schema(db)
+                existing = db.execute("SELECT 1 FROM admission_records WHERE job=?", (item.id,)).fetchone()
+                if not existing:
+                    return
+                if payload_json is not None and recovery_hold is not None:
+                    db.execute(
+                        "UPDATE admission_records SET state=?, recovery_hold=?, hold_reason=?, "
+                        "payload_json=?, prompt_id=?, updated_at=? WHERE job=?",
+                        (state, 1 if recovery_hold else 0, hold_reason or "", payload_json, str(item.prompt_id or ""), now, item.id),
+                    )
+                elif payload_json is not None:
+                    db.execute(
+                        "UPDATE admission_records SET state=?, payload_json=?, prompt_id=?, updated_at=? WHERE job=?",
+                        (state, payload_json, str(item.prompt_id or ""), now, item.id),
+                    )
+                elif recovery_hold is not None:
+                    db.execute(
+                        "UPDATE admission_records SET state=?, recovery_hold=?, hold_reason=?, prompt_id=?, updated_at=? WHERE job=?",
+                        (state, 1 if recovery_hold else 0, hold_reason or "", str(item.prompt_id or ""), now, item.id),
+                    )
+                else:
+                    db.execute(
+                        "UPDATE admission_records SET state=?, prompt_id=?, updated_at=? WHERE job=?",
+                        (state, str(item.prompt_id or ""), now, item.id),
+                    )
+        except (sqlite3.Error, OSError):
+            pass
+
+    def _authorize_dispatch(self, token: str, ids: list[str], items: list[QueuedRender]) -> None:
+        """Persist explicit post-commit dispatch authorization in SQLite FIRST, then seal checkpoints.
+
+        Ordering invariant (F10):
+        1. Commit dispatch authorization in SQLite while per-item checkpoints still have
+           ``dispatch_authorized=False``. If the SQLite commit raises AND cannot be read back,
+           the on-disk item checkpoint STILL refuses automatic execution even if ``items/`` is
+           unwritable and cannot record an explicit indeterminate marker.
+        2. Only after SQLite dispatch authorization is confirmed, seal each item checkpoint with
+           ``dispatch_authorized=True`` and ``admission_state='dispatch_authorized'``. If any
+           checkpoint write fails, revoke SQLite dispatch authorization and record a durable
+           ``recovery_hold=1`` for the entire batch.
+        """
+        now = time.time()
+        try:
+            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
+                self._ensure_admission_schema(db)
                 db.executemany(
                     "INSERT OR IGNORE INTO dispatch_authorizations VALUES (?, ?)",
                     ((job_id, token) for job_id in ids),
                 )
+                db.executemany(
+                    "UPDATE admission_records SET state='dispatch_authorized', updated_at=? "
+                    "WHERE job=? AND token=? AND recovery_hold=0",
+                    ((now, job_id, token) for job_id in ids),
+                )
         except (sqlite3.Error, OSError, ValueError):
             if self._dispatch_authorized_members(token) != set(ids):
                 raise
+
+        items_dir = self.work_dir / "items"
+        try:
+            for item in items:
+                item.runtime["dispatch_authorized"] = True
+                item.runtime["admission_state"] = "dispatch_authorized"
+                item.runtime["recovery_hold"] = False
+                item.state_revision += 1
+                write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+        except OSError:
+            for item in items:
+                item.runtime["dispatch_authorized"] = False
+                item.runtime["admission_state"] = "dispatch_unresolved"
+                item.runtime["recovery_hold"] = True
+            self._set_recovery_hold(ids, token=token, reason="checkpoint_seal_failed", revoke_auth=True)
+            raise
 
     def _dispatch_authorized_members(self, token: str) -> set[str]:
         database = self.work_dir / "admissions.sqlite3"
@@ -550,6 +754,18 @@ class RenderQueue:
             table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_authorizations'").fetchone()
             if not table:
                 return set()
+            has_records = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admission_records'").fetchone()
+            if has_records:
+                return {
+                    row[0]
+                    for row in db.execute(
+                        "SELECT da.job FROM dispatch_authorizations da "
+                        "LEFT JOIN admission_records ar ON ar.job = da.job "
+                        "WHERE da.token=? AND COALESCE(ar.recovery_hold, 0) = 0 "
+                        "AND COALESCE(ar.state, 'dispatch_authorized') = 'dispatch_authorized'",
+                        (token,),
+                    )
+                }
             return {row[0] for row in db.execute("SELECT job FROM dispatch_authorizations WHERE token=?", (token,))}
 
     def _discard_provisional(self, items: list[QueuedRender]) -> None:
@@ -567,8 +783,11 @@ class RenderQueue:
             item.error = item.error_message = "Admission could not be verified. Reconcile this job ID before retrying."
             item.runtime["admission_indeterminate"] = True
             item.runtime["dispatch_authorized"] = False
+            item.runtime["admission_state"] = "dispatch_unresolved"
+            item.runtime["recovery_hold"] = True
             item.state_revision += 1
-            self._items.append(item)
+            if not any(existing.id == item.id for existing in self._items):
+                self._items.append(item)
             try:
                 # Durably record the indeterminate recovery state so restart requires explicit
                 # reconciliation instead of blindly auto-executing an unacknowledged job.
@@ -615,7 +834,11 @@ class RenderQueue:
             before = len(self._items)
             self._items = [
                 item for item in self._items
-                if item.status in {"queued", "running"} or item.error_category == "admission_indeterminate"
+                if (
+                    item.status in {"queued", "running"}
+                    or item.error_category in RECOVERY_HOLD_CATEGORIES
+                    or item.runtime.get("recovery_hold")
+                )
             ]
             removed = before - len(self._items)
             self._persist()
@@ -645,14 +868,19 @@ class RenderQueue:
             for item in self._items:
                 if item.id != item_id:
                     continue
-                if item.status == "queued" or item.error_category == "admission_indeterminate":
+                is_recovery_hold = (
+                    item.error_category in RECOVERY_HOLD_CATEGORIES
+                    or bool(item.runtime.get("recovery_hold"))
+                )
+                if item.status == "queued" or (item.status == "error" and item.phase == "recovery_required" and is_recovery_hold):
                     self.get_cancel_event(item.id).set()
-                    was_indeterminate = item.error_category == "admission_indeterminate"
                     item.status = "cancelled"
                     item.phase = "cancelled"
-                    if was_indeterminate:
+                    if is_recovery_hold:
                         item.error_category = "cancelled_during_recovery"
                         item.error = item.error_message = "Cancelled during admission recovery."
+                        item.runtime["recovery_hold"] = False
+                        item.runtime["dispatch_authorized"] = False
                     item.state_revision += 1
                     item.finished_at = time.time()
                     if not self._finalize_terminal(item):
@@ -861,17 +1089,180 @@ class RenderQueue:
             return existing
         return None
 
+    def _load_sqlite_admission_snapshot(
+        self,
+    ) -> tuple[dict[str, str], dict[str, str], dict[str, dict[str, Any]], bool]:
+        """Read all durable admission tables once for restore.
+
+        Returns ``(admissions_by_job, auth_by_job, records_by_job, db_unreadable)``.
+        """
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return {}, {}, {}, False
+        except OSError:
+            return {}, {}, {}, True
+        admissions: dict[str, str] = {}
+        authorized: dict[str, str] = {}
+        records: dict[str, dict[str, Any]] = {}
+        try:
+            with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                tables = {
+                    row[0]
+                    for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                }
+                if "admissions" in tables:
+                    for job_id, tok in db.execute("SELECT job, token FROM admissions"):
+                        admissions[str(job_id)] = str(tok)
+                if "dispatch_authorizations" in tables:
+                    for job_id, tok in db.execute("SELECT job, token FROM dispatch_authorizations"):
+                        authorized[str(job_id)] = str(tok)
+                if "admission_records" in tables:
+                    for row in db.execute(
+                        "SELECT job, token, state, recovery_hold, hold_reason, payload_json, prompt_id, updated_at "
+                        "FROM admission_records"
+                    ):
+                        records[str(row[0])] = {
+                            "job": str(row[0]),
+                            "token": str(row[1]),
+                            "state": str(row[2]),
+                            "recovery_hold": bool(row[3]),
+                            "hold_reason": str(row[4] or ""),
+                            "payload_json": str(row[5] or ""),
+                            "prompt_id": str(row[6] or ""),
+                            "updated_at": float(row[7] or 0.0),
+                        }
+        except (sqlite3.Error, OSError, ValueError):
+            return {}, {}, {}, True
+        return admissions, authorized, records, False
+
+    def _reconstruct_recovery_item(
+        self,
+        job_id: str,
+        token: str,
+        rec: dict[str, Any] | None,
+        *,
+        error_category: str = "checkpoint_corrupt",
+        error_message: str = (
+            "Committed queue checkpoint was damaged or missing and was quarantined. "
+            "Review and cancel or resubmit explicitly; it will not auto-execute."
+        ),
+    ) -> QueuedRender:
+        item: QueuedRender | None = None
+        payload_raw = (rec or {}).get("payload_json") or ""
+        if payload_raw:
+            try:
+                parsed = json.loads(payload_raw)
+                if isinstance(parsed, dict) and str(parsed.get("id") or "") == job_id:
+                    item = self._item_from_dict(parsed)
+            except (ValueError, KeyError, OSError, TypeError):
+                item = None
+        if item is None:
+            from .composer import build_job
+            from .models import AvatarManifest, ShotSpec
+
+            av = AvatarManifest(
+                avatar_id="recovery_placeholder",
+                display_name="Recovered Queue Entry",
+                subjects=[{"id": "primary", "description": "recovered placeholder"}],
+            )
+            sh = ShotSpec(shot_id=f"recovery-{job_id}", user_prompt="Recovered damaged queue checkpoint")
+            item = QueuedRender(
+                id=job_id,
+                job=build_job(av, sh),
+                workflow="recovered:damaged_checkpoint",
+                provider_config=ProviderConfig(base_url="http://127.0.0.1:8188"),
+                profile="auto",
+                label=f"Recovered checkpoint ({job_id})",
+            )
+        item.status = "error"
+        item.phase = "recovery_required"
+        item.error_category = error_category
+        item.error = item.error_message = error_message
+        if (rec or {}).get("prompt_id") and not item.prompt_id:
+            item.prompt_id = str(rec["prompt_id"])
+        item.runtime["admission_token"] = token
+        item.runtime["dispatch_authorized"] = False
+        item.runtime["recovery_hold"] = True
+        item.runtime["admission_state"] = "dispatch_unresolved"
+        item.runtime["checkpoint_reconstructed_from_sqlite"] = True
+        item.state_revision += 1
+        return item
+
+    def _hold_item_for_recovery(
+        self,
+        item: QueuedRender,
+        *,
+        error_category: str,
+        message: str,
+        token: str | None = None,
+        hold_reason: str = "dispatch_unresolved",
+    ) -> None:
+        item.status, item.phase = "error", "recovery_required"
+        item.error_category = error_category
+        item.error = item.error_message = message
+        item.runtime["admission_indeterminate"] = (error_category == "admission_indeterminate")
+        item.runtime["dispatch_authorized"] = False
+        item.runtime["recovery_hold"] = True
+        item.runtime["admission_state"] = "dispatch_unresolved"
+        item.state_revision += 1
+        self._set_recovery_hold([item.id], token=token or item.runtime.get("admission_token"), reason=hold_reason, revoke_auth=True)
+        try:
+            write_durable(
+                self.work_dir / "items" / f"{item.id}.json",
+                json.dumps(self._item_to_dict(item), indent=2),
+            )
+        except OSError:
+            pass
+
     def _restore(self) -> None:
         items_dir = self.work_dir / "items"
-        if not items_dir.is_dir():
-            return
-        for path in sorted(items_dir.glob("*.json")):
-            data = read_json_safe(path, None, quarantine=True, expected_type=dict)
-            if data is None:
+        sql_admissions, sql_authorized, sql_records, db_unreadable = self._load_sqlite_admission_snapshot()
+        seen_ids: set[str] = set()
+        quarantined_ids: set[str] = set()
+        raw_items: list[tuple[Path, str, dict[str, Any]]] = []
+
+        if items_dir.is_dir():
+            for path in sorted(items_dir.glob("*.json")):
+                stem = path.stem
+                data = read_json_safe(path, None, quarantine=True, expected_type=dict)
+                if data is None:
+                    quarantined_ids.add(stem)
+                    continue
+                item_id = str(data.get("id") or "")
+                if item_id != stem:
+                    quarantined_ids.add(stem)
+                    continue
+                raw_items.append((path, item_id, data))
+
+        # Detect any batch token that is incomplete or held so no sibling in a partially
+        # authorized batch can auto-execute on restart.
+        held_tokens: set[str] = set()
+        raw_by_id = {item_id: data for _p, item_id, data in raw_items}
+        for job_id, tok in sql_admissions.items():
+            if self._has_committed_terminal_history(job_id) is not None:
                 continue
-            item_id = str(data.get("id") or "")
-            if item_id != path.stem:
+            rec = sql_records.get(job_id)
+            if rec and (rec.get("recovery_hold") or rec.get("state") in {"provisional", "committed", "dispatch_unresolved"}):
+                held_tokens.add(tok)
                 continue
+            if job_id in quarantined_ids:
+                held_tokens.add(tok)
+                continue
+            raw = raw_by_id.get(job_id)
+            if raw is None:
+                if rec and rec.get("payload_json") and not str(rec.get("state") or "").startswith("terminal_"):
+                    held_tokens.add(tok)
+                continue
+            rt = raw.get("runtime") or {}
+            if raw.get("error_category") in RECOVERY_HOLD_CATEGORIES or rt.get("admission_indeterminate") or rt.get("recovery_hold"):
+                held_tokens.add(tok)
+            elif raw.get("status") == "queued" and rt.get("dispatch_authorized") is not True:
+                held_tokens.add(tok)
+
+        for path, item_id, data in raw_items:
+            seen_ids.add(item_id)
             # F07 / RC-10 / RC-18: Committed terminal history ALWAYS takes precedence over a stale active
             # checkpoint left behind if the process crashed before retiring items/<id>.json!
             committed = self._has_committed_terminal_history(item_id)
@@ -904,14 +1295,15 @@ class RenderQueue:
                 if not isinstance(token, str) or len(token) != 32 or any(c not in "0123456789abcdef" for c in token):
                     continue
                 try:
-                    if item_id not in self._admission_members(token):
-                        continue
+                    members = self._admission_members(token)
                 except (sqlite3.Error, OSError, ValueError):
                     try:
                         pending = self._item_from_dict(data)
                     except (KeyError, OSError, ValueError):
                         continue
                     self._show_indeterminate_admission([pending])
+                    continue
+                if item_id not in members:
                     continue
             elif data.get("status") == "queued":
                 data.update(status="error", phase="recovery_required", error_category="admission_unconfirmed",
@@ -920,44 +1312,63 @@ class RenderQueue:
                 self._items.append(legacy)
                 self._finalize_terminal(legacy)
                 continue
-            if data.get("error_category") == "admission_indeterminate" or (data.get("runtime") or {}).get("admission_indeterminate"):
+
+            runtime_data = data.get("runtime") or {}
+            if (
+                data.get("error_category") in RECOVERY_HOLD_CATEGORIES
+                or runtime_data.get("admission_indeterminate")
+                or runtime_data.get("recovery_hold")
+            ):
                 try:
                     pending = self._item_from_dict(data)
                 except (KeyError, OSError, ValueError):
                     continue
-                pending.status, pending.phase = "error", "recovery_required"
-                pending.error_category = "admission_indeterminate"
-                pending.error = pending.error_message = (
-                    "Admission outcome was unverified prior to restart. Cancel or reconcile this job ID explicitly."
+                cat = str(data.get("error_category") or "admission_indeterminate")
+                if cat not in RECOVERY_HOLD_CATEGORIES:
+                    cat = "admission_indeterminate"
+                msg = str(
+                    data.get("error")
+                    or "Admission outcome was unverified prior to restart. Cancel or reconcile this job ID explicitly."
                 )
-                pending.runtime["admission_indeterminate"] = True
-                pending.runtime["dispatch_authorized"] = False
-                # Keep visible in explicit recovery_required state (never auto-execute on restart!).
+                self._hold_item_for_recovery(pending, error_category=cat, message=msg, token=token, hold_reason=cat)
                 self._items.append(pending)
                 continue
+
             if token and data.get("status") == "queued":
-                runtime_data = data.get("runtime") or {}
+                rec = sql_records.get(item_id)
                 try:
-                    authorized = (
-                        runtime_data.get("dispatch_authorized") is True
-                        and item_id in self._dispatch_authorized_members(token)
-                    )
+                    sql_auth_members = self._dispatch_authorized_members(token)
                 except (sqlite3.Error, OSError, ValueError):
-                    authorized = False
+                    sql_auth_members = set()
+                sql_state_ok = (
+                    rec is None
+                    or (not rec.get("recovery_hold") and rec.get("state") == "dispatch_authorized")
+                )
+                authorized = (
+                    not db_unreadable
+                    and token not in held_tokens
+                    and runtime_data.get("dispatch_authorized") is True
+                    and item_id in sql_auth_members
+                    and sql_state_ok
+                )
                 if not authorized:
                     try:
                         pending = self._item_from_dict(data)
                     except (KeyError, OSError, ValueError):
                         continue
-                    pending.status, pending.phase = "error", "recovery_required"
-                    pending.error_category = "admission_indeterminate"
-                    pending.error = pending.error_message = (
-                        "Admission lacked verified dispatch authorization prior to restart. Cancel or reconcile this job ID explicitly."
+                    self._hold_item_for_recovery(
+                        pending,
+                        error_category="admission_indeterminate",
+                        message=(
+                            "Admission lacked verified dispatch authorization prior to restart. "
+                            "Cancel or reconcile this job ID explicitly."
+                        ),
+                        token=token,
+                        hold_reason="dispatch_unverified_on_restore",
                     )
-                    pending.runtime["admission_indeterminate"] = True
-                    pending.runtime["dispatch_authorized"] = False
                     self._items.append(pending)
                     continue
+
             if data.get("status") == "queued" and (data.get("prompt_id") or
                     data.get("phase") in POST_SUBMIT_PHASES or (data.get("runtime") or {}).get("submission_token")):
                 # Cloud resume with a known task id polls the original task.
@@ -977,6 +1388,7 @@ class RenderQueue:
                     and item.phase != "recovery_required"
                     and item.runtime.get("dispatch_authorized") is not False
                     and not item.runtime.get("admission_indeterminate")
+                    and not item.runtime.get("recovery_hold")
                 ):
                     # Only pre-submission local renders (no prompt_id / submission_token yet) safely requeue.
                     item.status = "queued"
@@ -996,6 +1408,40 @@ class RenderQueue:
                         self._finalize_terminal(item)
                     except OSError:
                         pass
+
+        # F18: Reconstruct visible recovery entries from SQLite for any admitted job whose
+        # checkpoint JSON was truncated, corrupted, quarantined, or missing without terminal history!
+        if not db_unreadable:
+            for job_id, tok in sorted(sql_admissions.items()):
+                if job_id in seen_ids:
+                    continue
+                if self._has_committed_terminal_history(job_id) is not None:
+                    continue
+                rec = sql_records.get(job_id)
+                rec_state = str((rec or {}).get("state") or "")
+                if rec_state.startswith("terminal_"):
+                    continue
+                should_reconstruct = (
+                    job_id in quarantined_ids
+                    or (rec is not None and bool(rec.get("payload_json")))
+                )
+                if not should_reconstruct:
+                    continue
+                cat = (
+                    "checkpoint_corrupt"
+                    if job_id in quarantined_ids
+                    else ("admission_indeterminate" if (rec and (rec.get("recovery_hold") or rec_state != "dispatch_authorized")) else "checkpoint_corrupt")
+                )
+                recovered = self._reconstruct_recovery_item(job_id, tok, rec, error_category=cat)
+                self._hold_item_for_recovery(
+                    recovered,
+                    error_category=cat,
+                    message=recovered.error,
+                    token=tok,
+                    hold_reason="checkpoint_corrupt_or_missing",
+                )
+                self._items.append(recovered)
+
         try:
             self._persist()  # keep queue_state.json in step with the restored items (scenes wait on them)
         except OSError:
@@ -1031,6 +1477,14 @@ class RenderQueue:
 
         item.status, item.phase = existing["status"], existing.get("phase") or "complete"
         item.state_revision = max(item.state_revision, int(existing.get("state_revision") or 0))
+        term_state = (
+            "terminal_completed"
+            if item.status == "done"
+            else "terminal_cancelled"
+            if item.status == "cancelled"
+            else "terminal_failed"
+        )
+        self._update_admission_state(item, term_state, recovery_hold=False)
         try:
             self._drop_item_file(item)
         except OSError as exc:
@@ -1277,8 +1731,11 @@ class RenderQueue:
         )
 
     def _record_resolved_params(self, item: QueuedRender, resolved_workflow: dict[str, Any]) -> None:
-        """Merge exact resolved ComfyUI graph parameters (seed/dimensions/frames/model) onto the job receipt (RC-13)."""
+        """Merge exact resolved ComfyUI graph parameters and freeze the immutable effective contract (F13)."""
         extracted = _extract_resolved_workflow_params(resolved_workflow)
+        canonical_sha = comfy_graph_sha256(resolved_workflow)
+        if canonical_sha:
+            extracted["resolved_graph_sha256"] = canonical_sha
         if not extracted:
             return
         with self._lock:
@@ -1287,9 +1744,180 @@ class RenderQueue:
                 merged["frames"] = 1
             item.submitted_params = merged
             item.runtime["submitted_params"] = merged
+            # Freeze an immutable effective-generation contract from the resolved workflow + mandatory user request.
+            if not item.runtime.get("effective_contract"):
+                ver = item.runtime.get("verification_record")
+                ref_fps: dict[str, str] = {}
+                mandatory_locks: list[str] = []
+                if isinstance(ver, dict):
+                    for rr in ver.get("reference_requirements") or []:
+                        if isinstance(rr, dict):
+                            key = str(rr.get("asset_id") or rr.get("role") or "")
+                            fp = str(rr.get("asset_fingerprint") or "")
+                            if key and fp:
+                                ref_fps[key] = fp
+                    for crit in ver.get("mandatory_acceptance_criteria") or []:
+                        if isinstance(crit, dict) and (crit.get("locked") or crit.get("mandatory")):
+                            cid = str(crit.get("criterion_id") or "")
+                            if cid:
+                                mandatory_locks.append(cid)
+                for rk, rpath in (merged.get("staged_references") or {}).items():
+                    if rk not in ref_fps and rpath and Path(str(rpath)).is_file():
+                        fp = sha256_file(Path(str(rpath))) or ""
+                        if fp:
+                            ref_fps[rk] = fp
+                contract = {
+                    "contract_version": "1.0",
+                    "frozen_at": time.time(),
+                    "media_kind": "image" if _is_still_image_item(item) else "video",
+                    "workflow": str(merged.get("workflow") or item.workflow or ""),
+                    "workflow_sha256": str(merged.get("workflow_sha256") or ""),
+                    "resolved_graph_sha256": str(merged.get("resolved_graph_sha256") or ""),
+                    "model": merged.get("model"),
+                    "width": merged.get("width"),
+                    "height": merged.get("height"),
+                    "frames": merged.get("frames"),
+                    "seed": merged.get("seed"),
+                    "steps": merged.get("steps"),
+                    "cfg": merged.get("cfg"),
+                    "reference_fingerprints": ref_fps,
+                    "mandatory_locks": mandatory_locks,
+                }
+                item.runtime["effective_contract"] = contract
+                if isinstance(ver, dict):
+                    exec_cfg = ver.setdefault("execution_configuration", {})
+                    if isinstance(exec_cfg, dict):
+                        exec_cfg["effective_contract"] = dict(contract)
 
-    def _ensure_ollama_vram_released_before_comfy(self, item: QueuedRender, *, base_url: str | None = None) -> None:
-        """Bidirectional VRAM handoff: refuse ComfyUI GPU dispatch if Ollama holds VRAM or state is unknown (F10 / RC-14)."""
+    # Calibrated workload-specific free VRAM budgets (MiB) + safety margins (F14).
+    _COLD_WORKLOAD_VRAM_MB: dict[str, int] = {
+        "flux2_4b": 4608,     # 4.5 GiB base + 512 MiB margin = 5,120 MiB
+        "flux2_9b": 5120,     # 5.0 GiB base + 512 MiB margin = 5,632 MiB
+        "wan22_5b": 4352,     # 4.25 GiB base + 512 MiB margin = 4,864 MiB
+        "wan22_a14b": 5120,   # 5.0 GiB base + 512 MiB margin = 5,632 MiB (streams with --lowvram on 8 GiB RTX 4070)
+    }
+    _COLD_DEFAULT_VRAM_MB: int = 3072
+    _COLD_SAFETY_MARGIN_MB: int = 512
+    _WARM_REUSE_BASE_MB: int = 1024
+    _WARM_SAFETY_MARGIN_MB: int = 256
+
+    def _resolve_local_model_id(self, item: QueuedRender) -> str | None:
+        planner: ResourcePlanner | None = getattr(self, "resource_planner", None)
+        if planner is None:
+            planner = ResourcePlanner()
+            self.resource_planner = planner
+        return planner.registry.resolve_model_id(item.workflow, item.runtime, item.job.asset_map)
+
+    def _is_verified_warm_same_model(
+        self,
+        item: QueuedRender,
+        model_id: str | None,
+        *,
+        models_unloaded: bool = False,
+    ) -> bool:
+        """True ONLY when the exact same model is confirmed warm on the same owned renderer endpoint."""
+        if models_unloaded or not model_id or bool(getattr(self, "_last_local_failed", False)):
+            return False
+        if getattr(self, "_last_local_model_id", None) != model_id:
+            return False
+        if getattr(self, "_last_local_workflow", None) != item.workflow:
+            return False
+        endpoint = item.provider_config.base_url.rstrip("/")
+        if getattr(self, "_last_local_endpoint", None) != endpoint:
+            return False
+        return _keeps_image_models_loaded(item)
+
+    def _required_gpu_headroom_mb(
+        self,
+        item: QueuedRender,
+        model_id: str | None,
+        *,
+        admission_mode: Literal["cold_load", "verified_warm_reuse", "conflicting_transition"],
+    ) -> tuple[int, int, int]:
+        """Return ``(required_total_free_mb, workload_base_mb, safety_margin_mb)``."""
+        if admission_mode == "verified_warm_reuse":
+            base_mb = self._WARM_REUSE_BASE_MB
+            margin_mb = self._WARM_SAFETY_MARGIN_MB
+            return base_mb + margin_mb, base_mb, margin_mb
+        base_mb = self._COLD_WORKLOAD_VRAM_MB.get(str(model_id or ""), self._COLD_DEFAULT_VRAM_MB)
+        margin_mb = self._COLD_SAFETY_MARGIN_MB
+        return base_mb + margin_mb, base_mb, margin_mb
+
+    def _verify_local_gpu_headroom(
+        self,
+        item: QueuedRender,
+        *,
+        model_id: str | None = None,
+        admission_mode: Literal["cold_load", "verified_warm_reuse", "conflicting_transition"] = "cold_load",
+        ollama_status: str = "clean",
+        ollama_vram_mb: int = 0,
+    ) -> dict[str, Any]:
+        """Measure fresh physical GPU headroom and enforce workload-specific budget + safety margin (F14)."""
+        from .resource_monitor import measured_gpu_headroom, query_gpu_telemetry
+
+        resolved_model = model_id if model_id is not None else self._resolve_local_model_id(item)
+        required_mb, base_mb, margin_mb = self._required_gpu_headroom_mb(
+            item,
+            resolved_model,
+            admission_mode=admission_mode,
+        )
+        gpus = query_gpu_telemetry()
+        free_mb = measured_gpu_headroom(gpus)
+        total_mb = min((g.total_mb for g in gpus), default=None) if free_mb is not None else None
+        used_mb = max((g.used_mb for g in gpus), default=None) if free_mb is not None else None
+
+        event: dict[str, Any] = {
+            "reason": "pre-comfy-headroom",
+            "admission_mode": admission_mode,
+            "model_id": resolved_model or "unknown_local_model",
+            "telemetry_status": "unavailable" if free_mb is None else "complete",
+            "free_mb": free_mb,
+            "used_mb": used_mb,
+            "total_mb": total_mb,
+            "required_free_mb": required_mb,
+            "workload_base_mb": base_mb,
+            "safety_margin_mb": margin_mb,
+            "ollama_status": ollama_status,
+            "ollama_vram_mb": ollama_vram_mb,
+            "renderer_warm_model": getattr(self, "_last_local_model_id", None),
+        }
+
+        if free_mb is None:
+            event["admitted"] = False
+            event["detail"] = "Fresh NVIDIA GPU telemetry is unavailable or incomplete; failing closed."
+            item.memory_events.append(event)
+            raise RuntimeError("Cannot confirm available local GPU headroom (telemetry unavailable); refusing renderer dispatch")
+
+        if free_mb < required_mb:
+            event["admitted"] = False
+            event["detail"] = (
+                f"Insufficient free GPU VRAM for {admission_mode} of {resolved_model or item.workflow}: "
+                f"measured {free_mb} MiB free < required {required_mb} MiB ({base_mb} MiB workload + {margin_mb} MiB margin)."
+            )
+            item.memory_events.append(event)
+            raise RuntimeError(
+                f"Insufficient local GPU headroom for {admission_mode} ({resolved_model or item.workflow}): "
+                f"{free_mb} MiB free < {required_mb} MiB required; refusing renderer dispatch"
+            )
+
+        event["admitted"] = True
+        event["detail"] = (
+            f"Verified {free_mb} MiB free VRAM >= {required_mb} MiB required for {admission_mode} "
+            f"({resolved_model or item.workflow})."
+        )
+        item.memory_events.append(event)
+        return event
+
+    def _ensure_ollama_vram_released_before_comfy(
+        self,
+        item: QueuedRender,
+        *,
+        base_url: str | None = None,
+        model_id: str | None = None,
+        admission_mode: Literal["cold_load", "verified_warm_reuse", "conflicting_transition"] | None = None,
+        check_headroom: bool = True,
+    ) -> dict[str, Any]:
+        """Bidirectional VRAM handoff: refuse ComfyUI GPU dispatch if Ollama holds VRAM, residency is partial/unknown, or GPU headroom is insufficient (F10 / F14)."""
         from .ollama_client import (
             DEFAULT_OLLAMA_URL,
             LocalOllamaClient,
@@ -1300,40 +1928,65 @@ class RenderQueue:
         ollama_url = str(base_url or item.runtime.get("ollama_url") or DEFAULT_OLLAMA_URL)
         ps_state, running, ps_err = fetch_ollama_ps_state(ollama_url, timeout_s=1.5)
         if ps_state == "unknown":
-            # F10: Timeout, HTTP error, or malformed /api/ps means residency is UNKNOWN -> fail closed!
-            ev = {"reason": "pre-comfy-ollama-handoff", "released": False, "status": "unknown", "error": ps_err}
+            # F10 / F14: Timeout, HTTP error, or partial/malformed /api/ps means residency is UNKNOWN -> fail closed!
+            ev = {
+                "reason": "pre-comfy-ollama-handoff",
+                "released": False,
+                "status": "unknown",
+                "error": ps_err,
+            }
             item.memory_events.append(ev)
             raise RuntimeError(
                 f"Cannot verify local Ollama VRAM release (status=unknown: {ps_err}); "
                 "refusing ComfyUI launch to prevent VRAM contention."
             )
         gpu_holders = [
-            str(m.get("name") or m.get("model") or "")
+            (str(m.get("name") or m.get("model") or ""), int(m.get("size_vram") or 0))
             for m in running
             if int(m.get("size_vram") or 0) > 0
         ]
+        ollama_vram_mb = int(sum(v for _, v in gpu_holders) // (1024 * 1024))
         if gpu_holders:
-            client = LocalOllamaClient(base_url=ollama_url, timeout_s=3.0)
-            for model_name in gpu_holders:
+            client = LocalOllamaClient(base_url=ollama_url, timeout_s=5.0)
+            unload_attempts: list[dict[str, Any]] = []
+            for model_name, _vram_bytes in gpu_holders:
                 if model_name:
-                    try:
-                        client.unload_model(model_name)
-                    except Exception:
-                        pass
+                    res = client.unload_model(model_name, timeout_s=5.0)
+                    unload_attempts.append(res)
             rel = verify_ollama_vram_released(ollama_url, timeout_s=4.0, poll_interval_s=0.2)
-            item.memory_events.append({"reason": "pre-comfy-ollama-handoff", **rel})
+            ev = {
+                "reason": "pre-comfy-ollama-handoff",
+                "unload_attempts": unload_attempts,
+                "initial_ollama_vram_mb": ollama_vram_mb,
+                **rel,
+            }
+            item.memory_events.append(ev)
             if not rel.get("released"):
+                failed_unloads = [u.get("error") for u in unload_attempts if not u.get("ok") and u.get("error")]
+                err_suffix = f" unload_errors={failed_unloads}" if failed_unloads else ""
                 raise RuntimeError(
-                    f"Local Ollama still holds GPU VRAM ({gpu_holders}; status={rel.get('status')}); "
+                    f"Local Ollama still holds GPU VRAM ({[n for n, _ in gpu_holders]}; status={rel.get('status')}{err_suffix}); "
                     "refusing ComfyUI launch to prevent VRAM contention."
                 )
-        # A quiet or absent Ollama daemon cannot establish physical GPU headroom.
-        from .resource_monitor import measured_gpu_headroom, query_gpu_telemetry
-        free = measured_gpu_headroom(query_gpu_telemetry())
-        if free is None or free == 0:
-            item.memory_events.append({"reason": "pre-comfy-headroom", "telemetry_status":
-                                       "unavailable" if free is None else "complete", "free_mb": free})
-            raise RuntimeError("Cannot confirm available local GPU headroom; refusing renderer dispatch")
+            ollama_vram_mb = 0
+
+        resolved_model = model_id if model_id is not None else self._resolve_local_model_id(item)
+        eff_mode = admission_mode
+        if eff_mode is None:
+            eff_mode = (
+                "verified_warm_reuse"
+                if self._is_verified_warm_same_model(item, resolved_model)
+                else "cold_load"
+            )
+        if check_headroom:
+            return self._verify_local_gpu_headroom(
+                item,
+                model_id=resolved_model,
+                admission_mode=eff_mode,
+                ollama_status=ps_state,
+                ollama_vram_mb=ollama_vram_mb,
+            )
+        return {"ollama_status": ps_state, "ollama_vram_mb": ollama_vram_mb, "admission_mode": eff_mode}
 
     def _claim_prompt(self, item: QueuedRender, prompt_id: str, attempt: str, endpoint: str | None) -> None:
         import hashlib
@@ -1397,6 +2050,7 @@ class RenderQueue:
                 item.prompt_id = str(prompt_id)
                 item.runtime["renderer_endpoint"] = endpoint
                 self._persist_item_durable(item)
+                self._update_admission_state(item, "remote_submitted", persist_payload=True)
             except OSError as exc:
                 item.runtime["unconfirmed_acknowledgement"] = str(prompt_id)
                 item.runtime["ack_persist_error"] = f"{type(exc).__name__}: {exc}"
@@ -1660,9 +2314,29 @@ class RenderQueue:
                     + (" · keep image models" if keep_loaded else " · model switch" if switched_workflow else "")
                 )
 
-            # RC-14: Ensure local Ollama is not holding GPU VRAM before dispatching a ComfyUI render.
-            self._ensure_ollama_vram_released_before_comfy(item)
+            # RC-14 / F14: Ensure local Ollama is not holding GPU VRAM before dispatching ComfyUI.
+            # When switching away from a warm renderer model, defer the post-unload headroom check
+            # until immediately after ComfyUI's /free unload runs, then verify fresh measured VRAM
+            # against the next workload's required budget + safety margin (never trusting /free 200 alone!).
+            handoff_info = self._ensure_ollama_vram_released_before_comfy(
+                item,
+                model_id=model_id,
+                check_headroom=False,
+            )
 
+            pre_cleanup_mode: Literal["cold_load", "verified_warm_reuse", "conflicting_transition"]
+            if switched_workflow or (unload_models and getattr(self, "_last_local_model_id", None) is not None):
+                pre_cleanup_mode = "conflicting_transition"
+            elif self._is_verified_warm_same_model(item, model_id, models_unloaded=unload_models):
+                pre_cleanup_mode = "verified_warm_reuse"
+            else:
+                pre_cleanup_mode = "cold_load"
+
+            req_free_mb, _base_mb, _margin_mb = self._required_gpu_headroom_mb(
+                item,
+                model_id,
+                admission_mode=pre_cleanup_mode,
+            )
             cleanup_kwargs: dict[str, Any] = {
                 "reason": reason,
                 "force": force_preclean or switched_workflow,
@@ -1670,9 +2344,35 @@ class RenderQueue:
             }
             if isinstance(self.memory_manager, GPUMemoryManager):
                 cleanup_kwargs["respect_retention"] = respect_retention
-            item.memory_events.append(self.memory_manager.maybe_cleanup(provider, **cleanup_kwargs))
+                cleanup_kwargs["required_free_mb"] = req_free_mb
+            cleanup_event = self.memory_manager.maybe_cleanup(provider, **cleanup_kwargs)
+            item.memory_events.append(cleanup_event)
+            did_unload = bool(cleanup_event.get("unload_models")) and not bool(cleanup_event.get("models_retained"))
+            if did_unload:
+                self._last_local_workflow = None
+                self._last_local_model_id = None
+                self._last_local_endpoint = None
+
+            final_admission_mode: Literal["cold_load", "verified_warm_reuse", "conflicting_transition"]
+            if pre_cleanup_mode == "conflicting_transition":
+                final_admission_mode = "conflicting_transition"
+            elif self._is_verified_warm_same_model(item, model_id, models_unloaded=did_unload):
+                final_admission_mode = "verified_warm_reuse"
+            else:
+                final_admission_mode = "cold_load"
+
+            # F14: Always verify fresh measured VRAM after any cleanup and BEFORE submission!
+            self._verify_local_gpu_headroom(
+                item,
+                model_id=model_id,
+                admission_mode=final_admission_mode,
+                ollama_status=str(handoff_info.get("ollama_status") or "clean"),
+                ollama_vram_mb=int(handoff_info.get("ollama_vram_mb") or 0),
+            )
+
             self._last_local_workflow = item.workflow
             self._last_local_model_id = model_id
+            self._last_local_endpoint = item.provider_config.base_url.rstrip("/")
             self._last_local_failed = False
 
             self.memory_manager.start_trace(item.id)
@@ -1680,7 +2380,8 @@ class RenderQueue:
             try:
                 with self._lock:
                     req_params = _snapshot_submitted_params(item, job)
-                    item.runtime["requested_params"] = dict(req_params)
+                    if not item.runtime.get("requested_params"):
+                        item.runtime["requested_params"] = dict(req_params)
                     item.submitted_params = dict(req_params)
                     item.runtime["submitted_params"] = item.submitted_params
                     item.phase = "submitted"
@@ -1690,6 +2391,7 @@ class RenderQueue:
                     # so a crash after ComfyUI accepts the prompt (before on_submitted runs) NEVER
                     # replays accepted work on restart, and durability failure refuses dispatch.
                     self._persist_item_durable(item)
+                    self._update_admission_state(item, "remote_submitted", persist_payload=True)
                 result = self._call_provider_render(
                     provider,
                     item.workflow,
@@ -1726,13 +2428,19 @@ class RenderQueue:
             item.prompt_id = result["prompt_id"]
             item.phase = "output_received"
             item.state_revision += 1
+            self._update_admission_state(item, "remote_reconciled")
         if result.get("cloud_receipt"):
             item.cloud_receipt = {**item.cloud_receipt, **dict(result["cloud_receipt"])}
         item.outputs = self._resolve_outputs(item, result["outputs"])
         if _uses_local_gpu(provider) and getattr(provider, "submission_client_id", None):
             item.runtime["renderer_finality"] = {
-                "prompt_id": item.prompt_id, "endpoint": item.runtime.get("renderer_endpoint"),
-                "client_id": provider.submission_client_id, "final_outputs": list(item.outputs),
+                "prompt_id": item.prompt_id,
+                "endpoint": item.runtime.get("renderer_endpoint"),
+                "client_id": provider.submission_client_id,
+                "final_outputs": list(item.outputs),
+                "echoed_graph_verified": getattr(provider, "last_echoed_graph_verified", result.get("echoed_graph_verified")),
+                "echoed_graph_sha256": getattr(provider, "last_echoed_graph_sha256", result.get("echoed_graph_sha256") or ""),
+                "submitted_graph_sha256": getattr(provider, "last_submitted_graph_sha256", result.get("submitted_graph_sha256") or ""),
             }
         if item.archive_dir:
             item.outputs = self._archive_outputs(item)
@@ -1855,6 +2563,7 @@ class RenderQueue:
         if not keep_loaded:
             self._last_local_workflow = None
             self._last_local_model_id = None
+            self._last_local_endpoint = None
 
         cleanup_kwargs: dict[str, Any] = {
             "reason": reason,

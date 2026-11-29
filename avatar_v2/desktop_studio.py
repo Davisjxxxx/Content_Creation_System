@@ -666,6 +666,10 @@ class StudioMixin:
                 guided_spec=ctx.spec,
                 input_mode="script",
                 model_preference=ctx.model_id,
+                width=ctx.spec.constraints.width,
+                height=ctx.spec.constraints.height,
+                frames=ctx.spec.constraints.frames,
+                seed=ctx.spec.constraints.seed,
                 use_llm=False,
             )
             if routed.ok and routed.verification_record is not None:
@@ -1070,12 +1074,16 @@ class StudioMixin:
         phrase = depicts_minor(text)
         if phrase:
             raise ValueError(f'People shown have to be adults (18+). Remove "{phrase}" from the description.')
+        width, height = local_engine.SHAPES[_choice(shape, local_engine.SHAPES, "tall")]
         preset = self.brand_instructor_preset()
         avatar_payload = {**preset["avatar"], "identity_refs": [], "hair_refs": [], "wardrobe_refs": []}
         shot_payload = {
             **preset["shot"],
             "shot_id": f"studio-{action}-local",
             "engine_preference": "wan22",  # the ShotSpec literal; the detailed model lives in runtime
+            "width": width,
+            "height": height,
+            "frames": local_engine.FRAMES,
             "duration_s": local_engine.SECONDS,
             "fps": local_engine.FPS,
             "user_prompt": text,
@@ -1092,7 +1100,6 @@ class StudioMixin:
             prompt = text
         else:  # some other picture: describe the motion only, never the presenter's identity
             prompt = f"{text if text.endswith(('.', '!', '?')) else text + '.'} {MOTION_REALISM} {NO_TEXT}"
-        width, height = local_engine.SHAPES[_choice(shape, local_engine.SHAPES, "tall")]
         job.prompt = prompt
         placeholders = (
             local_engine.model_placeholders()
@@ -1722,19 +1729,23 @@ class StudioMixin:
         if phrase:
             raise ValueError(f'People shown have to be adults (18+). Remove "{phrase}" from the description.')
         model = ob.PHOTO_MODELS[photo_model]
+        chosen_shape = _choice(shape, ob.PHOTO_SHAPES, "portrait")
+        width, height = ob.PHOTO_SHAPES[chosen_shape]
         preset = self.brand_instructor_preset()
         avatar_payload = {**preset["avatar"], "identity_refs": [], "hair_refs": [], "wardrobe_refs": []}
         shot_payload = {
             **preset["shot"],
             "shot_id": f"studio-{action}-forge",
             "engine_preference": "custom",  # the ShotSpec literal; the detailed model lives in runtime
+            "width": width,
+            "height": height,
+            "frames": 1,
             "user_prompt": prompt,
             "wind": {},
             "references": {},
         }
         avatar, shot = self._models_from_payload({"avatar": avatar_payload, "shot": shot_payload})
         job = build_job(avatar, shot)
-        width, height = ob.PHOTO_SHAPES[_choice(shape, ob.PHOTO_SHAPES, "portrait")]
         job.prompt = prompt
         neg_prompt = ob.photo_negative_for_prompt(prompt)
         job.asset_map.update(
@@ -2038,6 +2049,8 @@ class StudioMixin:
                 )
             if action == "photo":
                 raw_user_prompt = prompt
+                photo_shape = _choice(shape, ob.PHOTO_SHAPES, "portrait")
+                photo_width, photo_height = ob.PHOTO_SHAPES[photo_shape]
                 guided_spec = None
                 if guided:
                     g_dict = dict(guided)
@@ -2047,6 +2060,8 @@ class StudioMixin:
                             task="photo",
                             guided=g_dict,
                             model_preference=f"flux2_{photo_model}",
+                            width=photo_width,
+                            height=photo_height,
                             frames=1,
                         )
                     prompt, _ = self._compile_guided_prompt(
@@ -2054,6 +2069,8 @@ class StudioMixin:
                         action="photo",
                         guided=guided,
                         model_id=f"flux2_{photo_model}",
+                        width=photo_width,
+                        height=photo_height,
                         frames=1,
                     )
                 count = max(1, min(int(options.get("count") or 1), 4))
@@ -2073,11 +2090,19 @@ class StudioMixin:
                         guided_spec=guided_spec,
                         input_mode="guided" if guided else "automatic",
                         model_preference=f"flux2_{photo_model}",
+                        width=photo_width,
+                        height=photo_height,
+                        frames=1,
                         use_llm=False,
                     )
                     if routed.ok and routed.verification_record is not None:
                         ver_record = routed.verification_record.public()
                         ver_record["compiled_prompt"] = prompt
+                        # Bind expected output strictly to the resolved effective photo dimensions.
+                        exp_out = ver_record.setdefault("expected_output", {})
+                        exp_out["width"] = int(photo_width)
+                        exp_out["height"] = int(photo_height)
+                        exp_out["frames"] = 1
                 except Exception:
                     ver_record = None
                 settings_now = self._settings()
@@ -2085,6 +2110,16 @@ class StudioMixin:
                     "guided_mode": bool(guided),
                     "reference_selection": ref_selection_meta,
                     "verification_record": ver_record,
+                    "requested_params": {
+                        "action": "photo",
+                        "shape": photo_shape,
+                        "width": int(photo_width),
+                        "height": int(photo_height),
+                        "frames": 1,
+                        "photo_model": photo_model,
+                        "model": ob.PHOTO_MODELS[photo_model]["label"],
+                        "prompt": raw_user_prompt,
+                    },
                     "visual_inspection_vlm": (
                         bool(options["visual_inspection_vlm"])
                         if options.get("visual_inspection_vlm") is not None
@@ -2115,6 +2150,11 @@ class StudioMixin:
                 two_stage = False
             else:
                 raw_scene_prompt = prompt
+                vid_shape = _choice(shape, local_engine.SHAPES, "tall")
+                vid_width, vid_height = local_engine.SHAPES[vid_shape]
+                vid_frames = int(local_engine.FRAMES)
+                starter_photo_shape = _choice(shape, ob.PHOTO_SHAPES, "portrait")
+                starter_photo_w, starter_photo_h = ob.PHOTO_SHAPES[starter_photo_shape]
                 scene_guided_spec = None
                 shots = self._forge_shots(options)
                 if not shots:
@@ -2128,7 +2168,9 @@ class StudioMixin:
                             task="scene",
                             guided=g_dict,
                             model_preference=reg_vid,
-                            frames=local_engine.FRAMES,
+                            width=vid_width,
+                            height=vid_height,
+                            frames=vid_frames,
                         )
                     shots = [
                         self._compile_guided_prompt(
@@ -2136,7 +2178,9 @@ class StudioMixin:
                             action="scene",
                             guided=guided,
                             model_id=reg_vid,
-                            frames=local_engine.FRAMES,
+                            width=vid_width,
+                            height=vid_height,
+                            frames=vid_frames,
                         )[0]
                         for shot_text in shots
                     ]
@@ -2146,6 +2190,8 @@ class StudioMixin:
                             action="photo",
                             guided=guided,
                             model_id=f"flux2_{photo_model}",
+                            width=starter_photo_w,
+                            height=starter_photo_h,
                             frames=1,
                         )
                 end_image = str(options.get("end_image") or "").strip()
@@ -2194,10 +2240,17 @@ class StudioMixin:
                             guided_spec=scene_guided_spec,
                             input_mode="guided" if guided else "automatic",
                             model_preference="wan22_a14b" if video_model == "a14b" else "wan22_5b",
+                            width=vid_width,
+                            height=vid_height,
+                            frames=vid_frames,
                             use_llm=False,
                         )
                         if routed_vid.ok and routed_vid.verification_record is not None:
                             vid_ver = routed_vid.verification_record.public()
+                            exp_v = vid_ver.setdefault("expected_output", {})
+                            exp_v["width"] = int(vid_width)
+                            exp_v["height"] = int(vid_height)
+                            exp_v["frames"] = int(vid_frames)
                             if end_image:
                                 end_resolved = str(Path(end_image).expanduser().resolve())
                                 vid_ver.setdefault("reference_requirements", []).append(
@@ -2217,6 +2270,15 @@ class StudioMixin:
                         vid_ver = None
                     for it in items:
                         it.runtime["reference_selection"] = ref_selection_meta
+                        it.runtime["requested_params"] = {
+                            "action": "scene",
+                            "shape": vid_shape,
+                            "width": int(vid_width),
+                            "height": int(vid_height),
+                            "frames": int(vid_frames),
+                            "video_model": video_model,
+                            "prompt": raw_scene_prompt or shots[0],
+                        }
                         if vid_ver is not None:
                             it.runtime["verification_record"] = vid_ver
                         it.runtime["visual_inspection_vlm"] = eff_vlm
@@ -2235,10 +2297,17 @@ class StudioMixin:
                             guided_spec=scene_guided_spec,
                             input_mode="guided" if guided else "automatic",
                             model_preference="wan22_a14b" if video_model == "a14b" else "wan22_5b",
+                            width=vid_width,
+                            height=vid_height,
+                            frames=vid_frames,
                             use_llm=False,
                         )
                         if routed_cont.ok and routed_cont.verification_record is not None:
                             vid_ver_cont = routed_cont.verification_record.public()
+                            exp_c = vid_ver_cont.setdefault("expected_output", {})
+                            exp_c["width"] = int(vid_width)
+                            exp_c["height"] = int(vid_height)
+                            exp_c["frames"] = int(vid_frames)
                     except Exception:
                         vid_ver_cont = None
                     items = [

@@ -600,6 +600,68 @@ class LocalOllamaClient:
     def list_running_models(self) -> list[dict[str, Any]]:
         return list_running_ollama_models(self.base_url, timeout_s=min(3.0, self.timeout_s))
 
+    def unload_model(self, model: str, *, timeout_s: float | None = None) -> dict[str, Any]:
+        """Request immediate VRAM eviction for ``model`` via Ollama's supported ``keep_alive=0`` API (F14).
+
+        Strictly loopback-only, proxy-disabled, and never silently swallows transport or HTTP errors.
+        Callers must still verify actual residency release via ``verify_ollama_vram_released`` + fresh
+        GPU telemetry rather than treating HTTP 200 alone as proof of sufficient free VRAM.
+        """
+        name = str(model or "").strip()
+        if not name:
+            return {"ok": False, "model": "", "status_code": None, "error": "Model name is required for unload."}
+        url = _ensure_loopback_url(self.base_url)
+        eff_timeout = max(1.0, float(timeout_s if timeout_s is not None else min(10.0, self.timeout_s)))
+        payload = {
+            "model": name,
+            "prompt": "",
+            "stream": False,
+            "keep_alive": 0,
+        }
+        t0 = time.monotonic()
+        try:
+            with httpx.Client(timeout=eff_timeout, trust_env=False, follow_redirects=False) as client:
+                resp = client.post(f"{url}/api/generate", json=payload)
+            elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+            if resp.status_code != 200:
+                detail = ""
+                try:
+                    body = resp.json()
+                    if isinstance(body, dict):
+                        detail = str(body.get("error") or "")
+                except Exception:
+                    detail = (resp.text or "")[:200]
+                return {
+                    "ok": False,
+                    "model": name,
+                    "status_code": resp.status_code,
+                    "elapsed_ms": elapsed_ms,
+                    "error": detail or f"HTTP {resp.status_code} from Ollama /api/generate keep_alive=0",
+                }
+            done = True
+            try:
+                body = resp.json()
+                if isinstance(body, dict) and "done" in body:
+                    done = bool(body.get("done"))
+            except Exception:
+                pass
+            return {
+                "ok": True,
+                "model": name,
+                "status_code": 200,
+                "done": done,
+                "elapsed_ms": elapsed_ms,
+                "error": "",
+            }
+        except Exception as exc:
+            return {
+                "ok": False,
+                "model": name,
+                "status_code": None,
+                "elapsed_ms": round((time.monotonic() - t0) * 1000.0, 1),
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+
     def complete_json(
         self,
         *,

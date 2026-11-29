@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import inspect
 import ipaddress
 import json
@@ -17,6 +18,67 @@ import httpx
 
 from ..models import ProviderConfig, RenderJob
 from ..workflows_builder import BUILTIN_BUILDERS, with_tiled_vae, with_wan_end_frame
+
+
+def _canonicalize_comfy_value(value: Any) -> Any:
+    if isinstance(value, bool) or value is None or isinstance(value, str):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if value.is_integer():
+            return int(value)
+        return round(value, 6)
+    if isinstance(value, (list, tuple)):
+        if (
+            len(value) == 2
+            and isinstance(value[0], (str, int))
+            and not isinstance(value[0], bool)
+            and isinstance(value[1], int)
+            and not isinstance(value[1], bool)
+        ):
+            return [str(value[0]), int(value[1])]
+        return [_canonicalize_comfy_value(item) for item in value]
+    if isinstance(value, dict):
+        return {
+            str(k): _canonicalize_comfy_value(v)
+            for k, v in sorted(value.items(), key=lambda kv: str(kv[0]))
+        }
+    return value
+
+
+def canonicalize_comfy_graph(graph: Any) -> dict[str, Any] | None:
+    """Canonicalize a ComfyUI API workflow graph for deterministic provenance comparison (F13)."""
+    if not isinstance(graph, dict) or not graph:
+        return None
+    canonical: dict[str, Any] = {}
+    for raw_nid, raw_node in sorted(graph.items(), key=lambda kv: str(kv[0])):
+        if not isinstance(raw_node, dict):
+            return None
+        node_out: dict[str, Any] = {}
+        for k, v in sorted(raw_node.items(), key=lambda kv: str(kv[0])):
+            sk = str(k)
+            if sk == "_meta":
+                continue
+            node_out[sk] = _canonicalize_comfy_value(v)
+        canonical[str(raw_nid)] = node_out
+    return canonical
+
+
+def comfy_graph_sha256(graph: Any) -> str:
+    canon = canonicalize_comfy_graph(graph)
+    if canon is None:
+        return ""
+    blob = json.dumps(canon, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
+def comfy_graphs_equivalent(submitted: Any, echoed: Any) -> bool:
+    canon_sub = canonicalize_comfy_graph(submitted)
+    canon_echo = canonicalize_comfy_graph(echoed)
+    if canon_sub is None or canon_echo is None:
+        return False
+    return canon_sub == canon_echo
 
 
 class ComfyUIExecutionError(RuntimeError):
@@ -520,6 +582,18 @@ class ComfyUIProvider:
                     found.append(str(rel))
         return found
 
+    @classmethod
+    def canonicalize_graph(cls, graph: Any) -> dict[str, Any] | None:
+        return canonicalize_comfy_graph(graph)
+
+    @classmethod
+    def graph_sha256(cls, graph: Any) -> str:
+        return comfy_graph_sha256(graph)
+
+    @classmethod
+    def graphs_equivalent(cls, submitted: Any, echoed: Any) -> bool:
+        return comfy_graphs_equivalent(submitted, echoed)
+
     def render(
         self,
         workflow_path: str | Path,
@@ -533,6 +607,9 @@ class ComfyUIProvider:
             if cancel_event is not None and cancel_event.is_set():
                 raise ComfyUICancelledError("ComfyUI job was cancelled before submission")
             workflow = self.resolve_workflow(workflow_path, job, stage_assets=True)
+            self.last_submitted_graph_sha256: str = self.graph_sha256(workflow)
+            self.last_echoed_graph_verified: bool | None = None
+            self.last_echoed_graph_sha256: str = ""
             if on_resolved is not None:
                 on_resolved(workflow)
             if cancel_event is not None and cancel_event.is_set():
@@ -546,9 +623,29 @@ class ComfyUIProvider:
                 history = self.wait(prompt_id)
             echoed = history.get("prompt")
             if self.submission_client_id is not None:
-                if (not isinstance(echoed, list) or len(echoed) < 4 or echoed[1] != prompt_id
-                        or not isinstance(echoed[3], dict) or echoed[3].get("client_id") != self.submission_client_id):
+                if (
+                    not isinstance(echoed, list)
+                    or len(echoed) < 4
+                    or echoed[1] != prompt_id
+                    or not isinstance(echoed[3], dict)
+                    or echoed[3].get("client_id") != self.submission_client_id
+                ):
                     raise RendererSubmissionError("Renderer history does not prove association with this submission")
+                if not isinstance(echoed[2], dict) or not self.graphs_equivalent(workflow, echoed[2]):
+                    self.last_echoed_graph_verified = False
+                    raise RendererSubmissionError(
+                        "Renderer echoed execution graph contradicts the submitted workflow"
+                    )
+                self.last_echoed_graph_verified = True
+                self.last_echoed_graph_sha256 = self.graph_sha256(echoed[2])
+            elif isinstance(echoed, list) and len(echoed) >= 3 and echoed[2] is not None:
+                if not isinstance(echoed[2], dict) or not self.graphs_equivalent(workflow, echoed[2]):
+                    self.last_echoed_graph_verified = False
+                    raise RendererSubmissionError(
+                        "Renderer echoed execution graph contradicts the submitted workflow"
+                    )
+                self.last_echoed_graph_verified = True
+                self.last_echoed_graph_sha256 = self.graph_sha256(echoed[2])
             outputs = self.output_files(history, final_only=True)
             if not outputs:
                 raise ComfyUIExecutionError("Renderer completed without a final output artifact", history_item=history)

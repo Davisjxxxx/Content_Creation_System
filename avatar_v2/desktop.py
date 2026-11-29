@@ -1078,27 +1078,43 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         planner = getattr(self.queue, "resource_planner", None)
         comfy_warm = bool(getattr(self.queue, "_last_local_model_id", None))
 
-        def _cleanup_verified_released(ev: Any) -> bool:
-            # F10: Unified production GPUMemoryManager release-evidence contract.
+        def _cleanup_verified_released(ev: Any, *, required_free_mb: int) -> bool:
+            # F10 / F14: Unified production GPUMemoryManager release-evidence contract + fresh measured headroom!
+            # NEVER treat POST /free HTTP 200 or a small drop alone as proof of adequate capacity.
             if not isinstance(ev, dict):
                 return False
             if ev.get("error") or ev.get("ownership_denied") or ev.get("skipped"):
                 return False
-            return ev.get("vram_released_verified") is True
+            if ev.get("vram_released_verified") is not True:
+                return False
+            from .resource_monitor import measured_gpu_headroom, query_gpu_telemetry
 
+            fresh_free = measured_gpu_headroom(query_gpu_telemetry())
+            return fresh_free is not None and fresh_free >= required_free_mb
+
+        def _vlm_required_free_mb(model_hint: str | None) -> int:
+            low = str(model_hint or "").lower()
+            if "2b" in low or "3b" in low or "4b" in low:
+                return 3072  # ~2.5 GiB weights + 512 MiB safety margin
+            return 4200
+
+        vlm_req_mb = _vlm_required_free_mb(preferred_model)
         if use_vlm and comfy_warm and item.provider_config.provider == "comfyui":
             try:
-                # RC-14: Only clear comfy_warm when GPUMemoryManager actually verified ComfyUI VRAM release!
+                # RC-14 / F14: Only clear comfy_warm when GPUMemoryManager actually verified ComfyUI VRAM release
+                # AND fresh measured GPU headroom satisfies the VLM budget!
                 ev = self.queue.memory_manager.maybe_cleanup(
                     self._build_comfy_provider(item.provider_config),
                     reason="pre-vlm-unload",
                     force=True,
                     unload_models=True,
+                    required_free_mb=vlm_req_mb,
                 )
                 item.memory_events.append(ev)
-                if _cleanup_verified_released(ev):
+                if _cleanup_verified_released(ev, required_free_mb=vlm_req_mb):
                     self.queue._last_local_model_id = None
                     self.queue._last_local_workflow = None
+                    self.queue._last_local_endpoint = None
                     comfy_warm = False
             except Exception as exc:
                 item.memory_events.append({"reason": "pre-vlm-unload-exception", "error": f"{type(exc).__name__}: {exc}"})
@@ -1111,7 +1127,7 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 use_vlm=use_vlm,
                 preferred_model=preferred_model,
                 comfy_models_warm=comfy_warm,
-                allow_sequential_gpu=bool(use_vlm),
+                allow_sequential_gpu=bool(use_vlm) and not comfy_warm,
             )
         else:
             inspector_img = VisualInspector(ollama_url=ollama_url, planner=planner)
@@ -1121,8 +1137,25 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 use_vlm=use_vlm,
                 preferred_model=preferred_model,
                 comfy_models_warm=comfy_warm,
-                allow_sequential_gpu=bool(use_vlm),
+                allow_sequential_gpu=bool(use_vlm) and not comfy_warm,
             )
+
+        # F14: Explicitly unload Ollama VLM model & verify VRAM release after sequential GPU inspection
+        # so the next renderer dispatch never inherits residual VLM VRAM occupancy!
+        if use_vlm and result.execution_mode == "sequential_gpu_vlm" and result.inspector_model:
+            from .ollama_client import LocalOllamaClient, verify_ollama_vram_released
+
+            try:
+                unload_res = LocalOllamaClient(base_url=ollama_url, timeout_s=5.0).unload_model(
+                    result.inspector_model,
+                    timeout_s=5.0,
+                )
+                rel = verify_ollama_vram_released(ollama_url, model=result.inspector_model, timeout_s=5.0, poll_interval_s=0.2)
+                result.vram_released_verified = bool(rel.get("released"))
+                item.memory_events.append({"reason": "post-vlm-ollama-unload", "unload": unload_res, **rel})
+            except Exception as exc:
+                result.vram_released_verified = False
+                item.memory_events.append({"reason": "post-vlm-ollama-unload-exception", "error": f"{type(exc).__name__}: {exc}"})
 
         item.runtime["verification_record"]["inspection_result"] = result.model_dump()
         summary = result.compact_ui_summary()
@@ -1196,11 +1229,13 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                             reason="pre-vlm-reinspect-unload",
                             force=True,
                             unload_models=True,
+                            required_free_mb=vlm_req_mb,
                         )
                         item.memory_events.append(ev)
-                        if _cleanup_verified_released(ev):
+                        if _cleanup_verified_released(ev, required_free_mb=vlm_req_mb):
                             self.queue._last_local_model_id = None
                             self.queue._last_local_workflow = None
+                            self.queue._last_local_endpoint = None
                             reinspect_comfy_warm = False
                     except Exception as exc:
                         item.memory_events.append(
@@ -1208,7 +1243,7 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                         )
                 p_cand = Path(cand_path)
                 if p_cand.suffix.lower() in VIDEO_SUFFIXES or ver_rec.expected_output.media_kind == "video":
-                    return VideoInspector(ollama_url=ollama_url, planner=planner).inspect_video(
+                    re_res = VideoInspector(ollama_url=ollama_url, planner=planner).inspect_video(
                         p_cand,
                         ver_rec,
                         use_vlm=use_vlm,
@@ -1216,14 +1251,30 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                         comfy_models_warm=reinspect_comfy_warm,
                         allow_sequential_gpu=bool(use_vlm) and not reinspect_comfy_warm,
                     )
-                return VisualInspector(ollama_url=ollama_url, planner=planner).inspect_image(
-                    p_cand,
-                    ver_rec,
-                    use_vlm=use_vlm,
-                    preferred_model=preferred_model,
-                    comfy_models_warm=reinspect_comfy_warm,
-                    allow_sequential_gpu=bool(use_vlm) and not reinspect_comfy_warm,
-                )
+                else:
+                    re_res = VisualInspector(ollama_url=ollama_url, planner=planner).inspect_image(
+                        p_cand,
+                        ver_rec,
+                        use_vlm=use_vlm,
+                        preferred_model=preferred_model,
+                        comfy_models_warm=reinspect_comfy_warm,
+                        allow_sequential_gpu=bool(use_vlm) and not reinspect_comfy_warm,
+                    )
+                if use_vlm and re_res.execution_mode == "sequential_gpu_vlm" and re_res.inspector_model:
+                    from .ollama_client import LocalOllamaClient, verify_ollama_vram_released
+
+                    try:
+                        u_res = LocalOllamaClient(base_url=ollama_url, timeout_s=5.0).unload_model(
+                            re_res.inspector_model,
+                            timeout_s=5.0,
+                        )
+                        rel = verify_ollama_vram_released(ollama_url, model=re_res.inspector_model, timeout_s=5.0, poll_interval_s=0.2)
+                        re_res.vram_released_verified = bool(rel.get("released"))
+                        item.memory_events.append({"reason": "post-vlm-reinspect-ollama-unload", "unload": u_res, **rel})
+                    except Exception as exc:
+                        re_res.vram_released_verified = False
+                        item.memory_events.append({"reason": "post-vlm-reinspect-ollama-unload-exception", "error": f"{type(exc).__name__}: {exc}"})
+                return re_res
 
             raw_gen_hook = item.runtime.get("_corrective_generate_hook")
             if not callable(raw_gen_hook):
