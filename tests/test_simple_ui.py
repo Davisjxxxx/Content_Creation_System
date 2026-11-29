@@ -64,3 +64,21 @@ def test_scene_and_motion_descriptions_have_no_short_character_cap():
 def test_scene_goes_to_twelve_shots_with_a_full_video_template():
     assert "st.sceneShots.length>=12" in HTML and "Fill in a full-video template" in HTML
     assert "SCENE_TEMPLATE" in HTML and "starts from the previous shot's last frame" in HTML
+
+
+def test_video_scene_exposes_wan_and_labels_flux_as_optional_starter():
+    """A selected Wan scene must not be presented as a FLUX-only render."""
+    assert 'id="forgeVideoModelWrap"' in HTML
+    assert 'Video generation model' in HTML
+    assert 'id="forgePhotoModelWrap"' in HTML
+    assert 'id="forgePhotoModelLabel"' in HTML
+    assert 'id="forgeRouteHint"' in HTML
+    assert 'function forgeSyncModelVisibility()' in HTML
+    assert "scene&&hasStarter?'none':''" in HTML
+    assert "scene?'':'none'" in HTML
+    assert "Video scene: selected start image" in HTML
+    assert "Video scene: FLUX.2 makes a starter image" in HTML
+    assert "forgeSyncModelVisibility();forgePriceSoon()" in HTML
+    assert "forgeSyncModelVisibility();forgeRender();forgePriceSoon()" in HTML
+    assert "const o={action:st.opts.forgeAction||'scene'" in HTML
+    assert "video_model:$('forgeVideoModel').value||'a14b'" in HTML
