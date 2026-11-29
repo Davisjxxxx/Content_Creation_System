@@ -668,3 +668,30 @@ def test_chained_shot_uses_exactly_its_previous_shot(tmp_path):
     queue._items = [older, current]  # shot 1 was cleared from the list: its saved record is used
     (tmp_path / "shot1.json").write_text(json.dumps({"status": "done", "outputs": [str(clip)]}))
     assert queue._previous_output(current) == str(clip)
+
+
+def test_free_builder_scene_with_start_picture_skips_unused_photo_model_check(api, home, monkeypatch):
+    """A scene with a supplied image must not need FLUX weights just to quote Wan."""
+    from avatar_v2 import local_engine
+
+    _fake_engine(home, monkeypatch)
+    starter = _png(home / "scene_start.png", size=(832, 480))
+    requested = {
+        "action": "scene",
+        "prompt": "Slow camera push past a stationary brass lamp. No people.",
+        "image": str(starter),
+        "photo_model": "9b",
+        "video_model": "a14b",
+        "shots": ["The camera slowly pushes forward; objects remain stationary."],
+    }
+    direct = api.forge_price(requested)
+    assert direct["ok"] is True, direct
+    assert direct["action"] == "scene"
+    assert direct["photo_first"] is False
+    assert direct["minutes"] == local_engine.VIDEO_MODELS["a14b"]["estimated_minutes"]
+    assert not any("9B model is non-commercial" in w for w in direct["warnings"])
+
+    # Without a start picture, FLUX is genuinely needed for the first stage.
+    needs_starter = api.forge_price({**requested, "image": ""})
+    assert needs_starter["ok"] is False
+    assert "image model" in needs_starter["error"]
