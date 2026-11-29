@@ -1,0 +1,2585 @@
+{
+  "build_source": "4dd2b8e4e10c766f6c68f5ac7847e0f7e7ad6ce5",
+  "baseline": "20fee2210f50d9f137e2e4204f57181795bc8894",
+  "first_instrumentation_utc": "2026-11-29T17:25:01Z",
+  "first_attempt_utc": "2026-11-29T17:25:32Z",
+  "first_failing_receipt_utc": "2026-11-29T17:25:44Z",
+  "runs": {
+    "baseline": {
+      "A": {
+        "native_executable": "/rc/AvatarV2",
+        "hops": [
+          [
+            "UI pre-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "forge_price.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "/home/test/outputs/front.png",
+              "visual_inspection_vlm": false,
+              "auto_correct": false
+            }
+          ],
+          [
+            "forge_price.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "credits": 0,
+              "shots": 1,
+              "minutes": 6,
+              "photo_first": false,
+              "warnings": [
+                "The 9B model is non-commercial: only for testing and research."
+              ]
+            }
+          ],
+          [
+            "forge_go.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "/home/test/outputs/front.png",
+              "visual_inspection_vlm": false,
+              "auto_correct": false
+            }
+          ],
+          [
+            "_local_wan_item.in",
+            {
+              "image": "/home/test/outputs/front.png",
+              "text": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "shape": "",
+              "action": "forge_scene",
+              "video_model": "a14b"
+            }
+          ],
+          [
+            "_local_wan_item.out",
+            [
+              "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+              "Wan 2.2 A14B + Lightning (best quality)"
+            ]
+          ],
+          [
+            "UI post-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "forge_go.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "queue_id": "4d6c57fef2",
+              "shots": 1,
+              "minutes": 6,
+              "photo_first": false
+            }
+          ],
+          [
+            "UI post-refresh",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 6 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "UI post-reload",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "",
+                "photo_model": "4b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ]
+        ],
+        "queue": {
+          "id": "4d6c57fef2",
+          "action": "forge_scene",
+          "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+          "engine": "wan22_i2v_14b_gguf",
+          "continuation": null,
+          "params": {
+            "INIT_IMAGE": "/home/test/outputs/front.png",
+            "WAN_LENGTH": 81,
+            "WAN_HIGH_MODEL": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "WAN_LOW_MODEL": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+          }
+        },
+        "requests": {
+          "1": {
+            "prompt": {
+              "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+                }
+              },
+              "2": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+                }
+              },
+              "3": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "1",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (high)"
+                }
+              },
+              "4": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "2",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (low)"
+                }
+              },
+              "5": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "3",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "6": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "4",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "7": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                  "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                  "type": "wan",
+                  "device": "default"
+                }
+              },
+              "8": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "Slow camera push toward a stationary red mug. No people or new objects."
+                },
+                "_meta": {
+                  "title": "Positive prompt"
+                }
+              },
+              "9": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image"
+                },
+                "_meta": {
+                  "title": "Negative prompt (no effect at CFG 1)"
+                }
+              },
+              "10": {
+                "class_type": "VAELoader",
+                "inputs": {
+                  "vae_name": "wan_2.1_vae.safetensors"
+                }
+              },
+              "11": {
+                "class_type": "LoadImage",
+                "inputs": {
+                  "image": "avatar_v2_studio-forge_scene-local-05fd0ecc_init_image_front.png"
+                },
+                "_meta": {
+                  "title": "Start photo"
+                }
+              },
+              "12": {
+                "class_type": "WanImageToVideo",
+                "inputs": {
+                  "positive": [
+                    "8",
+                    0
+                  ],
+                  "negative": [
+                    "9",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ],
+                  "start_image": [
+                    "11",
+                    0
+                  ],
+                  "width": 480,
+                  "height": 832,
+                  "length": 81,
+                  "batch_size": 1
+                }
+              },
+              "13": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "5",
+                    0
+                  ],
+                  "add_noise": "enable",
+                  "noise_seed": 658488737,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "12",
+                    2
+                  ],
+                  "start_at_step": 0,
+                  "end_at_step": 2,
+                  "return_with_leftover_noise": "enable"
+                },
+                "_meta": {
+                  "title": "Steps 1-2 (high-noise expert)"
+                }
+              },
+              "14": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "6",
+                    0
+                  ],
+                  "add_noise": "disable",
+                  "noise_seed": 658488737,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "13",
+                    0
+                  ],
+                  "start_at_step": 2,
+                  "end_at_step": 4,
+                  "return_with_leftover_noise": "disable"
+                },
+                "_meta": {
+                  "title": "Steps 3-4 (low-noise expert)"
+                }
+              },
+              "15": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                  "samples": [
+                    "14",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ]
+                }
+              },
+              "16": {
+                "class_type": "CreateVideo",
+                "inputs": {
+                  "images": [
+                    "15",
+                    0
+                  ],
+                  "fps": 16
+                }
+              },
+              "17": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                  "video": [
+                    "16",
+                    0
+                  ],
+                  "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                  "format": "mp4",
+                  "format.codec": "h264"
+                }
+              }
+            },
+            "client_id": "7c2f7caed7494080bacf9ee9860aecd6"
+          }
+        },
+        "history": [
+          {
+            "id": "4d6c57fef2",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "action": "forge_scene",
+            "prompt_id": null,
+            "qa": {
+              "ok": true,
+              "scene": "joined",
+              "shots": 1
+            },
+            "contract": {
+              "contract_version": "1.0",
+              "frozen_at": 1795973270.645183,
+              "media_kind": "video",
+              "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+              "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+              "resolved_graph_sha256": "32e9514b8415f8d9a48ddd102ea4f55006e2c96dcf57c72f72655f000034db59",
+              "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+              "width": 480,
+              "height": 832,
+              "frames": 81,
+              "seed": 658488737,
+              "steps": 4,
+              "cfg": 1.0,
+              "reference_fingerprints": {
+                "starter_0": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                "INIT_IMAGE": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7"
+              },
+              "mandatory_locks": [
+                "req_1_exclusion",
+                "req_2_complex_nl"
+              ]
+            },
+            "media": [
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "cfebcb36aac7196f9490e7f23bdd9e912a5ac7c841b4981274028dbdd3457bf8",
+                "path": "/home/test/app/runs/outputs/4d6c57fef2/scene_4d6c57fef2.mp4"
+              },
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "a169a6299469aaf38cf19283e4755fd139c317c2e43b3f2ba527b1d6ee578ff5",
+                "path": "/home/test/app/runs/outputs/4d6c57fef2/delivered-1.mp4"
+              }
+            ],
+            "provenance": null
+          }
+        ]
+      },
+      "B": {
+        "native_executable": "/rc/AvatarV2",
+        "hops": [
+          [
+            "UI pre-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "forge_price.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false
+            }
+          ],
+          [
+            "forge_price.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "credits": 0,
+              "shots": 1,
+              "minutes": 12,
+              "photo_first": true,
+              "warnings": [
+                "The 9B model is non-commercial: only for testing and research."
+              ]
+            }
+          ],
+          [
+            "forge_go.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false
+            }
+          ],
+          [
+            "_forge_photo_item.in",
+            {
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "shape": "",
+              "photo_model": "9b",
+              "action": "forge_scene"
+            }
+          ],
+          [
+            "_forge_photo_item.out",
+            [
+              "builtin:flux2_txt2img",
+              "FLUX.2 klein 9B Base (quality · non-commercial license)"
+            ]
+          ],
+          [
+            "UI post-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "forge_go.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "queue_id": "8c6187d2ca",
+              "shots": 1,
+              "minutes": 12,
+              "photo_first": true
+            }
+          ],
+          [
+            "UI post-refresh",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 6 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "UI post-reload",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "",
+                "photo_model": "4b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false
+              },
+              "label": "PHOTO MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ]
+        ],
+        "queue": {
+          "id": "8c6187d2ca",
+          "action": "forge_scene",
+          "workflow": "builtin:flux2_txt2img",
+          "engine": "flux2_txt2img",
+          "continuation": {
+            "shots": [
+              "Slow camera push toward a stationary red mug. No people or new objects."
+            ],
+            "shape": "",
+            "video_model": "a14b",
+            "vram_mode": "balanced",
+            "end_image": "",
+            "staged_end_image": "",
+            "end_image_sha256": "",
+            "visual_inspection_vlm": false,
+            "auto_correct": false,
+            "verification_record": {
+              "record_version": "1.3",
+              "record_id": "ver_b38d2d88b3ea",
+              "created_at": "2026-11-29T17:27:47.083407+00:00",
+              "original_prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "detected_intent": "text_to_video",
+              "compiled_prompt": "Slow camera push toward a stationary red mug. No people or new objects",
+              "compiled_negative": "people or new objects",
+              "compiler_warnings": [
+                "Wan 2.2 A14B + Lightning (Q4_K_S) requires a start reference image; caller must supply or pre-generate a start frame before queueing.",
+                "Wan 2.2 A14B + Lightning (Q4_K_S) runs at CFG 1.0 (4-step Lightning/Turbo), where negative prompts have no effect; express critical constraints positively in the prompt."
+              ],
+              "transformation_trace": {
+                "mode": "deterministic",
+                "detected_intent": "text_to_video",
+                "scenario": "general",
+                "llm_invoked": false,
+                "llm_model": "",
+                "llm_schedule_mode": "",
+                "llm_latency_ms": 0.0,
+                "added_fields": [],
+                "rejected_llm_suggestions": [],
+                "fallback_reason": ""
+              },
+              "selected_model_id": "wan22_a14b",
+              "selected_workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+              "stages": [
+                {
+                  "stage_index": 1,
+                  "stage_id": "stage_starter_keyframe",
+                  "purpose": "starter_keyframe",
+                  "model_id": "flux2_9b",
+                  "workflow": "builtin:flux2_txt2img",
+                  "compiled_positive": "Slow camera push toward a stationary red mug. No people or new objects",
+                  "compiled_negative": "people or new objects",
+                  "width": 896,
+                  "height": 1280,
+                  "frames": 1,
+                  "reference_paths": [],
+                  "reference_megapixels": null,
+                  "pixel_budget_provisional": true,
+                  "consumes_stage_output": [],
+                  "produces_asset_origin": "generated_intermediate",
+                  "resource_plan": {
+                    "admitted": true,
+                    "admission_reason": "ok",
+                    "model_id": "flux2_9b",
+                    "selected_workflow": "builtin:flux2_txt2img",
+                    "fallback_workflow": "builtin:flux2_txt2img",
+                    "transition_kind": "cold_start",
+                    "required_components": [
+                      "flux2_9b_unet",
+                      "qwen3_8b",
+                      "flux2_vae"
+                    ],
+                    "reusable_components": [],
+                    "evict_components": [],
+                    "retention_strategy": "retain_all",
+                    "pre_unload_models": false,
+                    "respect_retention_above_threshold": true,
+                    "offloading_strategy": "cpu_text_encoder",
+                    "wan_clip_device": "cpu",
+                    "vae_strategy": "standard",
+                    "vlm_schedule": "after_full_unload",
+                    "recovery_strategy": "step_down_tiled_cpu_te_and_retry_once",
+                    "storage_check": {
+                      "allowed": true,
+                      "tier": "normal",
+                      "free_gb": 32.67,
+                      "estimated_mb": 36.9,
+                      "projected_free_gb": 32.634,
+                      "reserve_gb": 15.0,
+                      "reason": ""
+                    },
+                    "resource_severity": "warning",
+                    "rationale": [
+                      "Cold start for flux2_9b: retention=retain_all.",
+                      "FLUX.2 9B or tight VRAM: prefer CPU text encoder so UNet stays GPU-resident."
+                    ]
+                  },
+                  "warnings": []
+                },
+                {
+                  "stage_index": 2,
+                  "stage_id": "stage_video_final",
+                  "purpose": "video_i2v",
+                  "model_id": "wan22_a14b",
+                  "workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+                  "compiled_positive": "Slow camera push toward a stationary red mug. No people or new objects",
+                  "compiled_negative": "people or new objects",
+                  "width": 480,
+                  "height": 832,
+                  "frames": 81,
+                  "reference_paths": [],
+                  "reference_megapixels": null,
+                  "pixel_budget_provisional": true,
+                  "consumes_stage_output": [
+                    "stage_starter_keyframe"
+                  ],
+                  "produces_asset_origin": "final_output",
+                  "resource_plan": {
+                    "admitted": true,
+                    "admission_reason": "ok",
+                    "model_id": "wan22_a14b",
+                    "selected_workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+                    "fallback_workflow": "workflows/wan22_i2v_5b_turbo_gguf_api.json",
+                    "transition_kind": "cross_family",
+                    "required_components": [
+                      "wan22_14b_high",
+                      "wan22_14b_low",
+                      "wan22_lightning_high",
+                      "wan22_lightning_low",
+                      "wan_umt5_fp8",
+                      "wan21_vae_16ch"
+                    ],
+                    "reusable_components": [],
+                    "evict_components": [
+                      "flux2_9b_unet",
+                      "qwen3_8b",
+                      "flux2_vae"
+                    ],
+                    "retention_strategy": "full_evict",
+                    "pre_unload_models": true,
+                    "respect_retention_above_threshold": false,
+                    "offloading_strategy": "dynamic_vram_stream",
+                    "wan_clip_device": "default",
+                    "vae_strategy": "standard",
+                    "vlm_schedule": "after_full_unload",
+                    "recovery_strategy": "step_down_tiled_cpu_te_and_retry_once",
+                    "storage_check": {
+                      "allowed": true,
+                      "tier": "normal",
+                      "free_gb": 32.67,
+                      "estimated_mb": 168.0,
+                      "projected_free_gb": 32.506,
+                      "reserve_gb": 15.0,
+                      "reason": ""
+                    },
+                    "resource_severity": "warning",
+                    "rationale": [
+                      "Cross-family transition (flux2_9b -> wan22_a14b): forcing full /free eviction.",
+                      "Standard Wan 2.2 DynamicVRAM / block streaming path."
+                    ]
+                  },
+                  "warnings": [
+                    "Wan 2.2 A14B + Lightning (Q4_K_S) requires a start reference image; caller must supply or pre-generate a start frame before queueing.",
+                    "Wan 2.2 A14B + Lightning (Q4_K_S) runs at CFG 1.0 (4-step Lightning/Turbo), where negative prompts have no effect; express critical constraints positively in the prompt."
+                  ]
+                }
+              ],
+              "reference_requirements": [],
+              "intermediate_assets": [
+                {
+                  "asset_id": "stage_starter_keyframe",
+                  "role": "start_frame",
+                  "path": "<generated:stage_starter_keyframe>",
+                  "subject_id": "primary",
+                  "origin": "generated_intermediate",
+                  "asset_fingerprint": "",
+                  "preserve_identity": true,
+                  "preserve_appearance": true,
+                  "preserve_wardrobe": true
+                }
+              ],
+              "expected_output": {
+                "task": "video_generate",
+                "media_kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "expected_orientation": "general",
+                "expected_subject_count": null,
+                "expected_typography": [],
+                "expected_exclusions": [
+                  "people or new objects"
+                ],
+                "expected_motion": "",
+                "expected_camera_movement": ""
+              },
+              "mandatory_acceptance_criteria": [
+                {
+                  "criterion_id": "req_1_exclusion",
+                  "category": "exclusion",
+                  "description": "No people or new objects",
+                  "source": "user_explicit",
+                  "mandatory": true,
+                  "verifiable_automatically": true,
+                  "verification_hint": "",
+                  "locked": false
+                },
+                {
+                  "criterion_id": "req_2_complex_nl",
+                  "category": "complex_nl",
+                  "description": "Explicit prompt fidelity: Slow camera push toward a stationary red mug",
+                  "source": "user_explicit",
+                  "mandatory": true,
+                  "verifiable_automatically": true,
+                  "verification_hint": "",
+                  "locked": false
+                }
+              ],
+              "known_unverifiable_requirements": [
+                "Negative exclusions (people or new objects) are not enforced natively at CFG 1.0."
+              ],
+              "execution_configuration": {
+                "local_only": true,
+                "is_multi_stage": true,
+                "reference_megapixels": null,
+                "pixel_budget_provisional": true
+              },
+              "inspection_result": null,
+              "correction_budget": {
+                "max_retries": 2,
+                "max_image_retries": 2,
+                "max_video_retries": 1,
+                "retries_used": 0,
+                "allow_seed_retry": true,
+                "allow_prompt_adjustment": true,
+                "allow_targeted_edit": true,
+                "allow_cloud_escalation": false,
+                "extended_session_authorized": false
+              },
+              "correction_session": null
+            }
+          },
+          "params": {
+            "INIT_IMAGE": null,
+            "FORGE_UNET": "flux-2-klein-base-9b-Q4_K_M.gguf"
+          }
+        },
+        "requests": {
+          "1": {
+            "prompt": {
+              "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "flux-2-klein-base-9b-Q4_K_M.gguf"
+                }
+              },
+              "2": {
+                "class_type": "CLIPLoaderGGUF",
+                "inputs": {
+                  "clip_name": "Qwen3-8B-Q4_K_M.gguf",
+                  "type": "flux2"
+                }
+              },
+              "3": {
+                "class_type": "VAELoader",
+                "inputs": {
+                  "vae_name": "flux2-vae.safetensors"
+                }
+              },
+              "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "text": "Slow camera push toward a stationary red mug. No people or new objects.",
+                  "clip": [
+                    "2",
+                    0
+                  ]
+                }
+              },
+              "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "text": "text, words, letters, numbers, typography, captions, labels, signage, logo, watermark, blurry, distorted face, extra fingers, bad anatomy",
+                  "clip": [
+                    "2",
+                    0
+                  ]
+                }
+              },
+              "6": {
+                "class_type": "EmptySD3LatentImage",
+                "inputs": {
+                  "width": 896,
+                  "height": 1280,
+                  "batch_size": 1
+                }
+              },
+              "7": {
+                "class_type": "Flux2Scheduler",
+                "inputs": {
+                  "steps": 28,
+                  "width": 896,
+                  "height": 1280
+                }
+              },
+              "8": {
+                "class_type": "RandomNoise",
+                "inputs": {
+                  "noise_seed": 1192333554
+                }
+              },
+              "9": {
+                "class_type": "KSamplerSelect",
+                "inputs": {
+                  "sampler_name": "euler"
+                }
+              },
+              "10": {
+                "class_type": "CFGGuider",
+                "inputs": {
+                  "model": [
+                    "1",
+                    0
+                  ],
+                  "positive": [
+                    "4",
+                    0
+                  ],
+                  "negative": [
+                    "5",
+                    0
+                  ],
+                  "cfg": 3.5
+                }
+              },
+              "11": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                  "noise": [
+                    "8",
+                    0
+                  ],
+                  "guider": [
+                    "10",
+                    0
+                  ],
+                  "sampler": [
+                    "9",
+                    0
+                  ],
+                  "sigmas": [
+                    "7",
+                    0
+                  ],
+                  "latent_image": [
+                    "6",
+                    0
+                  ]
+                }
+              },
+              "12": {
+                "class_type": "VAEDecodeTiled",
+                "inputs": {
+                  "samples": [
+                    "11",
+                    0
+                  ],
+                  "vae": [
+                    "3",
+                    0
+                  ],
+                  "tile_size": 512,
+                  "overlap": 64,
+                  "temporal_size": 64,
+                  "temporal_overlap": 8
+                }
+              },
+              "13": {
+                "class_type": "SaveImage",
+                "inputs": {
+                  "images": [
+                    "12",
+                    0
+                  ],
+                  "filename_prefix": "avatar_v2/forge_studio-forge"
+                }
+              }
+            },
+            "client_id": "29d688a60b564a9f9edab8f6e8339630"
+          }
+        },
+        "history": [
+          {
+            "id": "8c6187d2ca",
+            "status": "error",
+            "phase": "failed",
+            "error": "ComfyUIExecutionError: ComfyUI video job completed without producing a readable final video file.",
+            "action": "forge_scene",
+            "prompt_id": null,
+            "qa": {},
+            "contract": {
+              "contract_version": "1.0",
+              "frozen_at": 1795973270.718153,
+              "media_kind": "image",
+              "workflow": "builtin:flux2_txt2img",
+              "workflow_sha256": "",
+              "resolved_graph_sha256": "7e3397a0202717d691e0f3ea8a2c17fb781f1c48139c7c769df30d40227b8f1b",
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "width": 896,
+              "height": 1280,
+              "frames": 1,
+              "seed": 1192333554,
+              "steps": 28,
+              "cfg": 3.5,
+              "reference_fingerprints": {},
+              "mandatory_locks": []
+            },
+            "media": [],
+            "provenance": null
+          }
+        ]
+      }
+    },
+    "delivery": {
+      "A": {
+        "native_executable": "/rc/AvatarV2",
+        "hops": [
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "/home/test/outputs/front.png",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                "Slow camera push toward a stationary red mug. No people or new objects."
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "image_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "operation": "estimate"
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": true,
+              "minutes": 6,
+              "pipeline": "Reference selection → Wan video → Validation (supplied starter bypasses FLUX)",
+              "prepare": false
+            }
+          ],
+          [
+            "UI pre-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "Starter image modelFLUX.2 klein 4B (fast · commercial license)FLUX.2 klein 9B Base (quality · non-commercial license)about 2 min per photo",
+              "photo_selector_visible": false
+            }
+          ],
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "/home/test/outputs/front.png",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                "Slow camera push toward a stationary red mug. No people or new objects."
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "image_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "operation": "submit"
+            }
+          ],
+          [
+            "_local_wan_item.in",
+            {
+              "image": "/home/test/outputs/front.png",
+              "text": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "shape": "tall",
+              "action": "forge_scene",
+              "video_model": "a14b"
+            }
+          ],
+          [
+            "_local_wan_item.out",
+            [
+              "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+              "Wan 2.2 A14B + Lightning (best quality)"
+            ]
+          ],
+          [
+            "UI post-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "Starter image modelFLUX.2 klein 4B (fast · commercial license)FLUX.2 klein 9B Base (quality · non-commercial license)about 2 min per photo",
+              "photo_selector_visible": false
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "queue_id": "c695e84d78",
+              "shots": 1,
+              "minutes": 6,
+              "photo_first": false,
+              "warnings": []
+            }
+          ],
+          [
+            "UI post-refresh",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "/home/test/outputs/front.png",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "Starter image modelFLUX.2 klein 4B (fast · commercial license)FLUX.2 klein 9B Base (quality · non-commercial license)about 6 min per photo",
+              "photo_selector_visible": false
+            }
+          ],
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "",
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                ""
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "operation": "estimate"
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": false,
+              "error": "Describe each shot, starting with Shot 1 (up to 12)."
+            }
+          ],
+          [
+            "UI post-reload",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "",
+                "photo_model": "4b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  ""
+                ]
+              },
+              "label": "STARTER IMAGE MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ]
+        ],
+        "queue": {
+          "id": "c695e84d78",
+          "action": "forge_scene",
+          "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+          "engine": "wan22_i2v_14b_gguf",
+          "continuation": null,
+          "params": {
+            "INIT_IMAGE": "/home/test/outputs/front.png",
+            "WAN_LENGTH": 81,
+            "WAN_HIGH_MODEL": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "WAN_LOW_MODEL": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+          }
+        },
+        "requests": {
+          "1": {
+            "prompt": {
+              "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+                }
+              },
+              "2": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+                }
+              },
+              "3": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "1",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (high)"
+                }
+              },
+              "4": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "2",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (low)"
+                }
+              },
+              "5": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "3",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "6": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "4",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "7": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                  "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                  "type": "wan",
+                  "device": "default"
+                }
+              },
+              "8": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "Slow camera push toward a stationary red mug. No people or new objects."
+                },
+                "_meta": {
+                  "title": "Positive prompt"
+                }
+              },
+              "9": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, people, new objects"
+                },
+                "_meta": {
+                  "title": "Negative prompt (no effect at CFG 1)"
+                }
+              },
+              "10": {
+                "class_type": "VAELoader",
+                "inputs": {
+                  "vae_name": "wan_2.1_vae.safetensors"
+                }
+              },
+              "11": {
+                "class_type": "LoadImage",
+                "inputs": {
+                  "image": "avatar_v2_studio-forge_scene-local-ffafbe82_init_image_front.png"
+                },
+                "_meta": {
+                  "title": "Start photo"
+                }
+              },
+              "12": {
+                "class_type": "WanImageToVideo",
+                "inputs": {
+                  "positive": [
+                    "8",
+                    0
+                  ],
+                  "negative": [
+                    "9",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ],
+                  "start_image": [
+                    "11",
+                    0
+                  ],
+                  "width": 480,
+                  "height": 832,
+                  "length": 81,
+                  "batch_size": 1
+                }
+              },
+              "13": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "5",
+                    0
+                  ],
+                  "add_noise": "enable",
+                  "noise_seed": 433604881,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "12",
+                    2
+                  ],
+                  "start_at_step": 0,
+                  "end_at_step": 2,
+                  "return_with_leftover_noise": "enable"
+                },
+                "_meta": {
+                  "title": "Steps 1-2 (high-noise expert)"
+                }
+              },
+              "14": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "6",
+                    0
+                  ],
+                  "add_noise": "disable",
+                  "noise_seed": 433604881,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "13",
+                    0
+                  ],
+                  "start_at_step": 2,
+                  "end_at_step": 4,
+                  "return_with_leftover_noise": "disable"
+                },
+                "_meta": {
+                  "title": "Steps 3-4 (low-noise expert)"
+                }
+              },
+              "15": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                  "samples": [
+                    "14",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ]
+                }
+              },
+              "16": {
+                "class_type": "CreateVideo",
+                "inputs": {
+                  "images": [
+                    "15",
+                    0
+                  ],
+                  "fps": 16
+                }
+              },
+              "17": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                  "video": [
+                    "16",
+                    0
+                  ],
+                  "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                  "format": "mp4",
+                  "format.codec": "h264"
+                }
+              }
+            },
+            "client_id": "2729c9d536914c8c977a92c43b2182f8"
+          }
+        },
+        "history": [
+          {
+            "id": "c695e84d78",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "action": "forge_scene",
+            "prompt_id": null,
+            "qa": {
+              "ok": true,
+              "scene": "joined",
+              "shots": 1
+            },
+            "contract": {
+              "contract_version": "1.0",
+              "frozen_at": 1795973558.3566422,
+              "media_kind": "video",
+              "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+              "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+              "resolved_graph_sha256": "1c330f61597591077982037ff0eacf9acbf52ae9e340e7541cab36d1141f8844",
+              "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+              "width": 480,
+              "height": 832,
+              "frames": 81,
+              "seed": 433604881,
+              "steps": 4,
+              "cfg": 1.0,
+              "reference_fingerprints": {
+                "starter_0": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                "INIT_IMAGE": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7"
+              },
+              "mandatory_locks": [
+                "req_1_exclusion",
+                "req_2_complex_nl"
+              ]
+            },
+            "media": [
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "cfebcb36aac7196f9490e7f23bdd9e912a5ac7c841b4981274028dbdd3457bf8",
+                "path": "/home/test/app/runs/outputs/c695e84d78/scene_c695e84d78.mp4"
+              },
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "a169a6299469aaf38cf19283e4755fd139c317c2e43b3f2ba527b1d6ee578ff5",
+                "path": "/home/test/app/runs/outputs/c695e84d78/delivered-1.mp4"
+              }
+            ],
+            "provenance": {
+              "spec": {
+                "references": [
+                  {
+                    "role": "primary_starter",
+                    "path": "/home/test/outputs/front.png",
+                    "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                    "locked": true
+                  }
+                ],
+                "excluded_views": [],
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ],
+                "narration_id": "",
+                "preservation": {
+                  "preserve_identity": true,
+                  "preserve_appearance": true,
+                  "preserve_wardrobe": true
+                },
+                "guided": null,
+                "shape": "tall",
+                "shot_plan": null,
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "editor": "forge"
+              },
+              "stage": "video",
+              "starter_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "shot_index": 1,
+              "graph_inputs": {
+                "INIT_IMAGE": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7"
+              },
+              "chain_from": null
+            }
+          }
+        ]
+      },
+      "B": {
+        "native_executable": "/rc/AvatarV2",
+        "hops": [
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                "Slow camera push toward a stationary red mug. No people or new objects."
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "operation": "estimate"
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": true,
+              "minutes": 12,
+              "pipeline": "FLUX starter image → Wan video → Validation (automatic continuation)",
+              "prepare": false
+            }
+          ],
+          [
+            "UI pre-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "STARTER IMAGE MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "photo_model": "9b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                "Slow camera push toward a stationary red mug. No people or new objects."
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "operation": "submit"
+            }
+          ],
+          [
+            "_forge_photo_item.in",
+            {
+              "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "shape": "tall",
+              "photo_model": "9b",
+              "action": "forge_scene"
+            }
+          ],
+          [
+            "_forge_photo_item.out",
+            [
+              "builtin:flux2_txt2img",
+              "FLUX.2 klein 9B Base (quality · non-commercial license)"
+            ]
+          ],
+          [
+            "UI post-submit",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "STARTER IMAGE MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": true,
+              "action": "scene",
+              "queue_id": "3999ec0eb4",
+              "shots": 1,
+              "minutes": 12,
+              "photo_first": true,
+              "warnings": []
+            }
+          ],
+          [
+            "UI post-refresh",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ]
+              },
+              "label": "STARTER IMAGE MODEL\n\nabout 6 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ],
+          [
+            "video_scene.in",
+            {
+              "action": "scene",
+              "prompt": "",
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "vram_mode": "balanced",
+              "image": "",
+              "visual_inspection_vlm": false,
+              "auto_correct": false,
+              "shots": [
+                ""
+              ],
+              "editor": "forge",
+              "subject_references": null,
+              "excluded_views": [],
+              "end_image": "",
+              "operation": "estimate"
+            }
+          ],
+          [
+            "video_scene.out",
+            {
+              "ok": false,
+              "error": "Describe each shot, starting with Shot 1 (up to 12)."
+            }
+          ],
+          [
+            "UI post-reload",
+            {
+              "selected": "scene",
+              "options": {
+                "action": "scene",
+                "prompt": "",
+                "photo_model": "4b",
+                "video_model": "a14b",
+                "vram_mode": "balanced",
+                "image": "",
+                "visual_inspection_vlm": false,
+                "auto_correct": false,
+                "shots": [
+                  ""
+                ]
+              },
+              "label": "STARTER IMAGE MODEL\n\nabout 2 min per photo\n",
+              "photo_selector_visible": true
+            }
+          ]
+        ],
+        "queue": {
+          "id": "3999ec0eb4",
+          "action": "forge_scene",
+          "workflow": "builtin:flux2_txt2img",
+          "engine": "flux2_txt2img",
+          "continuation": {
+            "shots": [
+              "Slow camera push toward a stationary red mug. No people or new objects."
+            ],
+            "shape": "tall",
+            "video_model": "a14b",
+            "vram_mode": "balanced",
+            "end_image": "",
+            "staged_end_image": "",
+            "end_image_sha256": "",
+            "visual_inspection_vlm": false,
+            "auto_correct": false,
+            "verification_record": {
+              "record_version": "1.3",
+              "record_id": "ver_6acacce02b6e",
+              "created_at": "2026-11-29T17:32:34.903605+00:00",
+              "original_prompt": "Slow camera push toward a stationary red mug. No people or new objects.",
+              "detected_intent": "text_to_video",
+              "compiled_prompt": "Slow camera push toward a stationary red mug. No people or new objects",
+              "compiled_negative": "people or new objects",
+              "compiler_warnings": [
+                "Wan 2.2 A14B + Lightning (Q4_K_S) requires a start reference image; caller must supply or pre-generate a start frame before queueing.",
+                "Wan 2.2 A14B + Lightning (Q4_K_S) runs at CFG 1.0 (4-step Lightning/Turbo), where negative prompts have no effect; express critical constraints positively in the prompt."
+              ],
+              "transformation_trace": {
+                "mode": "deterministic",
+                "detected_intent": "text_to_video",
+                "scenario": "general",
+                "llm_invoked": false,
+                "llm_model": "",
+                "llm_schedule_mode": "",
+                "llm_latency_ms": 0.0,
+                "added_fields": [],
+                "rejected_llm_suggestions": [],
+                "fallback_reason": ""
+              },
+              "selected_model_id": "wan22_a14b",
+              "selected_workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+              "stages": [
+                {
+                  "stage_index": 1,
+                  "stage_id": "stage_starter_keyframe",
+                  "purpose": "starter_keyframe",
+                  "model_id": "flux2_9b",
+                  "workflow": "builtin:flux2_txt2img",
+                  "compiled_positive": "Slow camera push toward a stationary red mug. No people or new objects",
+                  "compiled_negative": "people or new objects",
+                  "width": 896,
+                  "height": 1280,
+                  "frames": 1,
+                  "reference_paths": [],
+                  "reference_megapixels": null,
+                  "pixel_budget_provisional": true,
+                  "consumes_stage_output": [],
+                  "produces_asset_origin": "generated_intermediate",
+                  "resource_plan": {
+                    "admitted": true,
+                    "admission_reason": "ok",
+                    "model_id": "flux2_9b",
+                    "selected_workflow": "builtin:flux2_txt2img",
+                    "fallback_workflow": "builtin:flux2_txt2img",
+                    "transition_kind": "cold_start",
+                    "required_components": [
+                      "flux2_9b_unet",
+                      "qwen3_8b",
+                      "flux2_vae"
+                    ],
+                    "reusable_components": [],
+                    "evict_components": [],
+                    "retention_strategy": "retain_all",
+                    "pre_unload_models": false,
+                    "respect_retention_above_threshold": true,
+                    "offloading_strategy": "cpu_text_encoder",
+                    "wan_clip_device": "cpu",
+                    "vae_strategy": "standard",
+                    "vlm_schedule": "after_full_unload",
+                    "recovery_strategy": "step_down_tiled_cpu_te_and_retry_once",
+                    "storage_check": {
+                      "allowed": true,
+                      "tier": "normal",
+                      "free_gb": 31.42,
+                      "estimated_mb": 36.9,
+                      "projected_free_gb": 31.384,
+                      "reserve_gb": 15.0,
+                      "reason": ""
+                    },
+                    "resource_severity": "warning",
+                    "rationale": [
+                      "Cold start for flux2_9b: retention=retain_all.",
+                      "FLUX.2 9B or tight VRAM: prefer CPU text encoder so UNet stays GPU-resident."
+                    ]
+                  },
+                  "warnings": []
+                },
+                {
+                  "stage_index": 2,
+                  "stage_id": "stage_video_final",
+                  "purpose": "video_i2v",
+                  "model_id": "wan22_a14b",
+                  "workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+                  "compiled_positive": "Slow camera push toward a stationary red mug. No people or new objects",
+                  "compiled_negative": "people or new objects",
+                  "width": 480,
+                  "height": 832,
+                  "frames": 81,
+                  "reference_paths": [],
+                  "reference_megapixels": null,
+                  "pixel_budget_provisional": true,
+                  "consumes_stage_output": [
+                    "stage_starter_keyframe"
+                  ],
+                  "produces_asset_origin": "final_output",
+                  "resource_plan": {
+                    "admitted": true,
+                    "admission_reason": "ok",
+                    "model_id": "wan22_a14b",
+                    "selected_workflow": "workflows/wan22_i2v_14b_gguf_api.json",
+                    "fallback_workflow": "workflows/wan22_i2v_5b_turbo_gguf_api.json",
+                    "transition_kind": "cross_family",
+                    "required_components": [
+                      "wan22_14b_high",
+                      "wan22_14b_low",
+                      "wan22_lightning_high",
+                      "wan22_lightning_low",
+                      "wan_umt5_fp8",
+                      "wan21_vae_16ch"
+                    ],
+                    "reusable_components": [],
+                    "evict_components": [
+                      "flux2_9b_unet",
+                      "qwen3_8b",
+                      "flux2_vae"
+                    ],
+                    "retention_strategy": "full_evict",
+                    "pre_unload_models": true,
+                    "respect_retention_above_threshold": false,
+                    "offloading_strategy": "dynamic_vram_stream",
+                    "wan_clip_device": "default",
+                    "vae_strategy": "standard",
+                    "vlm_schedule": "after_full_unload",
+                    "recovery_strategy": "step_down_tiled_cpu_te_and_retry_once",
+                    "storage_check": {
+                      "allowed": true,
+                      "tier": "normal",
+                      "free_gb": 31.42,
+                      "estimated_mb": 168.0,
+                      "projected_free_gb": 31.256,
+                      "reserve_gb": 15.0,
+                      "reason": ""
+                    },
+                    "resource_severity": "warning",
+                    "rationale": [
+                      "Cross-family transition (flux2_9b -> wan22_a14b): forcing full /free eviction.",
+                      "Standard Wan 2.2 DynamicVRAM / block streaming path."
+                    ]
+                  },
+                  "warnings": [
+                    "Wan 2.2 A14B + Lightning (Q4_K_S) requires a start reference image; caller must supply or pre-generate a start frame before queueing.",
+                    "Wan 2.2 A14B + Lightning (Q4_K_S) runs at CFG 1.0 (4-step Lightning/Turbo), where negative prompts have no effect; express critical constraints positively in the prompt."
+                  ]
+                }
+              ],
+              "reference_requirements": [],
+              "intermediate_assets": [
+                {
+                  "asset_id": "stage_starter_keyframe",
+                  "role": "start_frame",
+                  "path": "<generated:stage_starter_keyframe>",
+                  "subject_id": "primary",
+                  "origin": "generated_intermediate",
+                  "asset_fingerprint": "",
+                  "preserve_identity": true,
+                  "preserve_appearance": true,
+                  "preserve_wardrobe": true
+                }
+              ],
+              "expected_output": {
+                "task": "video_generate",
+                "media_kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "expected_orientation": "general",
+                "expected_subject_count": null,
+                "expected_typography": [],
+                "expected_exclusions": [
+                  "people or new objects"
+                ],
+                "expected_motion": "",
+                "expected_camera_movement": ""
+              },
+              "mandatory_acceptance_criteria": [
+                {
+                  "criterion_id": "req_1_exclusion",
+                  "category": "exclusion",
+                  "description": "No people or new objects",
+                  "source": "user_explicit",
+                  "mandatory": true,
+                  "verifiable_automatically": true,
+                  "verification_hint": "",
+                  "locked": false
+                },
+                {
+                  "criterion_id": "req_2_complex_nl",
+                  "category": "complex_nl",
+                  "description": "Explicit prompt fidelity: Slow camera push toward a stationary red mug",
+                  "source": "user_explicit",
+                  "mandatory": true,
+                  "verifiable_automatically": true,
+                  "verification_hint": "",
+                  "locked": false
+                }
+              ],
+              "known_unverifiable_requirements": [
+                "Negative exclusions (people or new objects) are not enforced natively at CFG 1.0."
+              ],
+              "execution_configuration": {
+                "local_only": true,
+                "is_multi_stage": true,
+                "reference_megapixels": null,
+                "pixel_budget_provisional": true
+              },
+              "inspection_result": null,
+              "correction_budget": {
+                "max_retries": 2,
+                "max_image_retries": 2,
+                "max_video_retries": 1,
+                "retries_used": 0,
+                "allow_seed_retry": true,
+                "allow_prompt_adjustment": true,
+                "allow_targeted_edit": true,
+                "allow_cloud_escalation": false,
+                "extended_session_authorized": false
+              },
+              "correction_session": null
+            }
+          },
+          "params": {
+            "INIT_IMAGE": null,
+            "FORGE_UNET": "flux-2-klein-base-9b-Q4_K_M.gguf"
+          }
+        },
+        "requests": {
+          "1": {
+            "prompt": {
+              "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "flux-2-klein-base-9b-Q4_K_M.gguf"
+                }
+              },
+              "2": {
+                "class_type": "CLIPLoaderGGUF",
+                "inputs": {
+                  "clip_name": "Qwen3-8B-Q4_K_M.gguf",
+                  "type": "flux2"
+                }
+              },
+              "3": {
+                "class_type": "VAELoader",
+                "inputs": {
+                  "vae_name": "flux2-vae.safetensors"
+                }
+              },
+              "4": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "text": "Slow camera push toward a stationary red mug. No people or new objects.",
+                  "clip": [
+                    "2",
+                    0
+                  ]
+                }
+              },
+              "5": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "text": "text, words, letters, numbers, typography, captions, labels, signage, logo, watermark, blurry, distorted face, extra fingers, bad anatomy",
+                  "clip": [
+                    "2",
+                    0
+                  ]
+                }
+              },
+              "6": {
+                "class_type": "EmptySD3LatentImage",
+                "inputs": {
+                  "width": 480,
+                  "height": 832,
+                  "batch_size": 1
+                }
+              },
+              "7": {
+                "class_type": "Flux2Scheduler",
+                "inputs": {
+                  "steps": 28,
+                  "width": 480,
+                  "height": 832
+                }
+              },
+              "8": {
+                "class_type": "RandomNoise",
+                "inputs": {
+                  "noise_seed": 1862764131
+                }
+              },
+              "9": {
+                "class_type": "KSamplerSelect",
+                "inputs": {
+                  "sampler_name": "euler"
+                }
+              },
+              "10": {
+                "class_type": "CFGGuider",
+                "inputs": {
+                  "model": [
+                    "1",
+                    0
+                  ],
+                  "positive": [
+                    "4",
+                    0
+                  ],
+                  "negative": [
+                    "5",
+                    0
+                  ],
+                  "cfg": 3.5
+                }
+              },
+              "11": {
+                "class_type": "SamplerCustomAdvanced",
+                "inputs": {
+                  "noise": [
+                    "8",
+                    0
+                  ],
+                  "guider": [
+                    "10",
+                    0
+                  ],
+                  "sampler": [
+                    "9",
+                    0
+                  ],
+                  "sigmas": [
+                    "7",
+                    0
+                  ],
+                  "latent_image": [
+                    "6",
+                    0
+                  ]
+                }
+              },
+              "12": {
+                "class_type": "VAEDecodeTiled",
+                "inputs": {
+                  "samples": [
+                    "11",
+                    0
+                  ],
+                  "vae": [
+                    "3",
+                    0
+                  ],
+                  "tile_size": 512,
+                  "overlap": 64,
+                  "temporal_size": 64,
+                  "temporal_overlap": 8
+                }
+              },
+              "13": {
+                "class_type": "SaveImage",
+                "inputs": {
+                  "images": [
+                    "12",
+                    0
+                  ],
+                  "filename_prefix": "avatar_v2/forge_studio-forge"
+                }
+              }
+            },
+            "client_id": "b04503188e92452c8393f4e980ff929d"
+          },
+          "2": {
+            "prompt": {
+              "1": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+                }
+              },
+              "2": {
+                "class_type": "UnetLoaderGGUF",
+                "inputs": {
+                  "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+                },
+                "_meta": {
+                  "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+                }
+              },
+              "3": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "1",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (high)"
+                }
+              },
+              "4": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                  "model": [
+                    "2",
+                    0
+                  ],
+                  "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                  "strength_model": 1.0
+                },
+                "_meta": {
+                  "title": "Lightning 4-step LoRA (low)"
+                }
+              },
+              "5": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "3",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "6": {
+                "class_type": "ModelSamplingSD3",
+                "inputs": {
+                  "model": [
+                    "4",
+                    0
+                  ],
+                  "shift": 5.0
+                }
+              },
+              "7": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                  "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                  "type": "wan",
+                  "device": "default"
+                }
+              },
+              "8": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "Slow camera push toward a stationary red mug. No people or new objects."
+                },
+                "_meta": {
+                  "title": "Positive prompt"
+                }
+              },
+              "9": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {
+                  "clip": [
+                    "7",
+                    0
+                  ],
+                  "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, people, new objects"
+                },
+                "_meta": {
+                  "title": "Negative prompt (no effect at CFG 1)"
+                }
+              },
+              "10": {
+                "class_type": "VAELoader",
+                "inputs": {
+                  "vae_name": "wan_2.1_vae.safetensors"
+                }
+              },
+              "11": {
+                "class_type": "LoadImage",
+                "inputs": {
+                  "image": "avatar_v2_studio-forge_scene-local-49684e85_init_image_delivered-1.png"
+                },
+                "_meta": {
+                  "title": "Start photo"
+                }
+              },
+              "12": {
+                "class_type": "WanImageToVideo",
+                "inputs": {
+                  "positive": [
+                    "8",
+                    0
+                  ],
+                  "negative": [
+                    "9",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ],
+                  "start_image": [
+                    "11",
+                    0
+                  ],
+                  "width": 480,
+                  "height": 832,
+                  "length": 81,
+                  "batch_size": 1
+                }
+              },
+              "13": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "5",
+                    0
+                  ],
+                  "add_noise": "enable",
+                  "noise_seed": 1432414890,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "12",
+                    2
+                  ],
+                  "start_at_step": 0,
+                  "end_at_step": 2,
+                  "return_with_leftover_noise": "enable"
+                },
+                "_meta": {
+                  "title": "Steps 1-2 (high-noise expert)"
+                }
+              },
+              "14": {
+                "class_type": "KSamplerAdvanced",
+                "inputs": {
+                  "model": [
+                    "6",
+                    0
+                  ],
+                  "add_noise": "disable",
+                  "noise_seed": 1432414890,
+                  "steps": 4,
+                  "cfg": 1.0,
+                  "sampler_name": "euler",
+                  "scheduler": "simple",
+                  "positive": [
+                    "12",
+                    0
+                  ],
+                  "negative": [
+                    "12",
+                    1
+                  ],
+                  "latent_image": [
+                    "13",
+                    0
+                  ],
+                  "start_at_step": 2,
+                  "end_at_step": 4,
+                  "return_with_leftover_noise": "disable"
+                },
+                "_meta": {
+                  "title": "Steps 3-4 (low-noise expert)"
+                }
+              },
+              "15": {
+                "class_type": "VAEDecode",
+                "inputs": {
+                  "samples": [
+                    "14",
+                    0
+                  ],
+                  "vae": [
+                    "10",
+                    0
+                  ]
+                }
+              },
+              "16": {
+                "class_type": "CreateVideo",
+                "inputs": {
+                  "images": [
+                    "15",
+                    0
+                  ],
+                  "fps": 16
+                }
+              },
+              "17": {
+                "class_type": "SaveVideo",
+                "inputs": {
+                  "video": [
+                    "16",
+                    0
+                  ],
+                  "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                  "format": "mp4",
+                  "format.codec": "h264"
+                }
+              }
+            },
+            "client_id": "b7168d1ed36345349c846bbd7619b74e"
+          }
+        },
+        "history": [
+          {
+            "id": "184d0438db",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "action": "forge_scene",
+            "prompt_id": null,
+            "qa": {
+              "ok": true,
+              "scene": "joined",
+              "shots": 1
+            },
+            "contract": {
+              "contract_version": "1.0",
+              "frozen_at": 1795973559.247117,
+              "media_kind": "video",
+              "workflow": "/rc/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+              "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+              "resolved_graph_sha256": "fc5dfa286e11998f4e4ead805d6b8293c27e5a7f135195dc658cf5ae5747bc3e",
+              "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+              "width": 480,
+              "height": 832,
+              "frames": 81,
+              "seed": 1432414890,
+              "steps": 4,
+              "cfg": 1.0,
+              "reference_fingerprints": {
+                "INIT_IMAGE": "46c85dfc44a21fe9d063d6802f549487ac20e760aea658f52104b8256cd2b292"
+              },
+              "mandatory_locks": [
+                "req_1_exclusion",
+                "req_2_complex_nl"
+              ]
+            },
+            "media": [
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "cfebcb36aac7196f9490e7f23bdd9e912a5ac7c841b4981274028dbdd3457bf8",
+                "path": "/home/test/app/runs/outputs/184d0438db/scene_184d0438db.mp4"
+              },
+              {
+                "kind": "video",
+                "width": 480,
+                "height": 832,
+                "frames": 81,
+                "duration_s": 5.0625,
+                "sha256": "a169a6299469aaf38cf19283e4755fd139c317c2e43b3f2ba527b1d6ee578ff5",
+                "path": "/home/test/app/runs/outputs/184d0438db/delivered-2.mp4"
+              }
+            ],
+            "provenance": {
+              "spec": {
+                "references": [],
+                "excluded_views": [],
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ],
+                "narration_id": "",
+                "preservation": {
+                  "preserve_identity": true,
+                  "preserve_appearance": true,
+                  "preserve_wardrobe": true
+                },
+                "guided": null,
+                "shape": "tall",
+                "shot_plan": null,
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "editor": "forge"
+              },
+              "stage": "video",
+              "keyframe_job": "3999ec0eb4",
+              "starter_sha256": "46c85dfc44a21fe9d063d6802f549487ac20e760aea658f52104b8256cd2b292",
+              "preparation_graph": "77237e232018a64e3aa4e8523ce3121f45db1c3493923ab2a07a580f21020a56",
+              "shot_index": 1,
+              "graph_inputs": {
+                "INIT_IMAGE": "46c85dfc44a21fe9d063d6802f549487ac20e760aea658f52104b8256cd2b292"
+              },
+              "chain_from": null
+            }
+          },
+          {
+            "id": "3999ec0eb4",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "action": "forge_scene",
+            "prompt_id": null,
+            "qa": {
+              "ok": true,
+              "scene": "queued",
+              "shots": 1,
+              "queue_ids": [
+                "184d0438db"
+              ]
+            },
+            "contract": {
+              "contract_version": "1.0",
+              "frozen_at": 1795973558.604446,
+              "media_kind": "image",
+              "workflow": "builtin:flux2_txt2img",
+              "workflow_sha256": "",
+              "resolved_graph_sha256": "77237e232018a64e3aa4e8523ce3121f45db1c3493923ab2a07a580f21020a56",
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "width": 480,
+              "height": 832,
+              "frames": 1,
+              "seed": 1862764131,
+              "steps": 28,
+              "cfg": 3.5,
+              "reference_fingerprints": {},
+              "mandatory_locks": []
+            },
+            "media": [
+              {
+                "kind": "image",
+                "width": 480,
+                "height": 832,
+                "frames": 1,
+                "duration_s": null,
+                "sha256": "46c85dfc44a21fe9d063d6802f549487ac20e760aea658f52104b8256cd2b292",
+                "path": "/home/test/app/runs/outputs/3999ec0eb4/delivered-1.png"
+              }
+            ],
+            "provenance": {
+              "spec": {
+                "references": [],
+                "excluded_views": [],
+                "shots": [
+                  "Slow camera push toward a stationary red mug. No people or new objects."
+                ],
+                "narration_id": "",
+                "preservation": {
+                  "preserve_identity": true,
+                  "preserve_appearance": true,
+                  "preserve_wardrobe": true
+                },
+                "guided": null,
+                "shape": "tall",
+                "shot_plan": null,
+                "photo_model": "9b",
+                "video_model": "a14b",
+                "editor": "forge"
+              },
+              "stage": "automatic_starter",
+              "shot_index": 1,
+              "graph_inputs": {},
+              "chain_from": null
+            }
+          }
+        ]
+      }
+    }
+  }
+}

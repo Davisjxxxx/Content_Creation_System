@@ -1,0 +1,2435 @@
+{
+  "build_source": "4dd2b8e4e10c766f6c68f5ac7847e0f7e7ad6ce5",
+  "integrity": {
+    "executable": "373178082f53f2e3df815991cec78626c4bda0687fe21ec916847d702233e314",
+    "bundle": "6c9868fbfdc23a21cad0cba1eeaee6c370ba538300334dff0e89aaf45e10b17a",
+    "entries": 42720,
+    "matched_modules": [
+      "avatar_v2/desktop_studio.py",
+      "avatar_v2/js_bridge.py",
+      "avatar_v2/providers/comfyui.py",
+      "avatar_v2/render_queue.py",
+      "avatar_v2/scene_planner.py",
+      "avatar_v2/subject_references.py",
+      "avatar_v2/video_scene.py",
+      "avatar_v2/workflows_builder.py"
+    ],
+    "html_identical": true,
+    "manifest": "SHA-256 of JSON lines [relative path,type,value], compact ASCII, LF, sorted by relative POSIX path. type=file uses content SHA-256; link uses readlink; dir uses empty string. Excludes root."
+  },
+  "packaged_desktop": {
+    "views": {
+      "make": true,
+      "forge": true,
+      "library": true,
+      "settings": true
+    },
+    "recipes": {
+      "look": {
+        "shown": true,
+        "steps": 3
+      },
+      "photos": {
+        "shown": true,
+        "steps": 2
+      },
+      "voice": {
+        "shown": true,
+        "steps": 2
+      },
+      "talk": {
+        "shown": true,
+        "steps": 2
+      },
+      "act": {
+        "shown": true,
+        "steps": 4
+      },
+      "move": {
+        "shown": true,
+        "steps": 4
+      },
+      "scene": {
+        "shown": true,
+        "steps": 3
+      }
+    },
+    "checks": {
+      "tiles": 7,
+      "forge_prompt": true,
+      "forge_shots": 1,
+      "forge_models": true,
+      "forge_manual_kept": true,
+      "forge_gallery": true,
+      "supplied_starter_hides_flux": true,
+      "automatic_starter_shows_flux": true,
+      "photo_hides_wan": true,
+      "guided_opens": true,
+      "subject_refs_roles": true,
+      "character_profiles_ok": true,
+      "script_panel_shown": true,
+      "script_sandbox_available": false,
+      "browse_local_present": true,
+      "automatic_restored": true,
+      "avatars_ok": true,
+      "make_expansion": true,
+      "make_gallery": true,
+      "scene_estimate": true,
+      "scene_shots_editor": 1,
+      "scene_add_shot": 2,
+      "avatars_tab": "0 saved avatars",
+      "avatars_grid": 1,
+      "all_tab": "0 items",
+      "state_ok": true,
+      "presenter_price": 32,
+      "voiceover_price": 1,
+      "move_without_master_explains": true,
+      "library_ok": true,
+      "engine_state": "not_installed",
+      "missing_image_refused": true,
+      "missing_video_refused": true,
+      "viewer_opens": true,
+      "viewer_buttons": 2,
+      "viewer_missing_explained": true,
+      "viewer_enter_uses": true,
+      "viewer_next": true,
+      "viewer_escape": true,
+      "select_black_on_white": true,
+      "settings_limits": true
+    },
+    "js_errors": [],
+    "reported_at": "2026-11-29T17:32:44.122791+00:00",
+    "proc_exe": "/rc/AvatarV2"
+  },
+  "full_source_suite": "542 passed, 5 skipped, 1 warning in 95.71s",
+  "physical_cold_headroom_check": [
+    {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "flux2_4b",
+      "telemetry_status": "complete",
+      "free_mb": 7130,
+      "used_mb": 651,
+      "total_mb": 8188,
+      "required_free_mb": 5120,
+      "workload_base_mb": 4608,
+      "safety_margin_mb": 512,
+      "ollama_status": "clean",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 7130 MiB free VRAM >= 5120 MiB required for cold_load (flux2_4b)."
+    },
+    {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "wan22_a14b",
+      "telemetry_status": "complete",
+      "free_mb": 7130,
+      "used_mb": 651,
+      "total_mb": 8188,
+      "required_free_mb": 5632,
+      "workload_base_mb": 5120,
+      "safety_margin_mb": 512,
+      "ollama_status": "clean",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 7130 MiB free VRAM >= 5632 MiB required for cold_load (wan22_a14b)."
+    },
+    {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "wan22_5b",
+      "telemetry_status": "complete",
+      "free_mb": 7130,
+      "used_mb": 651,
+      "total_mb": 8188,
+      "required_free_mb": 4864,
+      "workload_base_mb": 4352,
+      "safety_margin_mb": 512,
+      "ollama_status": "clean",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 7130 MiB free VRAM >= 4864 MiB required for cold_load (wan22_5b)."
+    }
+  ],
+  "scope": "All recorded renderer requests in this file use disposable inputs and a private renderer fixture.",
+  "worker_scenarios": {
+    "mugs": {
+      "result": {
+        "executables": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "graph_sha": [
+          "1a6ee07a305709549056feddc35b6cc4f4d2bbb787fc4cf41ac6881a28d5e7fa",
+          "714b37ca3e399deb0e95a1bf95fff37662a8a65489d7dabbb31477d7cebe78d0",
+          "5c892fc028073b0d12f4e124e615b692531b6a00588a6a7b5168d470b76b7b42"
+        ],
+        "keyframe_hash": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+        "post_count": 3,
+        "joined": {
+          "width": 832,
+          "height": 480,
+          "nb_frames": "161"
+        }
+      },
+      "requests": {
+        "1": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "flux-2-klein-4b-Q5_K_M.gguf"
+              }
+            },
+            "2": {
+              "class_type": "CLIPLoaderGGUF",
+              "inputs": {
+                "clip_name": "Qwen3-4B-Q5_K_M.gguf",
+                "type": "flux2"
+              }
+            },
+            "3": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "flux2-vae.safetensors"
+              }
+            },
+            "4": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "Slow camera push toward three red mugs. No people, hands or new objects.",
+                "clip": [
+                  "2",
+                  0
+                ]
+              }
+            },
+            "5": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "text, words, letters, numbers, typography, captions, labels, signage, logo, watermark, blurry, distorted face, extra fingers, bad anatomy",
+                "clip": [
+                  "2",
+                  0
+                ]
+              }
+            },
+            "6": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_photo-forge-f0c0ef26_ref_image_1_front.png"
+              }
+            },
+            "7": {
+              "class_type": "ImageScaleToTotalPixels",
+              "inputs": {
+                "image": [
+                  "6",
+                  0
+                ],
+                "upscale_method": "lanczos",
+                "megapixels": 0.65,
+                "resolution_steps": 16
+              }
+            },
+            "8": {
+              "class_type": "VAEEncode",
+              "inputs": {
+                "pixels": [
+                  "7",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ]
+              }
+            },
+            "9": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "4",
+                  0
+                ],
+                "latent": [
+                  "8",
+                  0
+                ]
+              }
+            },
+            "10": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "5",
+                  0
+                ],
+                "latent": [
+                  "8",
+                  0
+                ]
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_photo-forge-f0c0ef26_ref_image_2_side.png"
+              }
+            },
+            "12": {
+              "class_type": "ImageScaleToTotalPixels",
+              "inputs": {
+                "image": [
+                  "11",
+                  0
+                ],
+                "upscale_method": "lanczos",
+                "megapixels": 0.65,
+                "resolution_steps": 16
+              }
+            },
+            "13": {
+              "class_type": "VAEEncode",
+              "inputs": {
+                "pixels": [
+                  "12",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ]
+              }
+            },
+            "14": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "9",
+                  0
+                ],
+                "latent": [
+                  "13",
+                  0
+                ]
+              }
+            },
+            "15": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "10",
+                  0
+                ],
+                "latent": [
+                  "13",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "EmptySD3LatentImage",
+              "inputs": {
+                "width": 832,
+                "height": 480,
+                "batch_size": 1
+              }
+            },
+            "17": {
+              "class_type": "Flux2Scheduler",
+              "inputs": {
+                "steps": 8,
+                "width": 832,
+                "height": 480
+              }
+            },
+            "18": {
+              "class_type": "RandomNoise",
+              "inputs": {
+                "noise_seed": 193205356
+              }
+            },
+            "19": {
+              "class_type": "KSamplerSelect",
+              "inputs": {
+                "sampler_name": "euler"
+              }
+            },
+            "20": {
+              "class_type": "CFGGuider",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "positive": [
+                  "14",
+                  0
+                ],
+                "negative": [
+                  "15",
+                  0
+                ],
+                "cfg": 1.2
+              }
+            },
+            "21": {
+              "class_type": "SamplerCustomAdvanced",
+              "inputs": {
+                "noise": [
+                  "18",
+                  0
+                ],
+                "guider": [
+                  "20",
+                  0
+                ],
+                "sampler": [
+                  "19",
+                  0
+                ],
+                "sigmas": [
+                  "17",
+                  0
+                ],
+                "latent_image": [
+                  "16",
+                  0
+                ]
+              }
+            },
+            "22": {
+              "class_type": "VAEDecodeTiled",
+              "inputs": {
+                "samples": [
+                  "21",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ],
+                "tile_size": 512,
+                "overlap": 64,
+                "temporal_size": 64,
+                "temporal_overlap": 8
+              }
+            },
+            "23": {
+              "class_type": "SaveImage",
+              "inputs": {
+                "images": [
+                  "22",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/forge_studio-forge"
+              }
+            }
+          },
+          "client_id": "1081f04e6b3e4910806e6cf6e63bd251"
+        },
+        "2": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+              }
+            },
+            "2": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+              }
+            },
+            "3": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (high)"
+              }
+            },
+            "4": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "2",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (low)"
+              }
+            },
+            "5": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "3",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "6": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "4",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "7": {
+              "class_type": "CLIPLoader",
+              "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default"
+              }
+            },
+            "8": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "Slow camera push toward three red mugs. No people, hands or new objects."
+              },
+              "_meta": {
+                "title": "Positive prompt"
+              }
+            },
+            "9": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, people, hands, new objects"
+              },
+              "_meta": {
+                "title": "Negative prompt (no effect at CFG 1)"
+              }
+            },
+            "10": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "wan_2.1_vae.safetensors"
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-b6d3368d_init_image_prepared.png"
+              },
+              "_meta": {
+                "title": "Start photo"
+              }
+            },
+            "12": {
+              "class_type": "WanImageToVideo",
+              "inputs": {
+                "positive": [
+                  "8",
+                  0
+                ],
+                "negative": [
+                  "9",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ],
+                "start_image": [
+                  "11",
+                  0
+                ],
+                "width": 832,
+                "height": 480,
+                "length": 81,
+                "batch_size": 1
+              }
+            },
+            "13": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "5",
+                  0
+                ],
+                "add_noise": "enable",
+                "noise_seed": 1297490489,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "12",
+                  2
+                ],
+                "start_at_step": 0,
+                "end_at_step": 2,
+                "return_with_leftover_noise": "enable"
+              },
+              "_meta": {
+                "title": "Steps 1-2 (high-noise expert)"
+              }
+            },
+            "14": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "6",
+                  0
+                ],
+                "add_noise": "disable",
+                "noise_seed": 1297490489,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "13",
+                  0
+                ],
+                "start_at_step": 2,
+                "end_at_step": 4,
+                "return_with_leftover_noise": "disable"
+              },
+              "_meta": {
+                "title": "Steps 3-4 (low-noise expert)"
+              }
+            },
+            "15": {
+              "class_type": "VAEDecode",
+              "inputs": {
+                "samples": [
+                  "14",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "CreateVideo",
+              "inputs": {
+                "images": [
+                  "15",
+                  0
+                ],
+                "fps": 16
+              }
+            },
+            "17": {
+              "class_type": "SaveVideo",
+              "inputs": {
+                "video": [
+                  "16",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                "format": "mp4",
+                "format.codec": "h264"
+              }
+            }
+          },
+          "client_id": "9802b72b532541c984803492f9d04e1f"
+        },
+        "3": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+              }
+            },
+            "2": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+              }
+            },
+            "3": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (high)"
+              }
+            },
+            "4": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "2",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (low)"
+              }
+            },
+            "5": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "3",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "6": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "4",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "7": {
+              "class_type": "CLIPLoader",
+              "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default"
+              }
+            },
+            "8": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "Hold the framing."
+              },
+              "_meta": {
+                "title": "Positive prompt"
+              }
+            },
+            "9": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, people, hands, new objects"
+              },
+              "_meta": {
+                "title": "Negative prompt (no effect at CFG 1)"
+              }
+            },
+            "10": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "wan_2.1_vae.safetensors"
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-50e580f6_init_image_02c8760842.png"
+              },
+              "_meta": {
+                "title": "Start photo"
+              }
+            },
+            "12": {
+              "class_type": "WanFirstLastFrameToVideo",
+              "inputs": {
+                "positive": [
+                  "8",
+                  0
+                ],
+                "negative": [
+                  "9",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ],
+                "start_image": [
+                  "11",
+                  0
+                ],
+                "width": 832,
+                "height": 480,
+                "length": 81,
+                "batch_size": 1,
+                "end_image": [
+                  "18",
+                  0
+                ]
+              }
+            },
+            "13": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "5",
+                  0
+                ],
+                "add_noise": "enable",
+                "noise_seed": 190123568,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "12",
+                  2
+                ],
+                "start_at_step": 0,
+                "end_at_step": 2,
+                "return_with_leftover_noise": "enable"
+              },
+              "_meta": {
+                "title": "Steps 1-2 (high-noise expert)"
+              }
+            },
+            "14": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "6",
+                  0
+                ],
+                "add_noise": "disable",
+                "noise_seed": 190123568,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "13",
+                  0
+                ],
+                "start_at_step": 2,
+                "end_at_step": 4,
+                "return_with_leftover_noise": "disable"
+              },
+              "_meta": {
+                "title": "Steps 3-4 (low-noise expert)"
+              }
+            },
+            "15": {
+              "class_type": "VAEDecode",
+              "inputs": {
+                "samples": [
+                  "14",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "CreateVideo",
+              "inputs": {
+                "images": [
+                  "15",
+                  0
+                ],
+                "fps": 16
+              }
+            },
+            "17": {
+              "class_type": "SaveVideo",
+              "inputs": {
+                "video": [
+                  "16",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                "format": "mp4",
+                "format.codec": "h264"
+              }
+            },
+            "18": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-50e580f6_last_frame_end.png"
+              }
+            }
+          },
+          "client_id": "000753d66718401483230ca073e64561"
+        }
+      },
+      "history": [
+        {
+          "id": "43fa74c718",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "scene",
+          "prompt_id": "2",
+          "qa": {
+            "ok": true
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973555.3937333,
+            "media_kind": "video",
+            "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+            "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+            "resolved_graph_sha256": "714b37ca3e399deb0e95a1bf95fff37662a8a65489d7dabbb31477d7cebe78d0",
+            "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 81,
+            "seed": 1297490489,
+            "steps": 4,
+            "cfg": 1.0,
+            "reference_fingerprints": {
+              "starter_0": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+              "INIT_IMAGE": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30"
+            },
+            "mandatory_locks": [
+              "req_1_object_quantities",
+              "req_2_exclusion"
+            ]
+          },
+          "media": [
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "duration_s": 5.0625,
+              "sha256": "bef7dbcb799ad4e0f567e9952744a70fca61244daf6d6cf0dea2b589e683ed4d",
+              "path": "/home/test/app/runs/outputs/43fa74c718/shot2.mp4"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Slow camera push toward three red mugs. No people, hands or new objects.",
+                "Hold the framing."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "keyframe_job": "85cecc03ef",
+            "preparation_graph": "1a6ee07a305709549056feddc35b6cc4f4d2bbb787fc4cf41ac6881a28d5e7fa",
+            "starter_sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+            "shot_index": 1,
+            "graph_inputs": {
+              "INIT_IMAGE": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "85cecc03ef",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "forge_photo",
+          "prompt_id": "1",
+          "qa": {
+            "ok": true
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973553.280229,
+            "media_kind": "image",
+            "workflow": "builtin:flux2_txt2img",
+            "workflow_sha256": "",
+            "resolved_graph_sha256": "1a6ee07a305709549056feddc35b6cc4f4d2bbb787fc4cf41ac6881a28d5e7fa",
+            "model": "flux-2-klein-4b-Q5_K_M.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 1,
+            "seed": 193205356,
+            "steps": 8,
+            "cfg": 1.2,
+            "reference_fingerprints": {
+              "starter_0": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "sref_47a9fca0": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+              "REF_IMAGE_1": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "REF_IMAGE_2": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f"
+            },
+            "mandatory_locks": [
+              "req_1_object_quantities",
+              "req_2_exclusion"
+            ]
+          },
+          "media": [
+            {
+              "kind": "image",
+              "width": 832,
+              "height": 480,
+              "frames": 1,
+              "duration_s": null,
+              "sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+              "path": "/home/test/app/runs/outputs/85cecc03ef/prepared.png"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Slow camera push toward three red mugs. No people, hands or new objects.",
+                "Hold the framing."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "prepare",
+            "shot_index": 1,
+            "graph_inputs": {
+              "REF_IMAGE_1": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "REF_IMAGE_2": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "319a260121",
+          "status": "cancelled",
+          "phase": "cancelled",
+          "error": "",
+          "action": "scene",
+          "prompt_id": null,
+          "qa": {},
+          "contract": {},
+          "media": [],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Slow camera push toward three red mugs. No people, hands or new objects."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "starter_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+            "shot_index": 1,
+            "graph_inputs": {
+              "INIT_IMAGE": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "02c8760842",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "scene",
+          "prompt_id": "3",
+          "qa": {
+            "ok": true,
+            "scene": "joined",
+            "shots": 2
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973556.8332794,
+            "media_kind": "video",
+            "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+            "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+            "resolved_graph_sha256": "5c892fc028073b0d12f4e124e615b692531b6a00588a6a7b5168d470b76b7b42",
+            "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 81,
+            "seed": 190123568,
+            "steps": 4,
+            "cfg": 1.0,
+            "reference_fingerprints": {
+              "starter_0": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3",
+              "end_frame_0": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+              "INIT_IMAGE": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3",
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91"
+            },
+            "mandatory_locks": [
+              "req_1_object_quantities",
+              "req_2_exclusion"
+            ]
+          },
+          "media": [
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 161,
+              "duration_s": 10.0625,
+              "sha256": "25313979de2c0829b7fc4edde51476e071f0f4933555b365879401b84bccac64",
+              "path": "/home/test/app/runs/outputs/02c8760842/scene_02c8760842.mp4"
+            },
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "duration_s": 5.0625,
+              "sha256": "7d68b6f6819f787b48634b503a07957bfa71158f4ceeb02d1b4dd78eb2a64f33",
+              "path": "/home/test/app/runs/outputs/02c8760842/shot3.mp4"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Slow camera push toward three red mugs. No people, hands or new objects.",
+                "Hold the framing."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "keyframe_job": "85cecc03ef",
+            "preparation_graph": "1a6ee07a305709549056feddc35b6cc4f4d2bbb787fc4cf41ac6881a28d5e7fa",
+            "starter_sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+            "shot_index": 2,
+            "graph_inputs": {
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+              "INIT_IMAGE": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3"
+            },
+            "chain_from": "43fa74c718"
+          }
+        }
+      ]
+    },
+    "removal": {
+      "result": {
+        "executables": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "graph_sha": [
+          "04e9a1765ed9d255dffcc028b019ef4fc2f28a81756883f418aba31a7bbbe6c7",
+          "b8acefd3b321f5ffd078c420880642537f2b9d7cabfeb807a9fba3609dcefc19",
+          "1840374c52720357ce8f6f9487a4045d267c1fb7287f161695381a7800f5cf3e"
+        ],
+        "keyframe_hash": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+        "post_count": 3,
+        "joined": {
+          "width": 832,
+          "height": 480,
+          "nb_frames": "161"
+        }
+      },
+      "requests": {
+        "1": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "flux-2-klein-4b-Q5_K_M.gguf"
+              }
+            },
+            "2": {
+              "class_type": "CLIPLoaderGGUF",
+              "inputs": {
+                "clip_name": "Qwen3-4B-Q5_K_M.gguf",
+                "type": "flux2"
+              }
+            },
+            "3": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "flux2-vae.safetensors"
+              }
+            },
+            "4": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects.",
+                "clip": [
+                  "2",
+                  0
+                ]
+              }
+            },
+            "5": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "text": "text, words, letters, numbers, typography, captions, labels, signage, logo, watermark, blurry, distorted face, extra fingers, bad anatomy",
+                "clip": [
+                  "2",
+                  0
+                ]
+              }
+            },
+            "6": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_photo-forge-64ab8ee5_ref_image_1_front.png"
+              }
+            },
+            "7": {
+              "class_type": "ImageScaleToTotalPixels",
+              "inputs": {
+                "image": [
+                  "6",
+                  0
+                ],
+                "upscale_method": "lanczos",
+                "megapixels": 0.65,
+                "resolution_steps": 16
+              }
+            },
+            "8": {
+              "class_type": "VAEEncode",
+              "inputs": {
+                "pixels": [
+                  "7",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ]
+              }
+            },
+            "9": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "4",
+                  0
+                ],
+                "latent": [
+                  "8",
+                  0
+                ]
+              }
+            },
+            "10": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "5",
+                  0
+                ],
+                "latent": [
+                  "8",
+                  0
+                ]
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_photo-forge-64ab8ee5_ref_image_2_side.png"
+              }
+            },
+            "12": {
+              "class_type": "ImageScaleToTotalPixels",
+              "inputs": {
+                "image": [
+                  "11",
+                  0
+                ],
+                "upscale_method": "lanczos",
+                "megapixels": 0.65,
+                "resolution_steps": 16
+              }
+            },
+            "13": {
+              "class_type": "VAEEncode",
+              "inputs": {
+                "pixels": [
+                  "12",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ]
+              }
+            },
+            "14": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "9",
+                  0
+                ],
+                "latent": [
+                  "13",
+                  0
+                ]
+              }
+            },
+            "15": {
+              "class_type": "ReferenceLatent",
+              "inputs": {
+                "conditioning": [
+                  "10",
+                  0
+                ],
+                "latent": [
+                  "13",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "EmptySD3LatentImage",
+              "inputs": {
+                "width": 832,
+                "height": 480,
+                "batch_size": 1
+              }
+            },
+            "17": {
+              "class_type": "Flux2Scheduler",
+              "inputs": {
+                "steps": 8,
+                "width": 832,
+                "height": 480
+              }
+            },
+            "18": {
+              "class_type": "RandomNoise",
+              "inputs": {
+                "noise_seed": 1693265133
+              }
+            },
+            "19": {
+              "class_type": "KSamplerSelect",
+              "inputs": {
+                "sampler_name": "euler"
+              }
+            },
+            "20": {
+              "class_type": "CFGGuider",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "positive": [
+                  "14",
+                  0
+                ],
+                "negative": [
+                  "15",
+                  0
+                ],
+                "cfg": 1.2
+              }
+            },
+            "21": {
+              "class_type": "SamplerCustomAdvanced",
+              "inputs": {
+                "noise": [
+                  "18",
+                  0
+                ],
+                "guider": [
+                  "20",
+                  0
+                ],
+                "sampler": [
+                  "19",
+                  0
+                ],
+                "sigmas": [
+                  "17",
+                  0
+                ],
+                "latent_image": [
+                  "16",
+                  0
+                ]
+              }
+            },
+            "22": {
+              "class_type": "VAEDecodeTiled",
+              "inputs": {
+                "samples": [
+                  "21",
+                  0
+                ],
+                "vae": [
+                  "3",
+                  0
+                ],
+                "tile_size": 512,
+                "overlap": 64,
+                "temporal_size": 64,
+                "temporal_overlap": 8
+              }
+            },
+            "23": {
+              "class_type": "SaveImage",
+              "inputs": {
+                "images": [
+                  "22",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/forge_studio-forge"
+              }
+            }
+          },
+          "client_id": "34b240f7474e48db8a742c648d3ec0e2"
+        },
+        "2": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+              }
+            },
+            "2": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+              }
+            },
+            "3": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (high)"
+              }
+            },
+            "4": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "2",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (low)"
+              }
+            },
+            "5": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "3",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "6": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "4",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "7": {
+              "class_type": "CLIPLoader",
+              "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default"
+              }
+            },
+            "8": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              },
+              "_meta": {
+                "title": "Positive prompt"
+              }
+            },
+            "9": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, labels, tape, bands, new objects"
+              },
+              "_meta": {
+                "title": "Negative prompt (no effect at CFG 1)"
+              }
+            },
+            "10": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "wan_2.1_vae.safetensors"
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-59986656_init_image_prepared.png"
+              },
+              "_meta": {
+                "title": "Start photo"
+              }
+            },
+            "12": {
+              "class_type": "WanImageToVideo",
+              "inputs": {
+                "positive": [
+                  "8",
+                  0
+                ],
+                "negative": [
+                  "9",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ],
+                "start_image": [
+                  "11",
+                  0
+                ],
+                "width": 832,
+                "height": 480,
+                "length": 81,
+                "batch_size": 1
+              }
+            },
+            "13": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "5",
+                  0
+                ],
+                "add_noise": "enable",
+                "noise_seed": 1058385014,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "12",
+                  2
+                ],
+                "start_at_step": 0,
+                "end_at_step": 2,
+                "return_with_leftover_noise": "enable"
+              },
+              "_meta": {
+                "title": "Steps 1-2 (high-noise expert)"
+              }
+            },
+            "14": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "6",
+                  0
+                ],
+                "add_noise": "disable",
+                "noise_seed": 1058385014,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "13",
+                  0
+                ],
+                "start_at_step": 2,
+                "end_at_step": 4,
+                "return_with_leftover_noise": "disable"
+              },
+              "_meta": {
+                "title": "Steps 3-4 (low-noise expert)"
+              }
+            },
+            "15": {
+              "class_type": "VAEDecode",
+              "inputs": {
+                "samples": [
+                  "14",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "CreateVideo",
+              "inputs": {
+                "images": [
+                  "15",
+                  0
+                ],
+                "fps": 16
+              }
+            },
+            "17": {
+              "class_type": "SaveVideo",
+              "inputs": {
+                "video": [
+                  "16",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                "format": "mp4",
+                "format.codec": "h264"
+              }
+            }
+          },
+          "client_id": "095c06a2ea494addaf8d17a850003e28"
+        },
+        "3": {
+          "prompt": {
+            "1": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B high-noise expert (GGUF)"
+              }
+            },
+            "2": {
+              "class_type": "UnetLoaderGGUF",
+              "inputs": {
+                "unet_name": "Wan2.2-I2V-A14B-LowNoise-Q4_K_S.gguf"
+              },
+              "_meta": {
+                "title": "Wan 2.2 I2V 14B low-noise expert (GGUF)"
+              }
+            },
+            "3": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "1",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_high.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (high)"
+              }
+            },
+            "4": {
+              "class_type": "LoraLoaderModelOnly",
+              "inputs": {
+                "model": [
+                  "2",
+                  0
+                ],
+                "lora_name": "wan2.2_i2v_lightning_4step_low.safetensors",
+                "strength_model": 1.0
+              },
+              "_meta": {
+                "title": "Lightning 4-step LoRA (low)"
+              }
+            },
+            "5": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "3",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "6": {
+              "class_type": "ModelSamplingSD3",
+              "inputs": {
+                "model": [
+                  "4",
+                  0
+                ],
+                "shift": 5.0
+              }
+            },
+            "7": {
+              "class_type": "CLIPLoader",
+              "inputs": {
+                "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+                "type": "wan",
+                "device": "default"
+              }
+            },
+            "8": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "Continue from the preceding final frame with the completed change intact. Retain the specified final appearance: clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              },
+              "_meta": {
+                "title": "Positive prompt"
+              }
+            },
+            "9": {
+              "class_type": "CLIPTextEncode",
+              "inputs": {
+                "clip": [
+                  "7",
+                  0
+                ],
+                "text": "blurry, distorted face, extra fingers, morphing, flicker, text, watermark, frozen still image, labels, tape, bands, new objects"
+              },
+              "_meta": {
+                "title": "Negative prompt (no effect at CFG 1)"
+              }
+            },
+            "10": {
+              "class_type": "VAELoader",
+              "inputs": {
+                "vae_name": "wan_2.1_vae.safetensors"
+              }
+            },
+            "11": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-04c7cc45_init_image_43694a0596.png"
+              },
+              "_meta": {
+                "title": "Start photo"
+              }
+            },
+            "12": {
+              "class_type": "WanFirstLastFrameToVideo",
+              "inputs": {
+                "positive": [
+                  "8",
+                  0
+                ],
+                "negative": [
+                  "9",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ],
+                "start_image": [
+                  "11",
+                  0
+                ],
+                "width": 832,
+                "height": 480,
+                "length": 81,
+                "batch_size": 1,
+                "end_image": [
+                  "18",
+                  0
+                ]
+              }
+            },
+            "13": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "5",
+                  0
+                ],
+                "add_noise": "enable",
+                "noise_seed": 1997357631,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "12",
+                  2
+                ],
+                "start_at_step": 0,
+                "end_at_step": 2,
+                "return_with_leftover_noise": "enable"
+              },
+              "_meta": {
+                "title": "Steps 1-2 (high-noise expert)"
+              }
+            },
+            "14": {
+              "class_type": "KSamplerAdvanced",
+              "inputs": {
+                "model": [
+                  "6",
+                  0
+                ],
+                "add_noise": "disable",
+                "noise_seed": 1997357631,
+                "steps": 4,
+                "cfg": 1.0,
+                "sampler_name": "euler",
+                "scheduler": "simple",
+                "positive": [
+                  "12",
+                  0
+                ],
+                "negative": [
+                  "12",
+                  1
+                ],
+                "latent_image": [
+                  "13",
+                  0
+                ],
+                "start_at_step": 2,
+                "end_at_step": 4,
+                "return_with_leftover_noise": "disable"
+              },
+              "_meta": {
+                "title": "Steps 3-4 (low-noise expert)"
+              }
+            },
+            "15": {
+              "class_type": "VAEDecode",
+              "inputs": {
+                "samples": [
+                  "14",
+                  0
+                ],
+                "vae": [
+                  "10",
+                  0
+                ]
+              }
+            },
+            "16": {
+              "class_type": "CreateVideo",
+              "inputs": {
+                "images": [
+                  "15",
+                  0
+                ],
+                "fps": 16
+              }
+            },
+            "17": {
+              "class_type": "SaveVideo",
+              "inputs": {
+                "video": [
+                  "16",
+                  0
+                ],
+                "filename_prefix": "avatar_v2/studio_forge_scene_studio-forge",
+                "format": "mp4",
+                "format.codec": "h264"
+              }
+            },
+            "18": {
+              "class_type": "LoadImage",
+              "inputs": {
+                "image": "avatar_v2_studio-forge_scene-local-04c7cc45_last_frame_end.png"
+              }
+            }
+          },
+          "client_id": "efdbd45c050544bd9e92bc2101b7e802"
+        }
+      },
+      "history": [
+        {
+          "id": "557ce823d0",
+          "status": "cancelled",
+          "phase": "cancelled",
+          "error": "",
+          "action": "scene",
+          "prompt_id": null,
+          "qa": {},
+          "contract": {},
+          "media": [],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "starter_sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+            "shot_index": 1,
+            "graph_inputs": {
+              "INIT_IMAGE": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "7e2f250c23",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "forge_photo",
+          "prompt_id": "1",
+          "qa": {
+            "ok": true
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973553.2627347,
+            "media_kind": "image",
+            "workflow": "builtin:flux2_txt2img",
+            "workflow_sha256": "",
+            "resolved_graph_sha256": "04e9a1765ed9d255dffcc028b019ef4fc2f28a81756883f418aba31a7bbbe6c7",
+            "model": "flux-2-klein-4b-Q5_K_M.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 1,
+            "seed": 1693265133,
+            "steps": 8,
+            "cfg": 1.2,
+            "reference_fingerprints": {
+              "starter_0": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "sref_b8d3726d": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+              "REF_IMAGE_1": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "REF_IMAGE_2": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f"
+            },
+            "mandatory_locks": [
+              "req_1_exclusion",
+              "req_2_complex_nl",
+              "req_3_complex_nl",
+              "req_4_complex_nl"
+            ]
+          },
+          "media": [
+            {
+              "kind": "image",
+              "width": 832,
+              "height": 480,
+              "frames": 1,
+              "duration_s": null,
+              "sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+              "path": "/home/test/app/runs/outputs/7e2f250c23/prepared.png"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects.",
+                "Continue from the preceding final frame with the completed change intact. Retain the specified final appearance: clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "prepare",
+            "shot_index": 1,
+            "graph_inputs": {
+              "REF_IMAGE_1": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+              "REF_IMAGE_2": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "f8fe0da9d5",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "scene",
+          "prompt_id": "2",
+          "qa": {
+            "ok": true
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973555.2561452,
+            "media_kind": "video",
+            "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+            "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+            "resolved_graph_sha256": "b8acefd3b321f5ffd078c420880642537f2b9d7cabfeb807a9fba3609dcefc19",
+            "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 81,
+            "seed": 1058385014,
+            "steps": 4,
+            "cfg": 1.0,
+            "reference_fingerprints": {
+              "starter_0": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+              "INIT_IMAGE": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30"
+            },
+            "mandatory_locks": [
+              "req_1_exclusion",
+              "req_2_complex_nl",
+              "req_3_complex_nl",
+              "req_4_complex_nl"
+            ]
+          },
+          "media": [
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "duration_s": 5.0625,
+              "sha256": "bef7dbcb799ad4e0f567e9952744a70fca61244daf6d6cf0dea2b589e683ed4d",
+              "path": "/home/test/app/runs/outputs/f8fe0da9d5/shot2.mp4"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects.",
+                "Continue from the preceding final frame with the completed change intact. Retain the specified final appearance: clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "keyframe_job": "7e2f250c23",
+            "preparation_graph": "04e9a1765ed9d255dffcc028b019ef4fc2f28a81756883f418aba31a7bbbe6c7",
+            "starter_sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+            "shot_index": 1,
+            "graph_inputs": {
+              "INIT_IMAGE": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30"
+            },
+            "chain_from": null
+          }
+        },
+        {
+          "id": "43694a0596",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "action": "scene",
+          "prompt_id": "3",
+          "qa": {
+            "ok": true,
+            "scene": "joined",
+            "shots": 2
+          },
+          "contract": {
+            "contract_version": "1.0",
+            "frozen_at": 1795973556.620626,
+            "media_kind": "video",
+            "workflow": "/src/workflows/wan22_i2v_14b_gguf_api.json",
+            "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+            "resolved_graph_sha256": "1840374c52720357ce8f6f9487a4045d267c1fb7287f161695381a7800f5cf3e",
+            "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "width": 832,
+            "height": 480,
+            "frames": 81,
+            "seed": 1997357631,
+            "steps": 4,
+            "cfg": 1.0,
+            "reference_fingerprints": {
+              "starter_0": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3",
+              "end_frame_0": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+              "INIT_IMAGE": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3",
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91"
+            },
+            "mandatory_locks": [
+              "req_1_exclusion",
+              "req_2_complex_nl",
+              "req_3_complex_nl",
+              "req_4_complex_nl"
+            ]
+          },
+          "media": [
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 161,
+              "duration_s": 10.0625,
+              "sha256": "25313979de2c0829b7fc4edde51476e071f0f4933555b365879401b84bccac64",
+              "path": "/home/test/app/runs/outputs/43694a0596/scene_43694a0596.mp4"
+            },
+            {
+              "kind": "video",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "duration_s": 5.0625,
+              "sha256": "7d68b6f6819f787b48634b503a07957bfa71158f4ceeb02d1b4dd78eb2a64f33",
+              "path": "/home/test/app/runs/outputs/43694a0596/shot3.mp4"
+            }
+          ],
+          "provenance": {
+            "spec": {
+              "references": [
+                {
+                  "role": "primary_starter",
+                  "path": "/home/test/outputs/front.png",
+                  "sha256": "57dc71f658667bf4765f70bda18638d06a90fbc3b9dbfa50914edad4a4c333d7",
+                  "locked": true
+                },
+                {
+                  "role": "right_side",
+                  "path": "/home/test/outputs/side.png",
+                  "sha256": "cac2718140380cbd3bb75bf9f00acf8527a6393925e26f9c4906fd41cc2e5d5f",
+                  "locked": true
+                },
+                {
+                  "role": "end_keyframe",
+                  "path": "/home/test/outputs/end.png",
+                  "sha256": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+                  "locked": true
+                }
+              ],
+              "excluded_views": [],
+              "shots": [
+                "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects.",
+                "Continue from the preceding final frame with the completed change intact. Retain the specified final appearance: clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+              ],
+              "narration_id": "",
+              "preservation": {
+                "preserve_identity": true,
+                "preserve_appearance": true,
+                "preserve_wardrobe": true
+              },
+              "guided": null,
+              "shape": "wide",
+              "shot_plan": null,
+              "photo_model": "4b",
+              "video_model": "a14b",
+              "editor": "make"
+            },
+            "stage": "video",
+            "keyframe_job": "7e2f250c23",
+            "preparation_graph": "04e9a1765ed9d255dffcc028b019ef4fc2f28a81756883f418aba31a7bbbe6c7",
+            "starter_sha256": "90328c4a24f3a09d7c616879ec8970f29e2e3276f2f7313863a6cb564e46fe30",
+            "shot_index": 2,
+            "graph_inputs": {
+              "LAST_FRAME": "9463ebf7ff17583a5fff53cd182624fd5cb78e3d17a94446ed6ff4598413bc91",
+              "INIT_IMAGE": "7a7f2793e8e213e5148d8f4a67099c9ef6066b1c4835619f03d2f669eeba2fa3"
+            },
+            "chain_from": "f8fe0da9d5"
+          }
+        }
+      ]
+    }
+  }
+}
