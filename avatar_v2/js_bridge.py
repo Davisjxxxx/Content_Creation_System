@@ -20,7 +20,7 @@ from .render_queue import AdmissionIndeterminate
 
 JS_API_METHODS: tuple[str, ...] = (
     # The simple Studio app (Make / My stuff / Settings) calls exactly these.
-    "cancel_queue_item", "character_profiles", "choose_files", "comfyui_start", "comfyui_stop", "engine_status", "forge_go",
+    "cancel_queue_item", "character_profiles", "choose_files", "comfyui_start", "comfyui_stop", "engine_status", "forge_go", "plan_video_shots", "video_scene",
     "forge_price", "forge_state", "get_state", "open_output_dir",
     "open_path", "pick_local_images", "runway_check", "runway_save_key", "save_settings",
     "script_control", "script_select",

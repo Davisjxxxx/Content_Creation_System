@@ -27,6 +27,7 @@ from .reference_picker import LocalReferenceManager, validate_local_image
 
 SubjectReferenceRole = Literal[
     "primary_starter",
+    "end_keyframe",
     "face_identity",
     "front_body",
     "back_body",
@@ -35,6 +36,8 @@ SubjectReferenceRole = Literal[
     "front_three_quarter",
     "rear_three_quarter",
     "appearance_wardrobe",
+    "object_detail",
+    "environment",
 ]
 
 ViewOrientation = Literal[
@@ -54,7 +57,10 @@ NON_3D_RECONSTRUCTION_NOTE = (
 )
 
 ROLE_CATALOG: tuple[dict[str, Any], ...] = (
+    {"id": "end_keyframe", "label": "Ending picture", "orientation": "composition", "singular": True, "kind": "endpoint"},
     {"id": "primary_starter", "label": "Primary starter image", "orientation": "composition", "singular": True, "kind": "starter"},
+    {"id": "object_detail", "label": "Object detail", "orientation": "detail", "singular": False, "kind": "subject"},
+    {"id": "environment", "label": "Environment", "orientation": "composition", "singular": False, "kind": "subject"},
     {"id": "face_identity", "label": "Facial identity", "orientation": "front", "singular": False, "kind": "subject"},
     {"id": "front_body", "label": "Front body", "orientation": "front", "singular": True, "kind": "subject"},
     {"id": "back_body", "label": "Back body", "orientation": "back", "singular": True, "kind": "subject"},
@@ -66,7 +72,7 @@ ROLE_CATALOG: tuple[dict[str, Any], ...] = (
 )
 
 ROLE_BY_ID: dict[str, dict[str, Any]] = {entry["id"]: entry for entry in ROLE_CATALOG}
-SUPPLEMENTAL_ROLE_IDS: tuple[str, ...] = tuple(entry["id"] for entry in ROLE_CATALOG if entry["id"] != "primary_starter")
+SUPPLEMENTAL_ROLE_IDS: tuple[str, ...] = tuple(entry["id"] for entry in ROLE_CATALOG if entry["kind"] == "subject")
 
 
 class SubjectReferenceItem(BaseModel):
@@ -229,6 +235,8 @@ class SubjectReferenceSet(BaseModel):
                 workflow="multi_reference",
                 require_authorization=require_authorization,
             )
+            if item.asset_fingerprint and item.asset_fingerprint != info["sha256"]:
+                raise ValueError("Selected reference changed during staging. Relink the file.")
             staged_refs.append(
                 item.model_copy(
                     update={
@@ -403,6 +411,7 @@ class CharacterProfile(BaseModel):
     profile_id: str = Field(default_factory=lambda: f"char_{secrets.token_hex(5)}")
     name: str
     reference_set: SubjectReferenceSet = Field(default_factory=SubjectReferenceSet)
+    ending_picture: SubjectReferenceItem | None = None
     appearance_attributes: dict[str, str] = Field(default_factory=dict)
     locked_attributes: list[str] = Field(default_factory=list)
     notes: str = ""

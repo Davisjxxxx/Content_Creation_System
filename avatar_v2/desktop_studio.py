@@ -48,7 +48,8 @@ from .ownership import (
     write_json_atomic,
 )
 from .policy import depicts_minor
-from .presenter import MOTION_REALISM, NO_TEXT, compile_presenter_prompt
+from .presenter import compile_presenter_prompt
+from . import scene_planner, video_scene
 from .prompt_compilers import compile_prompt_for_model
 from .prompt_library import build_spec_from_guided_payload, guided_ui_payload
 from .providers import runway as runway_api
@@ -64,6 +65,7 @@ from .script_runner import SandboxUnavailableError, ScriptRunManager
 from .secret_store import secret_status
 from .subject_references import (
     ROLE_CATALOG,
+    SUPPLEMENTAL_ROLE_IDS,
     CharacterProfile,
     CharacterProfileStore,
     SubjectReferenceItem,
@@ -442,6 +444,8 @@ class StudioMixin:
                 ]
                 if isinstance(rset.get("starter_image"), dict) and rset["starter_image"].get("path"):
                     refs_to_check.append(rset["starter_image"])
+                if prof.get("ending_picture"):
+                    refs_to_check.append(prof["ending_picture"])
                 for ref_entry in refs_to_check:
                     rpath = Path(str(ref_entry["path"])).expanduser()
                     saved_fp = str(ref_entry.get("asset_fingerprint") or "").strip()
@@ -461,7 +465,8 @@ class StudioMixin:
                 prof["has_changed_references"] = has_changed
                 prof["has_missing_references"] = has_missing
                 if ok_paths:
-                    mgr.register_selected(ok_paths, workflow="multi_reference")
+                    for approved in ok_paths:
+                        mgr.register_selected([approved], workflow="multi_reference")
             return {"ok": True, "profiles": profiles}
 
         if action == "delete":
@@ -527,6 +532,13 @@ class StudioMixin:
                 "appearance_attributes": dict(opts.get("appearance_attributes") or {}),
                 "locked_attributes": list(opts.get("locked_attributes") or []),
             }
+            if opts.get("end_image"):
+                end = mgr.authorize_existing(opts["end_image"], workflow="image_to_video")
+                if not end.ok:
+                    return {"ok": False, "error": end.error}
+                profile_kwargs["ending_picture"] = SubjectReferenceItem(
+                    role="end_keyframe", path=end.path, asset_fingerprint=end.sha256,
+                    width=end.width, height=end.height)
             if opts.get("profile_id"):
                 profile_kwargs["profile_id"] = str(opts["profile_id"])
             try:
@@ -1092,14 +1104,13 @@ class StudioMixin:
         }
         avatar, shot = self._models_from_payload({"avatar": avatar_payload, "shot": shot_payload})
         job = build_job(avatar, shot)
-        if self._is_presenter_image(image):
+        if verbatim or action in {"scene", "forge_scene"}:
+            prompt = text
+        elif self._is_presenter_image(image):
             # Budget covers identity, realism and camera blocks plus the whole description (up to the 4000-char sanity cap).
             prompt, _dropped = compile_presenter_prompt(avatar, shot, budget=5000, motion=True)
-        elif verbatim:
-            # The Free builder sends the user's words exactly as written; no baked-in wording.
+        else:
             prompt = text
-        else:  # some other picture: describe the motion only, never the presenter's identity
-            prompt = f"{text if text.endswith(('.', '!', '?')) else text + '.'} {MOTION_REALISM} {NO_TEXT}"
         job.prompt = prompt
         placeholders = (
             local_engine.model_placeholders()
@@ -1114,7 +1125,8 @@ class StudioMixin:
             {
                 "PROMPT": prompt,
                 "INIT_IMAGE": image,
-                "WAN_NEGATIVE": local_engine.NEGATIVE,
+                "INIT_IMAGE_SHA256": sha256_file(image),
+                "WAN_NEGATIVE": ", ".join([local_engine.NEGATIVE, *scene_planner.exclusions(text)]),
                 "WAN_CLIP_DEVICE": ob.vram_mode_choice(vram_mode) == "cpu_offload" and "cpu" or "default",
                 "WAN_WIDTH": width,
                 "WAN_HEIGHT": height,
@@ -1192,6 +1204,9 @@ class StudioMixin:
                 verbatim=verbatim,
                 label=f"Scene · shot {index} of {len(shots)} · your GPU",
             )
+            item.job.asset_map["WAN_NEGATIVE"] = ", ".join(dict.fromkeys([
+                local_engine.NEGATIVE, *scene_planner.exclusions(shots[0]), *scene_planner.exclusions(text)
+            ]))
             if items:
                 item.chain_from_previous = True
                 item.runtime["chain_from_id"] = items[-1].id
@@ -1266,6 +1281,8 @@ class StudioMixin:
 
     def studio_go(self, options: dict[str, Any]) -> dict[str, Any]:
         """Start a Studio action right away (no confirmation step)."""
+        if in_js_bridge() and (options or {}).get("action") == "scene":
+            return self.video_scene({**options, "operation": "submit", "editor": "make"})
         options = dict(options or {})
         action = str(options.get("action") or "")
         if action == "scene" or (action == "move" and options.get("engine") == "local"):
@@ -1730,7 +1747,7 @@ class StudioMixin:
             raise ValueError(f'People shown have to be adults (18+). Remove "{phrase}" from the description.')
         model = ob.PHOTO_MODELS[photo_model]
         chosen_shape = _choice(shape, ob.PHOTO_SHAPES, "portrait")
-        width, height = ob.PHOTO_SHAPES[chosen_shape]
+        width, height = (extra_runtime or {}).get("keyframe_dimensions", ob.PHOTO_SHAPES[chosen_shape])
         preset = self.brand_instructor_preset()
         avatar_payload = {**preset["avatar"], "identity_refs": [], "hair_refs": [], "wardrobe_refs": []}
         shot_payload = {
@@ -1917,7 +1934,7 @@ class StudioMixin:
             "engine_state": engine["state"],
             "engine_message": engine["message"],
             "guided": guided_ui_payload("all"),
-            "reference_roles": [r for r in ROLE_CATALOG if r["id"] != "primary_starter"],
+            "reference_roles": [r for r in ROLE_CATALOG if r["id"] in SUPPLEMENTAL_ROLE_IDS],
             "character_profiles": self._character_profile_store().list_profiles(),
             "local_vlm_inspection": bool(settings.get("local_vlm_inspection", False)),
             "local_auto_correct": bool(settings.get("local_auto_correct", False)),
@@ -1966,7 +1983,7 @@ class StudioMixin:
                 raise ValueError("That start picture isn't on this computer anymore.")
             photos = ob.inspect(self._settings())
             model_info = (photos.get("models") or {}).get(photo_model)
-            if model_info is None or model_info.get("missing_models"):
+            if (action == "photo" or not image) and (model_info is None or model_info.get("missing_models")):
                 raise ValueError(
                     f"The {model_info['label'] if model_info else photo_model} image model isn't installed yet. "
                     "Run scripts/setup_offline_builder.sh."
@@ -2012,7 +2029,27 @@ class StudioMixin:
             "needs_talker": False,
         }
 
+    def plan_video_shots(self, shots, locked_attributes=None):
+        try:
+            return {"ok": True, **scene_planner.plan_shots(shots, locked_attributes=locked_attributes,
+                                                          choose=scene_planner.local_phase_choice)}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def video_scene(self, options):
+        try:
+            return video_scene.request(self, options, _desktop().HISTORY_DIR)
+        except (ValueError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+
     def forge_go(self, options: dict[str, Any]) -> dict[str, Any]:
+        if (in_js_bridge() and options.get("action") == "scene"
+                and (options.get("subject_references") or {}).get("references")):
+            return self.video_scene({**options, "operation": "submit", "editor": "forge",
+                                     "shots": options.get("shots") or [options.get("prompt", "")]})
+        return self._forge_submit(options)
+
+    def _forge_submit(self, options, *, scene_context=None):
         """Start a Free builder action right away (no confirmation step)."""
         options = dict(options or {})
         action = "scene" if str(options.get("action") or "") == "scene" else "photo"
@@ -2050,7 +2087,7 @@ class StudioMixin:
             if action == "photo":
                 raw_user_prompt = prompt
                 photo_shape = _choice(shape, ob.PHOTO_SHAPES, "portrait")
-                photo_width, photo_height = ob.PHOTO_SHAPES[photo_shape]
+                photo_width, photo_height = (local_engine.SHAPES[shape] if scene_context else ob.PHOTO_SHAPES[photo_shape])
                 guided_spec = None
                 if guided:
                     g_dict = dict(guided)
@@ -2107,6 +2144,7 @@ class StudioMixin:
                     ver_record = None
                 settings_now = self._settings()
                 opt_extra: dict[str, Any] = {
+                    **({"keyframe_dimensions": (photo_width, photo_height)} if scene_context else {}),
                     "guided_mode": bool(guided),
                     "reference_selection": ref_selection_meta,
                     "verification_record": ver_record,
@@ -2219,7 +2257,7 @@ class StudioMixin:
                 photo_minutes = ob.PHOTO_MODELS[photo_model]["estimated_minutes"]
                 if image:
                     items = self._studio_scene_items(
-                        {"image": image, "shots": shots, "shape": shape},
+                        {"image": image, "shots": shots, "shape": shape, "narration_id": options.get("narration_id")},
                         video_model=video_model,
                         vram_mode=vram_mode,
                         action="forge_scene",
@@ -2340,10 +2378,14 @@ class StudioMixin:
                     two_stage = True
             # F13 / F03 / RC-19: Durably pin ALL staged references (including deferred end_image!) BEFORE queue admission!
             mgr_pin = self._reference_manager()
-            for it in items:
+            for shot_index, it in enumerate(items):
+                if scene_context:
+                    video_scene.bind_item(it, scene_context, shot_index, len(items))
                 for rk in ("INIT_IMAGE", "LAST_FRAME", "REF_IMAGE_1", "REF_IMAGE_2", "REF_IMAGE_3", "REF_IMAGE_4"):
                     rv = it.job.asset_map.get(rk)
                     if rv:
+                        bound = (it.runtime.get("scene_provenance") or {}).get("graph_inputs") or {}
+                        it.job.asset_map[rk + "_SHA256"] = bound.get(rk) or sha256_file(rv)
                         mgr_pin.pin_staged(str(rv), it.id)
                 deferred_end = str(((it.runtime.get("forge_scene") or {}).get("staged_end_image")) or "").strip()
                 if deferred_end:

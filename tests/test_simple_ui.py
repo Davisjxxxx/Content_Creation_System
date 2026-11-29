@@ -50,7 +50,7 @@ def test_every_image_recipe_picks_any_picture_from_my_stuff():
         assert picker in HTML  # video, scene, photos and act-it-out all have a start-photo picker
     assert "Choose from My stuff" in HTML  # the full library is one tap away, never dumped into the step
     assert "No presenter is set — pick the photo to start from" in HTML  # blank slate when no master exists
-    assert "{requirePick:true}" in HTML and "Pick the photo to start from:" in HTML  # the scene never auto-loads a picture
+    assert "requirePick:true" in HTML and "Pick the photo to start from:" in HTML  # the scene never auto-loads a picture
     assert "Change…" in HTML and "hide every other picture" in HTML  # after picking, the other pictures collapse away
     assert "Detach her master photo reference" in HTML  # RC-02: presenter master Remove detaches without deleting external originals
     assert "studio_avatar_delete" in HTML and "Remove this avatar so it is no longer an option" in HTML  # bad avatars can go
@@ -61,6 +61,6 @@ def test_scene_and_motion_descriptions_have_no_short_character_cap():
     assert 'maxlength="600"' not in HTML  # "What happens" / shot descriptions are never cut at a short limit
 
 
-def test_scene_goes_to_twelve_shots_with_a_full_video_template():
-    assert "st.sceneShots.length>=12" in HTML and "Fill in a full-video template" in HTML
-    assert "SCENE_TEMPLATE" in HTML and "starts from the previous shot's last frame" in HTML
+def test_scene_keeps_twelve_shot_limit_and_expands_owner_instructions():
+    assert "st.sceneShots.length>=12" in HTML and "Fill in a full video" in HTML
+    assert "SCENE_TEMPLATE" not in HTML and "api.plan_video_shots" in HTML

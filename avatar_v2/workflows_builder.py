@@ -117,8 +117,9 @@ def with_wan_end_frame(graph: dict[str, Any], end_image_name: str) -> dict[str, 
             inputs["end_image"] = _link(end_node_id)
             updated[node_id] = {**node, "class_type": "WanFirstLastFrameToVideo", "inputs": inputs}
             upgraded = True
-    if upgraded:
-        updated[end_node_id] = _node("LoadImage", image=end_clean)
+    if not upgraded:
+        raise ValueError("Selected workflow cannot condition on an ending picture.")
+    updated[end_node_id] = _node("LoadImage", image=end_clean)
     return updated
 
 

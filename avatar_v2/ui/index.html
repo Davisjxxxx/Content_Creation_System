@@ -272,11 +272,11 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
     <button class="back" onclick="openRecipe(null)">← All recipes</button>
     <div class="rhead"><span class="ic">🎞</span><div><h2>Video scene</h2><p class="lead">A longer scene made offline on your GPU, free: up to 12 shots in a row (about a minute), each one continuing from where the last one ended, joined into one video.</p></div></div>
     <ol class="steps">
-      <li><span class="n">1</span><div><h4>Start picture</h4><div class="thumbs" id="sceneImages"></div><p class="tiny">Pick the picture to start from — nothing is chosen for you. Or open any picture in My stuff and choose "Make a scene from this".</p></div></li>
-      <li><span class="n">2</span><div><h4>What happens, shot by shot <small>(about 5 seconds each)</small></h4><div class="shots" id="sceneShots"></div><div class="row" style="margin-top:8px"><button class="mini" id="sceneAdd" onclick="sceneAddShot()">+ Add a shot</button><button class="mini" onclick="sceneUseTemplate()" title="Fill in a 12-shot lesson that stitches into about a minute of video">Fill in a full-video template</button></div><div class="chips" id="sceneIdeas" style="margin-top:10px"></div></div></li>
+      <li><span class="n">1</span><div><h4>Start picture</h4><div class="thumbs" id="sceneImages"></div><div id="sceneRefMount"></div><details><summary>Optional final frame</summary><div class="thumbs" id="sceneEndImages"></div></details><p class="tiny">Pick the picture to start from — nothing is chosen for you. Or open any picture in My stuff and choose "Make a scene from this".</p></div></li>
+      <li><span class="n">2</span><div><h4>What happens, shot by shot <small>(about 5 seconds each)</small></h4><div class="shots" id="sceneShots"></div><div class="row" style="margin-top:8px"><button class="mini" id="sceneAdd" onclick="sceneAddShot()">+ Add a shot</button><button class="mini" onclick="expandVideoShots('make')">Fill in a full video</button></div><div class="chips" id="sceneIdeas" style="margin-top:10px"></div></div></li>
       <li><span class="n">3</span><div><h4>Shape and sound</h4><div class="pair"><div><span class="label">Shape</span><div class="chips" data-chips="sceneShape"><button data-v="tall" class="on">Phone</button><button data-v="portrait">Like the photo</button><button data-v="wide">Wide</button></div></div><div><span class="label">Sound</span><select id="stSceneNarration"><option value="">Silent</option></select></div></div></div></li>
     </ol>
-    <button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
+    <div class="pair"><label>Video model<select id="sceneVideoModel"><option value="a14b">Wan 2.2 A14B</option><option value="5b">Wan 2.2 5B</option></select></label><label>Starter image model<select id="scenePhotoModel"><option value="4b">FLUX.2 4B</option><option value="9b">FLUX.2 9B (research only)</option></select></label></div><p id="makePipeline"></p><div id="makeResume"></div><div id="makeKeyframe"></div><button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
     <div class="note" id="noteScene"></div>
     <div class="out" data-jobs-wrap="scene" style="display:none"><h3>Working on it</h3><div class="jobs" data-jobs="scene"></div></div>
     <div class="out"><h3>Your scenes</h3><div class="thumbs" data-results="scene"></div></div>
@@ -314,7 +314,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
     <div class="thumbs" id="forgeImages"></div>
     <p class="tiny">One clear front photo works best. Leave it empty and the builder designs the person from your words first, then builds the scene around them.</p>
   </div>
-  <details class="card" id="forgeSubjectRefs" style="margin-top:12px">
+  <div id="forgeRefMount"></div><details class="card" id="forgeSubjectRefs" style="margin-top:12px">
     <summary class="row" style="cursor:pointer;list-style:none;justify-content:space-between"><span class="label" style="margin:0">Subject references <small style="text-transform:none">(optional multi-view angles &amp; profiles)</small></span><span class="tiny" id="forgeSubjRefsSummary">None · click to add angles</span></summary>
     <div style="margin-top:12px;display:grid;gap:10px">
       <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
@@ -343,7 +343,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
   </details>
   <div class="pair" style="margin:14px 0">
     <div><span class="label">What to make</span><div class="chips" data-chips="forgeAction"><button data-v="scene" class="on">Video scene<small>split into shots, stitched into one video</small></button><button data-v="photo">Avatar photo<small>one portrait to keep and reuse</small></button></div></div>
-    <div><span class="label">Photo model</span><select id="forgePhotoModel"></select><span class="tiny" id="forgePhotoHint"></span></div>
+    <div><span class="label" id="forgePhotoLabel">Starter image model</span><select id="forgePhotoModel"></select><span class="tiny" id="forgePhotoHint"></span></div>
     <div><span class="label">Video model</span><select id="forgeVideoModel"></select><span class="tiny" id="forgeVideoHint"></span></div>
     <div><span class="label">VRAM mode</span><select id="forgeVram"></select><span class="tiny" id="forgeVramHint"></span></div>
   </div>
@@ -356,13 +356,13 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
     <span class="label">The scene, shot by shot <small style="text-transform:none">(about 5 seconds each)</small></span>
     <p class="tiny" id="forgeShotHint">Split from your prompt automatically. Edit any line if you want it different.</p>
     <div class="shots" id="forgeShots"></div>
-    <div class="row" style="margin-top:8px"><button class="mini" id="forgeAddShot" onclick="forgeAddShot()">+ Add a shot</button><button class="mini" onclick="forgeSplit()">Re-split from my prompt</button></div>
+    <div class="row" style="margin-top:8px"><button class="mini" id="forgeAddShot" onclick="forgeAddShot()">+ Add a shot</button><button class="mini" onclick="expandVideoShots('forge')">Fill in a full video</button></div>
     <details id="forgeEndFrameBox" style="margin-top:10px">
       <summary class="tiny" style="cursor:pointer">End picture (optional · first-and-last-frame video)</summary>
       <div class="thumbs" id="forgeEndImages" style="margin-top:8px"></div>
     </details>
   </div>
-  <button class="btn primary go" id="goForge" onclick="forgeGo()">Make it</button>
+  <p id="forgePipeline"></p><div id="forgeResume"></div><div id="forgeKeyframe"></div><button class="btn primary go" id="goForge" onclick="forgeGo()">Make it</button>
   <div class="note" id="noteForge"></div>
   </div>
 
@@ -505,22 +505,7 @@ const st={data:null,engine:null,thumbs:new Map(),localMeta:new Map(),recipe:null
   opts:{stCount:'4',stTalkMode:'type',stActBody:'body',stActShape:'tall',moveEngine:'best',moveSeconds:'5',moveShape:'tall',sceneShape:'tall',forgeAction:'scene',forgeCount:'2',forgeInputMode:'automatic'},engineChosen:false,
   forge:{data:null,image:'',endImage:'',shots:[],edited:false,priceTimer:null,noteUntil:0,guided:{attributes:{},locked:{},randomized:{},seed:41001},subjectRefs:[],profiles:[],myStuffOpen:false},
   script:{report:null,sandbox:null,configs:[],refs:[],run:null,record:null}};
-const SCENE_IDEAS=['She walks into the room and smiles at the camera.','She sits down at the desk and opens a laptop.','She explains a point with natural hand gestures.','The camera slowly pushes in as she keeps talking.','She laughs, then turns back to the camera.'];
-// Each shot starts from the previous shot's last frame, so every line begins where the last one ended:
-// a 12-shot lesson that stitches into about one minute of continuous video.
-const SCENE_TEMPLATE=[
- 'She sits at a desk facing the camera, hands resting in front of her, and smiles as she says hello.',
- 'From the same seated pose, she lifts one hand and gestures beside her as if introducing the topic.',
- 'She keeps the same hand up, then brings both hands together in front of her chest, still facing the camera.',
- 'Both hands open outward like she is laying out two options, then return to rest on the desk.',
- 'Still seated at the desk, she picks up a pen and holds it up to the camera, eyes on the lens.',
- 'She lowers the pen and writes a quick note on a notepad on the desk, then looks back up at the camera.',
- 'Still holding the pen, she turns slightly toward a screen beside her, points at it, then turns back to the camera.',
- 'Facing the camera again, she nods once and leans slightly forward, hands clasped on the desk.',
- 'She leans back, smiles warmly, and spreads her hands wide as if wrapping up the explanation.',
- 'Her hands settle back on the desk and she holds the pose, smiling at the camera.',
- 'She slowly pushes back from the desk and begins to stand, keeping her eyes on the camera.',
- 'Now standing, she gives the camera a small wave and holds it as the video ends.'];
+const SCENE_IDEAS=['Hold the established framing.','Move the camera slowly closer.','Continue the motion from the preceding frame.'];
 const thumbObserver=('IntersectionObserver' in window)?new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){thumbObserver.unobserve(e.target);stThumb(e.target,e.target.dataset.path)}}),{rootMargin:'300px'}):null;
 function lazyThumb(img,path){if(!thumbObserver){stThumb(img,path);return}img.dataset.path=path;thumbObserver.observe(img)}
 
@@ -533,7 +518,7 @@ function stSig(key,value){const s=JSON.stringify(value===undefined?null:value);i
 async function stThumb(img,path){if(!img||!path)return;const hit=st.thumbs.get(path);if(hit){img.src=hit;return}try{const t=await window.pywebview.api.studio_thumb(path);if(t&&t.ok){st.thumbs.set(path,t.data_url);img.src=t.data_url}}catch(e){}}
 
 /* ---------- navigation ---------- */
-function view(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='make')stLoad();if(v==='forge')forgeLoad();if(v==='library')libLoad();if(v==='settings')setLoad()}
+function view(v){if(v==='forge'||v==='make')mountGallery(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='make')stLoad();if(v==='forge')forgeLoad();if(v==='library')libLoad();if(v==='settings')setLoad()}
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.onclick=()=>{view(b.dataset.view);if(b.dataset.view==='make')openRecipe(null)});
 function openRecipe(id){st.recipe=id;$('makeHome').hidden=!!id;RECIPES.forEach(r=>{$('recipe-'+r.id).hidden=r.id!==id});document.querySelector('.main').scrollTop=0;if(id){stLoad();if(['move','scene','photos','act'].includes(id))stLoadImages().then(()=>stRender(false));stPriceSoon()}}
 function renderTiles(){const d=st.data||{};$('tiles').innerHTML='';RECIPES.forEach(r=>{const b=document.createElement('button');b.className='tile'+(r.master&&!d.master?' locked':'');b.innerHTML=`<span class="ic">${r.ic}</span><b>${esc(r.title)}</b><span>${esc(r.text)}</span><small>${r.master&&!d.master?'Design her look first':esc(r.price)}</small>`;b.onclick=()=>openRecipe(r.master&&!d.master?'look':r.id);$('tiles').appendChild(b)})}
@@ -543,7 +528,7 @@ function stChipInit(){document.querySelectorAll('.chips[data-chips]').forEach(gr
 function stChipSet(name,value){const group=document.querySelector(`.chips[data-chips="${name}"]`);if(!group)return;group.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===value));st.opts[name]=value;
   if(name==='stTalkMode'){$('talkTypeBox').style.display=value==='type'?'block':'none';$('talkVoBox').style.display=value==='voiceover'?'block':'none'}
   if(name==='moveEngine'){const local=value==='local';$('moveTen').disabled=local;if(local&&st.opts.moveSeconds!=='5')stChipSet('moveSeconds','5')}
-  if(name==='forgeAction'){$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided()}
+  if(name==='forgeAction'){$('forgePhotoLabel').textContent=value==='scene'?'Starter image model':'Photo model';$('forgePipeline').hidden=value!=='scene';$('forgeKeyframe').hidden=value!=='scene';$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided()}
   if(name==='forgeInputMode'){
     const isScript=value==='script';
     $('forgePromptPanels').hidden=isScript;
@@ -552,7 +537,7 @@ function stChipSet(name,value){const group=document.querySelector(`.chips[data-c
     if(value==='automatic')$('forgeGuided').open=false;
     if(isScript)scriptRefreshStatus();
   }
-  stPriceSoon()}
+  if(name.startsWith('forge'))forgePriceSoon();else stPriceSoon()}
 function stLookChips(){const root=$('stLook');root.innerHTML='';((st.data&&st.data.looks)||[]).forEach(l=>{const b=document.createElement('button');b.type='button';b.className=l.id===st.look?'on':'';b.innerHTML=`${esc(l.label)}<small>${esc(l.hint)}</small>`;b.onclick=()=>{st.look=l.id;stLookChips();stPriceSoon()};root.appendChild(b)})}
 function stOptions(action){
   const o={action};
@@ -567,8 +552,8 @@ function stOptions(action){
 }
 function stHint(action,o){
   const d=st.data;
-  if(action==='scene'&&!o.image)return 'Pick a start picture first (step 1)';
-  if(['angles','act','move','scene'].includes(action)&&!d.master&&!o.image)return 'Pick a start photo first (step 1)';
+
+  if(['angles','act','move'].includes(action)&&!d.master&&!o.image)return 'Pick a start photo first (step 1)';
   if(action==='talk'&&!d.master)return 'Design her look first';
   if(action==='angles'&&!o.slots.length)return 'Tick at least one kind of photo';
   if(action==='voiceover'&&!o.script.trim())return 'Type what she says first';
@@ -583,6 +568,7 @@ function stPriceSoon(){clearTimeout(st.priceTimer);st.priceTimer=setTimeout(stPr
 async function stPriceAll(){if(!st.data||!st.recipe)return;const action=ACTION_OF[st.recipe];try{await stPrice(action)}catch(e){}}
 async function stPrice(action){
   const btn=$(ST_BTN[action]);if(!btn||btn.dataset.busy==='1')return;
+  if(action==='scene')return priceScene('make');
   const o=stOptions(action),hint=stHint(action,o),quiet=(st.noteUntil[action]||0)>Date.now();
   if(hint){btn.disabled=true;btn.textContent=hint;if(!quiet)stNote(action,'');return}
   const r=await window.pywebview.api.studio_price(o);
@@ -598,6 +584,7 @@ async function stPrice(action){
   stNote(action,notes.join(' '),r.limit_error?'warn':'');
 }
 async function stGo(action,extra){
+  if(action==='scene')return submitScene('make');
   const o={...stOptions(action),...(extra||{})};
   const btn=$(ST_BTN[action]);if(btn){btn.disabled=true;btn.dataset.busy='1'}
   const say=(text,kind)=>{if(ST_NOTE[action])stNote(action,text,kind);else log(text)};
@@ -744,12 +731,11 @@ function stPickImages(rootId,getChosen,setChosen,opts){
   bar.appendChild(t);
   root.appendChild(bar);
 }
-function sceneRenderShots(){const root=$('sceneShots');root.innerHTML='';st.sceneShots.forEach((text,i)=>{const row=document.createElement('div');row.className='shot';row.innerHTML=`<span class="label">Shot ${i+1}</span><textarea rows="2" placeholder="${i===0?'She smiles at the camera and starts explaining…':'What happens next…'}"></textarea>`;const ta=row.querySelector('textarea');ta.value=text;ta.oninput=()=>{st.sceneShots[i]=ta.value;stPriceSoon()};ta.onfocus=()=>{st.sceneFocus=i};
+function sceneRenderShots(){const root=$('sceneShots');root.innerHTML='';st.sceneShots.forEach((text,i)=>{const row=document.createElement('div');row.className='shot';row.innerHTML=`<span class="label">Shot ${i+1}</span><textarea rows="2" placeholder="${i===0?'Describe the scene and camera motion…':'What happens next…'}"></textarea>`;const ta=row.querySelector('textarea');ta.value=text;ta.oninput=()=>{st.sceneShots[i]=ta.value;stPriceSoon()};ta.onfocus=()=>{st.sceneFocus=i};
     if(st.sceneShots.length>1){const x=document.createElement('button');x.className='mini';x.textContent='✕';x.title='Remove this shot';x.onclick=()=>{st.sceneShots.splice(i,1);sceneRenderShots();stPriceSoon()};row.appendChild(x)}root.appendChild(row)});
   $('sceneAdd').disabled=st.sceneShots.length>=12}
 function sceneAddShot(){if(st.sceneShots.length<12){st.sceneShots.push('');sceneRenderShots();stPriceSoon()}}
-function sceneUseIdea(text){let i=st.sceneShots.findIndex(t=>!t.trim());if(i<0){if(st.sceneShots.length<12){st.sceneShots.push('');i=st.sceneShots.length-1}else i=st.sceneShots.length-1}st.sceneShots[i]=text;sceneRenderShots();stPriceSoon()}
-function sceneUseTemplate(){st.sceneShots=[...SCENE_TEMPLATE];sceneRenderShots();stNote('scene','Template filled in: each shot starts where the last one ended. Edit any line, then make the scene.','ok');stPriceSoon()}
+function sceneUseIdea(text){let i=st.sceneShots.findIndex(t=>!t.trim());if(i<0){if(st.sceneShots.length<12){st.sceneShots.push('');i=st.sceneShots.length-1}else{videoNotice('make','All 12 shots are filled. Edit a shot directly to change it.','warn');return}}st.sceneShots[i]=text;sceneRenderShots();stPriceSoon()}
 function stWaitForTalker(o){clearInterval(st.talkerTimer);let tries=0;
   st.talkerTimer=setInterval(async()=>{tries++;let r;try{r=await window.pywebview.api.studio_talker_status()}catch(e){r={ok:false,error:String(e)}}
     const status=r.ok&&r.talker?String(r.talker.status||'').toUpperCase():'';
@@ -930,7 +916,7 @@ function stRender(first){
   if(stSig('picks',[d.master,d.pending_master]))stRenderPicks();
   if(stSig('angles',d.angles))$('stAngles').innerHTML=d.angles.map(a=>`<label><input type="checkbox" value="${esc(a.id)}"${ST_DEFAULT_ANGLES.includes(a.id)?' checked':''}>${esc(a.label)}</label>`).join('');
   if(stSig('photos',[d.master,d.photos,d.pending_photos]))stRenderPhotos();
-  stPickImages('moveImages',()=>st.moveImage,v=>st.moveImage=v,{workflow:'image_to_video'});stPickImages('sceneImages',()=>st.sceneImage,v=>st.sceneImage=v,{requirePick:true});
+  stPickImages('moveImages',()=>st.moveImage,v=>st.moveImage=v,{workflow:'image_to_video'});scenePickers('make');
   stPickImages('anglesImages',()=>st.anglesImage,v=>st.anglesImage=v,{workflow:'avatar_generation'});stPickImages('actImages',()=>st.actImage,v=>st.actImage=v,{workflow:'character_reference'});
   if(stSig('voices',[d.voices,d.voice]))stFillSelect('stVoice',d.voices.map(v=>({value:v,label:v})),d.voice);
   if(stSig('narrations',d.narrations))stRenderNarrations();
@@ -1014,8 +1000,110 @@ function forgeGuidedReset(){
   if($('forgeGuidedRecipe'))$('forgeGuidedRecipe').value='';
   forgeRenderGuided();forgePriceSoon();
 }
-function forgeSubjectRefsPayload(){
-  const refs=(st.forge.subjectRefs||[]).filter(r=>r&&r.path);
+let refEditor='forge';
+const makeDraft={subjectRefs:[],endImage:'',get image(){return st.sceneImage},set image(value){st.sceneImage=value}};
+function draft(editor){return editor==='make'?makeDraft:st.forge}
+function mountGallery(editor){
+  const panel=$('forgeSubjectRefs');if(!panel)return;
+  const checks=['subjKeepId','subjKeepApp','subjKeepWard'];
+  draft(refEditor).checks=checks.map(id=>$(id).checked);
+  if(editor!==refEditor){$('charProfileSel').value='';$('charProfileName').value='';$('subjMyStuffGrid').style.display='none'}
+  refEditor=editor;$(editor==='make'?'sceneRefMount':'forgeRefMount').appendChild(panel);
+  checks.forEach((id,i)=>$(id).checked=draft(editor).checks?.[i]??true);
+  subjRender();charProfilesRefresh();offerPendingFrame(editor);
+}
+function videoNotice(editor,message,kind){
+  if(editor==='make'){st.noteUntil.scene=Date.now()+12000;stNote('scene',message,kind)}
+  else{st.forge.noteUntil=Date.now()+12000;forgeNote(message,kind)}
+}
+async function offerPendingFrame(editor){
+  const d=draft(editor);if(d.keyframe)return;
+  let pending;try{pending=await window.pywebview.api.video_scene({operation:'pending',editor})}catch(e){return}
+  const root=$(editor+'Resume');root.replaceChildren();if(!pending.job_id)return;
+  const button=document.createElement('button');button.className='mini';button.textContent='Resume prepared scene';
+  button.onclick=()=>{
+    const spec=pending.spec;
+    if((editor==='make'?st.sceneShots:st.forge.shots).some(t=>t.trim())||d.image||d.subjectRefs.length){
+      videoNotice(editor,'Open an empty scene to restore a preparation. Your current draft was kept.','warn');return}
+    for(const r of spec.references)st.localMeta.set(r.path,{path:r.path,sha256:r.sha256});
+    d.image=spec.references.find(r=>r.role==='primary_starter')?.path||'';
+    d.endImage=spec.references.find(r=>r.role==='end_keyframe')?.path||'';
+    d.subjectRefs=spec.references.filter(r=>!['primary_starter','end_keyframe'].includes(r.role)).map(r=>({...r,asset_fingerprint:r.sha256}));
+    d.subjectRefs.push(...(spec.excluded_views||[]).map(r=>({...r,asset_fingerprint:r.sha256,use:false})));
+    if(editor==='make'){st.sceneShots=spec.shots;$('stSceneNarration').value=spec.narration_id||'';d.guided=spec.guided;stChipSet('sceneShape',spec.shape);sceneRenderShots()}else{
+      st.forge.shots=spec.shots;st.forge.edited=true;$('forgePrompt').value=spec.shots[0];forgeRenderShots();
+      if(spec.guided){st.forge.guided={...spec.guided,locked:Object.fromEntries(spec.guided.locked.map(k=>[k,true])),randomized:Object.fromEntries(spec.guided.randomized.map(k=>[k,true]))};forgeRenderGuided()}
+    }
+    $(editor==='make'?'scenePhotoModel':'forgePhotoModel').value=spec.photo_model;
+    $(editor==='make'?'sceneVideoModel':'forgeVideoModel').value=spec.video_model;
+    ['preserve_identity','preserve_appearance','preserve_wardrobe'].forEach((k,i)=>$( ['subjKeepId','subjKeepApp','subjKeepWard'][i]).checked=spec.preservation?.[k]!==false);
+    d.plan=spec.shot_plan;scenePickers(editor);subjRender();prepareState(editor,sceneOptions(editor));
+    d.keyframe={id:pending.job_id};root.replaceChildren();refreshVideoPrice();
+  };root.appendChild(button);
+}
+async function rememberPicture(path){
+  const r=await window.pywebview.api.pick_local_images({action:'validate',workflow:'multi_reference',path});
+  if(!r.ok)throw new Error(r.error);
+  st.localMeta.set(path,{...r.item,path});return r.item.sha256;
+}
+function scenePickers(editor){
+  const d=draft(editor);
+  for(const [field,id] of [['image',editor==='make'?'sceneImages':'forgeImages'],['endImage',editor==='make'?'sceneEndImages':'forgeEndImages']]){
+    stPickImages(id,()=>d[field],async v=>{d[field]=v;if(v){try{await rememberPicture(v)}catch(e){if(d[field]===v)d[field]='';videoNotice(editor,String(e),'err')}}refreshVideoPrice()},{requirePick:true,workflow:'image_to_video',onChange:refreshVideoPrice});
+  }
+}
+function refreshVideoPrice(){stPriceSoon();forgePriceSoon()}
+async function expandVideoShots(editor){
+  const d=draft(editor),shots=editor==='make'?st.sceneShots:st.forge.shots;
+  const snapshot=JSON.stringify(shots),locked=editor==='forge'?forgeGuidedPayload():null;
+  let r;try{r=await window.pywebview.api.plan_video_shots([...shots],locked)}catch(e){r={error:String(e)}}
+  if(!r.ok){videoNotice(editor,r.error,'err');return}
+  if(snapshot!==JSON.stringify(editor==='make'?st.sceneShots:st.forge.shots)){videoNotice(editor,'Shots changed while planning. Your edits were kept.','warn');return}
+  d.plan=r;
+  if(editor==='make'){st.sceneShots=r.shots;sceneRenderShots()}else{st.forge.shots=r.shots;st.forge.edited=true;forgeRenderShots()}
+  videoNotice(editor,r.source==='manual'?'Existing shots kept.':'Shot plan filled in for review.','ok');refreshVideoPrice()
+}
+function sceneOptions(editor){
+  const d=draft(editor),o=editor==='make'?{...stOptions('scene'),shots:[...st.sceneShots],photo_model:$('scenePhotoModel').value,video_model:$('sceneVideoModel').value}:forgeOptions();
+  if(editor==='make'&&d.guided)o.guided=d.guided;
+  o.editor=editor;o.action='scene';o.subject_references=forgeSubjectRefsPayload(editor);o.excluded_views=d.subjectRefs.filter(r=>r.use===false).map(r=>({role:r.role,path:r.path,sha256:r.asset_fingerprint||''}));o.end_image=d.endImage;o.image=d.image;
+  o.image_sha256=st.localMeta.get(o.image)?.sha256;o.end_sha256=st.localMeta.get(o.end_image)?.sha256;
+  if(JSON.stringify(d.plan?.shots)===JSON.stringify(o.shots))o.shot_plan=d.plan;
+  return o;
+}
+function prepareState(editor,o){
+  const d=draft(editor),key=JSON.stringify(o);
+  if(d.sceneKey!==key){d.sceneKey=key;d.keyframe=null;$(editor+'Keyframe').replaceChildren()}
+  return d;
+}
+async function priceScene(editor){
+  const btn=$(editor==='make'?'goScene':'goForge');if(btn.dataset.busy==='1')return;
+  const o=sceneOptions(editor),d=prepareState(editor,o),key=d.sceneKey;
+  const pipeline=$(editor+'Pipeline');let r;
+  try{r=await window.pywebview.api.video_scene({...o,operation:'estimate'})}catch(e){r={error:String(e)}}
+  if(d.sceneKey!==key||btn.dataset.busy==='1'||(editor==='forge'&&st.opts.forgeAction!=='scene'))return;
+  pipeline.textContent=r.ok?r.pipeline+' · Estimated total '+r.minutes+' min on your GPU':r.error;
+  btn.disabled=!r.ok;btn.textContent=d.keyframe?(d.keyframe.sha256?'Approve keyframe and make video':'Review prepared keyframe'):r.prepare?'Prepare starter keyframe':'Make video';
+}
+async function submitScene(editor){
+  const o=sceneOptions(editor),d=prepareState(editor,o),key=d.sceneKey,frame=d.keyframe;
+  const btn=$(editor==='make'?'goScene':'goForge');if(btn.dataset.busy==='1')return;btn.disabled=true;btn.dataset.busy='1';
+  try{
+    const operation=frame&&!frame.sha256?'review':'submit';
+    const r=await window.pywebview.api.video_scene({...o,operation,keyframe_id:frame?.id,approved_sha256:frame?.sha256});
+    if(!r.ok){videoNotice(editor,r.error,'err');return}
+    if(JSON.stringify(sceneOptions(editor))!==key){videoNotice(editor,'Draft changed. Check the queue for the submitted job.','warn');return}
+    if(r.prepared_only){d.keyframe={id:r.queue_id};videoNotice(editor,'Starter queued. Review it when preparation finishes.','ok')}
+    else if(operation==='review'){
+      const img=document.createElement('img');img.src=r.preview;img.alt='Prepared starting keyframe';img.style.maxWidth='100%';
+      await img.decode();if(JSON.stringify(sceneOptions(editor))!==key)return;
+      const caption=document.createElement('p');caption.textContent=r.conditioned.length?'FLUX used '+r.conditioned.map(x=>x.slot+' · '+x.role+' · '+base(x.path)).join(', '):'FLUX generated this starter from Shot 1.';
+      $(editor+'Keyframe').replaceChildren(img,caption);d.keyframe={id:frame.id,sha256:r.sha256};
+    }else{d.keyframe=null;$(editor+'Keyframe').replaceChildren();videoNotice(editor,'Video queued on your GPU.','ok')}
+  }catch(e){videoNotice(editor,String(e),'err')}finally{btn.dataset.busy='0';refreshVideoPrice()}
+}
+function forgeSubjectRefsPayload(editor=refEditor){
+  const refs=(draft(editor).subjectRefs||[]).filter(r=>r&&r.path&&r.use!==false);
   if(!refs.length)return null;
   return {
     references:refs.map(r=>({
@@ -1030,7 +1118,7 @@ function forgeSubjectRefsPayload(){
     preserve_wardrobe:!!($('subjKeepWard')?$('subjKeepWard').checked:true)
   };
 }
-function subjRolesList(){return (st.forge.data&&st.forge.data.reference_roles)||[{id:'face_identity',label:'Facial identity'},{id:'front_body',label:'Front body'},{id:'back_body',label:'Back body'},{id:'left_side',label:'Left side'},{id:'right_side',label:'Right side'},{id:'front_three_quarter',label:'Front three-quarter'},{id:'rear_three_quarter',label:'Rear three-quarter'},{id:'appearance_wardrobe',label:'Appearance / wardrobe'}]}
+function subjRolesList(){return (st.forge.data&&st.forge.data.reference_roles)||[{id:'environment',label:'Environment'},{id:'object_detail',label:'Object detail'},{id:'face_identity',label:'Facial identity'},{id:'front_body',label:'Front body'},{id:'back_body',label:'Back body'},{id:'left_side',label:'Left side'},{id:'right_side',label:'Right side'},{id:'front_three_quarter',label:'Front three-quarter'},{id:'rear_three_quarter',label:'Rear three-quarter'},{id:'appearance_wardrobe',label:'Appearance / wardrobe'}]}
 function subjRender(){
   const roles=subjRolesList(),addSel=$('subjAddRole'),grid=$('subjRefsGrid'),sum=$('forgeSubjRefsSummary');
   if(addSel&&addSel.options.length!==roles.length){
@@ -1044,51 +1132,55 @@ function subjRender(){
     if($('charProfileDel'))$('charProfileDel').disabled=!pSel.value;
   }
   if(!grid)return;
-  const refs=st.forge.subjectRefs||[];
+  const refs=draft(refEditor).subjectRefs||[];
   if(sum)sum.textContent=refs.length?`${refs.length} reference${refs.length===1?'':'s'} assigned`:'None · click to add angles';
   grid.innerHTML='';
   if(!refs.length){grid.innerHTML='<div class="empty">No supplemental subject views yet.</div>';return}
   refs.forEach((item,idx)=>{
     const roleLabel=(roles.find(r=>r.id===item.role)||{}).label||item.role;
-    const tile=makeTile(item.path,'image',{badge:roleLabel,selected:true,
+    const tile=makeTile(item.path,'image',{badge:roleLabel+(item.use===false?' · excluded':''),selected:true,
       onOpen:()=>viewerOpen([{path:item.path,title:`${roleLabel} · ${base(item.path)}`}],0),
       actions:[
+        {label:item.use===false?'Include':'Deselect',run:()=>{if(item.locked&&item.use!==false){say('Unlock this view before deselecting it.','err');return}item.use=item.use===false;subjRender();refreshVideoPrice()}},
+        {label:item.locked?'Unlock':'Lock',run:()=>{item.locked=!item.locked;if(item.locked)item.use=true;subjRender();refreshVideoPrice()}},
+        ...(idx?[{label:'Move earlier',run:()=>{[refs[idx-1],refs[idx]]=[refs[idx],refs[idx-1]];subjRender();refreshVideoPrice()}}]:[]),
         {label:'Replace',run:()=>subjRefReplaceLocal(idx)},
-        {label:'Remove',run:()=>{st.forge.subjectRefs.splice(idx,1);subjRender();forgePriceSoon()}}
+        {label:'Remove',run:()=>{draft(refEditor).subjectRefs.splice(idx,1);subjRender();refreshVideoPrice()}}
       ]});
     const sel=document.createElement('select');
     sel.style.marginTop='6px';sel.style.width='100%';
     sel.innerHTML=roles.map(r=>`<option value="${esc(r.id)}"${r.id===item.role?' selected':''}>${esc(r.label)}</option>`).join('');
-    sel.onchange=()=>{st.forge.subjectRefs[idx].role=sel.value;subjRender();forgePriceSoon()};
+    sel.onchange=()=>{draft(refEditor).subjectRefs[idx].role=sel.value;subjRender();refreshVideoPrice()};
     tile.querySelector('.meta').appendChild(sel);
     grid.appendChild(tile);
   });
 }
 async function subjRefAddLocal(){
-  let r;try{r=await window.pywebview.api.pick_local_images({workflow:'multi_reference',multiple:true})}catch(e){r={ok:false,error:String(e)}}
+  const dest=draft(refEditor);let r;try{r=await window.pywebview.api.pick_local_images({workflow:'multi_reference',multiple:true})}catch(e){r={ok:false,error:String(e)}}
   if(!r||r.cancelled)return;
   if(!r.ok){say(r.error||'Could not add local reference.','err');return}
+  if(r.errors?.length)videoNotice(refEditor,r.errors.join(' '),'warn');
   const role=($('subjAddRole')&&$('subjAddRole').value)||'front_body';
-  (r.items||[]).forEach(it=>{st.localMeta.set(it.path,it);st.forge.subjectRefs.push({role,path:it.path,subject_id:'primary',asset_fingerprint:it.sha256||''})});
-  subjRender();forgePriceSoon();
+  (r.items||[]).forEach(it=>{st.localMeta.set(it.path,it);dest.subjectRefs.push({role,path:it.path,subject_id:'primary',asset_fingerprint:it.sha256||''})});
+  subjRender();refreshVideoPrice();
 }
 async function subjRefReplaceLocal(idx){
-  let r;try{r=await window.pywebview.api.pick_local_images({workflow:'multi_reference',multiple:false})}catch(e){r={ok:false,error:String(e)}}
+  const entry=draft(refEditor).subjectRefs[idx];let r;try{r=await window.pywebview.api.pick_local_images({workflow:'multi_reference',multiple:false})}catch(e){r={ok:false,error:String(e)}}
   if(!r||r.cancelled||!r.ok||!(r.items&&r.items.length))return;
   st.localMeta.set(r.items[0].path,r.items[0]);
-  st.forge.subjectRefs[idx].path=r.items[0].path;
-  st.forge.subjectRefs[idx].asset_fingerprint=r.items[0].sha256||'';
-  subjRender();forgePriceSoon();
+  entry.path=r.items[0].path;
+  entry.asset_fingerprint=r.items[0].sha256||'';
+  subjRender();refreshVideoPrice();
 }
 async function subjRefToggleMyStuff(){
-  st.forge.myStuffOpen=!st.forge.myStuffOpen;
+  draft(refEditor).myStuffOpen=!draft(refEditor).myStuffOpen;
   const root=$('subjMyStuffGrid');if(!root)return;
-  if(!st.forge.myStuffOpen){root.style.display='none';root.innerHTML='';return}
+  if(!draft(refEditor).myStuffOpen){root.style.display='none';root.innerHTML='';return}
   root.style.display='grid';root.innerHTML='<div class="empty">Loading My stuff…</div>';
   await stLoadImages();root.innerHTML='';
   if(!st.libImages.length){root.innerHTML='<div class="empty">Nothing in My stuff yet.</div>';return}
-  st.libImages.slice(0,36).forEach(x=>root.appendChild(makeTile(x.path,'image',{badge:x.label||base(x.path),
-    onOpen:()=>{const role=($('subjAddRole')&&$('subjAddRole').value)||'front_body';st.forge.subjectRefs.push({role,path:x.path,subject_id:'primary'});st.forge.myStuffOpen=false;root.style.display='none';subjRender();forgePriceSoon()}})));
+  st.libImages.forEach(x=>root.appendChild(makeTile(x.path,'image',{badge:x.label||base(x.path),
+    onOpen:async()=>{const dest=draft(refEditor);let fp;try{fp=await rememberPicture(x.path)}catch(e){videoNotice(refEditor,String(e),'err');return}const role=($('subjAddRole')&&$('subjAddRole').value)||'front_body';dest.subjectRefs.push({role,path:x.path,subject_id:'primary',asset_fingerprint:fp});subjRender();refreshVideoPrice()}})));
 }
 async function charProfilesRefresh(){
   let r;try{r=await window.pywebview.api.character_profiles({action:'list'})}catch(e){return}
@@ -1099,20 +1191,28 @@ function charProfileLoad(pid){
   if($('charProfileDel'))$('charProfileDel').disabled=!prof;
   if(!prof)return;
   const rset=prof.reference_set||{};
-  if(rset.starter_image&&rset.starter_image.path){st.forge.image=rset.starter_image.path;stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:forgePriceSoon})}
-  st.forge.subjectRefs=(rset.references||[]).map(x=>({role:x.role,path:x.path,subject_id:x.subject_id||'primary',locked:!!x.locked,asset_fingerprint:x.asset_fingerprint||''}));
+  if(prof.has_changed_references||prof.has_missing_references){say('This set contains missing or changed files. Relink them before use.','err');return}
+  const d=draft(refEditor);
+  const attributes=prof.appearance_attributes||{},locked=prof.locked_attributes||[];
+  if(refEditor==='make')d.guided=Object.keys(attributes).length?{attributes,locked,randomized:[]}:null;
+  else if(Object.keys(attributes).length){d.guided.attributes={...attributes};d.guided.locked=Object.fromEntries(locked.map(k=>[k,true]));forgeRenderGuided()}
+  d.image=rset.starter_image?.path||'';d.endImage=prof.ending_picture?.path||'';
+  for(const f of [rset.starter_image,prof.ending_picture])if(f?.path)st.localMeta.set(f.path,{...f,sha256:f.asset_fingerprint});
+  scenePickers(refEditor);
+  draft(refEditor).subjectRefs=(rset.references||[]).map(x=>({role:x.role,path:x.path,subject_id:x.subject_id||'primary',locked:!!x.locked,asset_fingerprint:x.asset_fingerprint||''}));
   if($('charProfileName'))$('charProfileName').value=prof.name||'';
   if($('subjKeepId'))$('subjKeepId').checked=rset.preserve_identity!==false;
   if($('subjKeepApp'))$('subjKeepApp').checked=rset.preserve_appearance!==false;
   if($('subjKeepWard'))$('subjKeepWard').checked=rset.preserve_wardrobe!==false;
-  subjRender();forgePriceSoon();
+  subjRender();refreshVideoPrice();
 }
 async function charProfileSave(){
   const name=($('charProfileName')&&$('charProfileName').value||'').trim();
-  const payload={action:'save',name,starter_image:st.forge.image,references:st.forge.subjectRefs,
+  const payload={action:'save',name,starter_image:draft(refEditor).image,end_image:draft(refEditor).endImage,references:draft(refEditor).subjectRefs,
     preserve_identity:!!($('subjKeepId')&&$('subjKeepId').checked),
     preserve_appearance:!!($('subjKeepApp')&&$('subjKeepApp').checked),
     preserve_wardrobe:!!($('subjKeepWard')&&$('subjKeepWard').checked)};
+  const guides=refEditor==='forge'?forgeGuidedPayload():draft(refEditor).guided;if(guides){payload.appearance_attributes=guides.attributes;payload.locked_attributes=guides.locked}
   let r;try{r=await window.pywebview.api.character_profiles(payload)}catch(e){r={ok:false,error:String(e)}}
   if(!r||!r.ok){say((r&&r.error)||'Could not save Character Profile.','err');return}
   st.forge.profiles=r.profiles||[];subjRender();
@@ -1138,30 +1238,23 @@ function forgeQaPrefChanged(){
 function forgeOptions(){const o={action:st.opts.forgeAction||'scene',prompt:$('forgePrompt').value,photo_model:$('forgePhotoModel').value||'4b',video_model:$('forgeVideoModel').value||'a14b',vram_mode:$('forgeVram').value||'balanced',image:st.forge.image,visual_inspection_vlm:!!($('forgeVlmQa')&&$('forgeVlmQa').checked),auto_correct:!!($('forgeAutoCorrect')&&$('forgeAutoCorrect').checked)};
   if(o.auto_correct)o.visual_inspection_vlm=true;
   if(o.action==='photo')o.count=Number(st.opts.forgeCount);
-  if(o.action==='scene'&&st.forge.edited)o.shots=st.forge.shots.map(t=>t.trim()).filter(Boolean);
+  if(o.action==='scene')o.shots=[...st.forge.shots];
   if(o.action==='scene'&&st.forge.endImage)o.end_image=st.forge.endImage;
   const g=forgeGuidedPayload();if(g)o.guided=g;
   const sr=forgeSubjectRefsPayload();if(sr)o.subject_references=sr;
   return o}
 function forgeSplit(){
-  const text=($('forgePrompt').value||'').replace(/\s+/g,' ').trim();
-  const sentences=text.split(/(?<=[.!?…])\s+/).map(s=>s.trim()).filter(Boolean);
-  const shots=[];let buf='';
-  sentences.forEach(s=>{const c=(buf+' '+s).trim();
-    if(buf&&c.length>220){shots.push(buf);buf=s}else{buf=c}
-    if(shots.length>=12){buf='';return}});
-  if(buf&&shots.length<12)shots.push(buf);
-  st.forge.shots=shots.slice(0,12);st.forge.edited=false;
-  forgeRenderShots();forgePriceSoon();
+  st.forge.shots=[$('forgePrompt').value];forgeRenderShots();forgePriceSoon();
 }
 function forgeRenderShots(){const root=$('forgeShots');root.innerHTML='';st.forge.shots.forEach((text,i)=>{const row=document.createElement('div');row.className='shot';row.innerHTML=`<span class="label">Shot ${i+1}</span><textarea rows="2"></textarea>`;const ta=row.querySelector('textarea');ta.value=text;ta.oninput=()=>{st.forge.shots[i]=ta.value;st.forge.edited=true;forgePriceSoon()};
   if(st.forge.shots.length>1){const x=document.createElement('button');x.className='mini';x.textContent='✕';x.title='Remove this shot';x.onclick=()=>{st.forge.shots.splice(i,1);st.forge.edited=true;forgeRenderShots();forgePriceSoon()};row.appendChild(x)}root.appendChild(row)});
   $('forgeAddShot').disabled=st.forge.shots.length>=12;
-  $('forgeShotHint').textContent=st.forge.shots.length?`Split from your prompt into ${st.forge.shots.length} shot${st.forge.shots.length===1?'':'s'} (about ${st.forge.shots.length*5} seconds of video). Edit any line if you want it different.`:'Your prompt becomes shots here once you type it.'}
+  $('forgeShotHint').textContent=st.forge.shots.length?`Your scene has ${st.forge.shots.length} shot${st.forge.shots.length===1?'':'s'} (about ${st.forge.shots.length*5} seconds of video). Edit any line if you want it different.`:'Your prompt becomes shots here once you type it.'}
 function forgeAddShot(){if(st.forge.shots.length<12){st.forge.shots.push('');st.forge.edited=true;forgeRenderShots();forgePriceSoon()}}
 function forgePriceSoon(){clearTimeout(st.forge.priceTimer);st.forge.priceTimer=setTimeout(forgePrice,300)}
 async function forgePrice(){
   const btn=$('goForge');if(!btn||btn.dataset.busy==='1')return;
+  if(st.opts.forgeAction==='scene')return priceScene('forge');
   const o=forgeOptions(),quiet=(st.forge.noteUntil||0)>Date.now();
   if(o.action==='photo'&&!o.prompt.trim()){btn.disabled=true;btn.textContent='Describe what you want first';return}
   if(o.action==='scene'&&!o.prompt.trim()&&!st.forge.edited){btn.disabled=true;btn.textContent='Describe what you want first';return}
@@ -1177,6 +1270,7 @@ async function forgePrice(){
   forgeNote(notes.join(' '),r.warnings&&r.warnings.length?'warn':'');
 }
 async function forgeGo(){
+  if(st.opts.forgeAction==='scene')return submitScene('forge');
   const btn=$('goForge');btn.disabled=true;btn.dataset.busy='1';
   const o=forgeOptions();forgeNote('Sending to your GPU…','');
   let r;try{r=await window.pywebview.api.forge_go(o)}catch(e){r={ok:false,error:String(e)}}
@@ -1301,8 +1395,7 @@ async function forgeLoad(){
   if($('forgeVlmQa'))$('forgeVlmQa').checked=!!r.local_vlm_inspection;
   if($('forgeAutoCorrect'))$('forgeAutoCorrect').checked=!!r.local_auto_correct;
   await stLoadImages();  // so "Choose from My stuff…" has the pictures to offer
-  stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:forgePriceSoon});
-  if($('forgeEndImages'))stPickImages('forgeEndImages',()=>st.forge.endImage,v=>st.forge.endImage=v,{workflow:'image_to_video',onChange:forgePriceSoon});
+  scenePickers('forge');
   forgeRenderGuided();
   st.forge.profiles=r.character_profiles||[];
   subjRender();
@@ -1448,6 +1541,7 @@ function stInit(){
   $('sceneIdeas').querySelectorAll('button').forEach(b=>b.onclick=()=>sceneUseIdea(b.textContent));sceneRenderShots();
   $('forgeIdeas').innerHTML=FORGE_IDEAS.map(t=>`<button type="button">${esc(t)}</button>`).join('');
   $('forgeIdeas').querySelectorAll('button').forEach(b=>b.onclick=()=>forgeUseIdea(b.textContent));
+  ['scenePhotoModel','sceneVideoModel'].forEach(id=>$(id).addEventListener('change',stPriceSoon));
   $('forgePrompt').addEventListener('input',()=>{$('forgeCount').textContent=`${$('forgePrompt').value.length} / 8000`;if(!st.forge.edited)forgeSplit();forgePriceSoon()});
   ['forgePhotoModel','forgeVideoModel'].forEach(id=>$(id).addEventListener('change',forgePriceSoon));
   $('forgeVram').addEventListener('change',()=>{$('forgeVramHint').textContent=$('forgeVram').value==='cpu_offload'?'Text encoders move to the CPU: more VRAM for the model, a bit slower.':'Weights stream between RAM and VRAM; the photo encoder always runs on the CPU.';forgePriceSoon()});
@@ -1473,6 +1567,9 @@ async function runUiTest(){
     view('make');openRecipe(null);await wait(300);
     report.checks.tiles=$('tiles').querySelectorAll('.tile').length;
     view('forge');await wait(400);report.checks.forge_prompt=!!$('forgePrompt');report.checks.forge_shots=$('forgeShots').querySelectorAll('textarea').length;report.checks.forge_models=!!$('forgePhotoModel').value&&!!$('forgeVideoModel').value;
+    st.forge.shots=['Three red mugs. No hands or new objects.','Manually framed close view.'];st.forge.edited=true;forgeRenderShots();await expandVideoShots('forge');
+    report.checks.forge_manual_kept=st.forge.shots.length===2&&st.forge.shots[1]==='Manually framed close view.';
+    report.checks.forge_gallery=$('forgeRefMount').contains($('forgeSubjectRefs'));
     stChipSet('forgeInputMode','guided');await wait(150);report.checks.guided_opens=$('forgeGuided').open===true&&$('forgeGuidedGrid').children.length>0;
     $('forgeSubjectRefs').open=true;await wait(100);report.checks.subject_refs_roles=$('subjAddRole').options.length>=8;
     const profList=await api.character_profiles({action:'list'});report.checks.character_profiles_ok=profList&&profList.ok===true;
@@ -1485,6 +1582,11 @@ async function runUiTest(){
     openRecipe(null);
     const s=await api.studio_state(),price=await api.studio_price({action:'presenter',count:4,look:'natural'}),voice=await api.studio_price({action:'voiceover',script:'Hello and welcome.'}),move=await api.studio_price({action:'move'});
     const lib=await api.studio_library('all'),eng=await api.engine_status(),avs=await api.studio_avatars();report.checks.avatars_ok=avs.ok===true;
+    st.sceneShots=['A slow camera push toward three red mugs. No people or new objects.'];sceneRenderShots();await expandVideoShots('make');
+    report.checks.make_expansion=st.sceneShots.length>1&&st.sceneShots.every(x=>x.includes('three red mugs'));
+    report.checks.make_gallery=$('sceneRefMount').contains($('forgeSubjectRefs'));
+    report.checks.scene_estimate=(await api.video_scene({...sceneOptions('make'),operation:'estimate'})).minutes>0;
+    st.sceneShots=[''];sceneRenderShots();
     report.checks.scene_shots_editor=$('sceneShots').querySelectorAll('textarea').length;sceneAddShot();report.checks.scene_add_shot=$('sceneShots').querySelectorAll('textarea').length;st.sceneShots=[''];sceneRenderShots();
     view('library');await wait(700);document.querySelector('#libKinds button[data-k="avatars"]').click();await wait(500);report.checks.avatars_tab=$('libCount').textContent;report.checks.avatars_grid=$('libGrid').children.length;await wait(700);document.querySelector('#libKinds button[data-k="all"]').click();await wait(700);report.checks.all_tab=$('libCount').textContent;view('make');
     report.checks.state_ok=s.ok===true;report.checks.presenter_price=price.ok?price.credits:'error '+price.error;report.checks.voiceover_price=voice.ok?voice.credits:'error '+voice.error;

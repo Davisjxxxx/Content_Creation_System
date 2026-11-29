@@ -270,16 +270,22 @@ class ComfyUIProvider:
             },
         }
 
-    def upload_file(self, path: str | Path, *, subfolder: str = "avatar_v2") -> str:
+    def upload_file(self, path: str | Path, *, subfolder: str = "avatar_v2", expected_sha256: str = "") -> str:
         src = Path(path).expanduser().resolve()
         if not src.is_file():
             raise FileNotFoundError(src)
         mime = mimetypes.guess_type(src.name)[0] or "application/octet-stream"
         with src.open("rb") as handle, httpx.Client(timeout=max(60, self.config.timeout_s)) as client:
+            upload = handle
+            if expected_sha256:
+                import hashlib
+                upload = handle.read()
+                if hashlib.sha256(upload).hexdigest() != expected_sha256:
+                    raise ValueError("Reference changed before upload")
             response = client.post(
                 f"{self.base_url}/upload/image",
                 data={"type": "input", "subfolder": subfolder, "overwrite": "false"},
-                files={"image": (src.name, handle, mime)},
+                files={"image": (src.name, upload, mime)},
             )
             response.raise_for_status()
             data = response.json()
@@ -310,10 +316,11 @@ class ComfyUIProvider:
             src = Path(str(raw)).expanduser().resolve()
             if not src.exists():
                 raise FileNotFoundError(f"{key} asset does not exist: {src}")
-            if key == "LAST_FRAME" and mapping.get("LAST_FRAME_SHA256"):
+            expected = mapping.get(key + "_SHA256")
+            if expected:
                 from ..integrity import sha256_file
-                if sha256_file(src) != mapping["LAST_FRAME_SHA256"]:
-                    raise ValueError("Selected ending picture changed since admission")
+                if sha256_file(src) != expected:
+                    raise ValueError(f"Selected {key} picture changed since admission")
             path_key = str(src)
             if path_key in staged_by_path:
                 mapping[key] = staged_by_path[path_key]
@@ -321,13 +328,16 @@ class ComfyUIProvider:
 
             if self.config.input_dir:
                 staged = self._copy_to_input(src, job.job_id, key)
+                if expected and sha256_file(Path(self.config.input_dir) / staged) != expected:
+                    raise ValueError(f"Staged {key} picture changed during copy")
             else:
                 # Separate each logical reference on the ComfyUI server. Distinct
                 # local files frequently share names such as body.png; a shared
                 # overwrite subfolder would silently replace the earlier image.
                 safe_job_id = re.sub(r"[^a-zA-Z0-9_.-]+", "_", job.job_id)
                 safe_key = re.sub(r"[^a-zA-Z0-9_.-]+", "_", key.lower())
-                staged = self.upload_file(src, subfolder=f"avatar_v2/{safe_job_id}/{safe_key}")
+                staged = self.upload_file(src, subfolder=f"avatar_v2/{safe_job_id}/{safe_key}",
+                                          **({"expected_sha256": expected} if expected else {}))
             staged_by_path[path_key] = staged
             mapping[key] = staged
         return mapping

@@ -285,9 +285,9 @@ def test_forge_scene_sends_the_users_words_verbatim(api, home, monkeypatch):
     assert items[0].job.prompt == split[0]  # exactly the user's words
     assert "photorealistic motion" not in items[0].job.prompt.lower()  # no baked-in wording
     assert "no text" not in items[0].job.prompt.lower()
-    # The Make recipes keep their prompt wrapping; only the Free builder is verbatim.
+    # Object and character scenes use only explicitly requested motion in both editors.
     make_item = api._local_wan_item(image=str(image), text="She waves.", shape="tall", label="clip", action="scene")
-    assert "micro-expressions" in make_item.job.prompt.lower()  # the Make recipes' realism wrap
+    assert make_item.job.prompt == "She waves."
 
 
 def test_forge_photo_makes_options_with_fresh_seeds(api, home, monkeypatch):
@@ -335,3 +335,151 @@ def test_forge_methods_are_bridged_and_state_reports_models(api, home, monkeypat
     assert [m["id"] for m in state["video_models"]] == ["a14b", "5b"]
     assert state["video_models"][0]["installed"] is True and state["video_models"][1]["installed"] is True
     assert state["max_shots"] == 12 and state["max_prompt_chars"] == 8000
+
+
+def test_video_scene_preparation_review_and_bound_wan_graph(api, home, monkeypatch):
+    import json
+    from avatar_v2.integrity import sha256_file
+    from avatar_v2.providers.comfyui import ComfyUIProvider
+
+    _fake_builder_engine(home, monkeypatch)
+    api.studio_state()
+    monkeypatch.setattr(api, "comfyui_status", _ready(api))
+    monkeypatch.setattr(desktop, "HISTORY_DIR", home / "receipts")
+    desktop.HISTORY_DIR.mkdir()
+    first, side, end, frame = [
+        str(_png(home / f"{i}.png", color=(80 * i, 15, 7))) for i in range(4)
+    ]
+    mgr = api._reference_manager()
+    mgr.register_selected([first, side, end, frame], workflow="multi_reference")
+    original = "Slow camera push toward three red mugs. Keep them stationary. No people, hands or new objects."
+    opts = dict(
+        operation="submit",
+        editor="make",
+        action="scene",
+        shape="wide",
+        image=first,
+        shots=[original, "Hold the closer framing."],
+        end_image=end,
+        subject_references={
+            "references": [
+                dict(
+                    path=side,
+                    role="right_side",
+                    locked=True,
+                    asset_fingerprint=sha256_file(side),
+                )
+            ]
+        },
+    )
+    assert api.video_scene({**opts, "operation": "estimate"})["prepare"]
+    result = api.video_scene(opts)
+    assert result["ok"], result
+    (prep,) = api.queue.items
+    spec = prep.runtime["scene_provenance"]
+    assert spec["stage"] == "prepare" and not prep.runtime.get("forge_scene")
+    graph = ComfyUIProvider(prep.provider_config).resolve_workflow(
+        prep.workflow, prep.job, stage_assets=False
+    )
+    assert (
+        len([v for v in graph.values() if v["class_type"] == "ReferenceLatent"]) == 4
+    )  # positive and negative branches per picture
+    assert (prep.job.asset_map["WIDTH"], prep.job.asset_map["HEIGHT"]) == (832, 480)
+    fp = sha256_file(frame)
+    receipt = {
+        **prep.public(),
+        "id": prep.id,
+        "status": "done",
+        "phase": "complete",
+        "prompt_id": "fixture-prep",
+        "effective_contract": {
+            "resolved_graph_sha256": "fixture-graph",
+            "reference_fingerprints": spec["graph_inputs"],
+        },
+        "outputs": [frame],
+        "output_hashes": {frame: fp},
+        "renderer_finality": {
+            "final_outputs": [frame],
+            "prompt_id": "fixture-prep",
+            "echoed_graph_verified": True,
+            "files": {frame: fp},
+            "submitted_graph_sha256": "fixture-graph",
+            "echoed_graph_sha256": "fixture-graph",
+        },
+    }
+    (desktop.HISTORY_DIR / f"{prep.id}.json").write_text(json.dumps(receipt))
+    opts["keyframe_id"] = prep.id
+    assert not api.video_scene(opts)["ok"]
+    assert api.video_scene({**opts, "operation": "review"})["sha256"] == fp
+    result = api.video_scene({**opts, "approved_sha256": fp})
+    assert result["ok"], result
+    a, b = api.queue.items[1:]
+    assert a.job.prompt == original and b.runtime["chain_from_id"] == a.id
+    for it in (a, b):
+        graph = ComfyUIProvider(it.provider_config).resolve_workflow(
+            it.workflow, it.job, stage_assets=False
+        )
+        assert not any(
+            "blink" in str(n) or "micro-expressions" in str(n) for n in graph.values()
+        )
+        assert set(("people", "hands", "new objects")) <= set(
+            it.job.asset_map["WAN_NEGATIVE"].split(", ")
+        )
+        assert (
+            it.job.asset_map["WAN_LENGTH"] == 81
+            and it.runtime["scene_provenance"]["keyframe_job"] == prep.id
+        )
+        assert bool(it.job.asset_map.get("LAST_FRAME")) == (it is b)
+        assert any(
+            n["class_type"]
+            == ("WanFirstLastFrameToVideo" if it is b else "WanImageToVideo")
+            for n in graph.values()
+        )
+    _png(Path(side), color=(5, 5, 5))
+    assert not api.video_scene({**opts, "approved_sha256": fp})["ok"]
+    Path(side).unlink()
+    assert not api.video_scene(opts)["ok"]
+    assert len(api.queue.items) == 3
+
+
+def test_video_scene_direct_and_library_capacity(api, home, monkeypatch):
+    _fake_builder_engine(home, monkeypatch)
+    api.studio_state()
+    monkeypatch.setattr(api, "comfyui_status", _ready(api))
+    pics = [str(_png(home / f"view{i}.png", color=(i, 15, 25))) for i in range(7)]
+    api._reference_manager().register_selected(pics, workflow="multi_reference")
+    views = [dict(path=p, role="object_detail", locked=True) for p in pics[1:-1]]
+    saved = api.character_profiles(
+        dict(
+            action="save",
+            name="Tabletop",
+            starter_image=pics[0],
+            references=views,
+            end_image=pics[-1],
+        )
+    )
+    assert saved["ok"], saved
+    loaded = api.character_profiles({"action": "list"})["profiles"][0]
+    assert (
+        len(loaded["reference_set"]["references"]) == 5
+        and loaded["ending_picture"]["asset_fingerprint"]
+    )
+    opts = dict(
+        action="scene",
+        operation="submit",
+        editor="forge",
+        shots=["A stationary lamp."],
+        image=pics[0],
+        video_model="5b",
+    )
+    assert not api.video_scene({**opts, "subject_references": {"references": views}})[
+        "ok"
+    ]
+    assert not api.video_scene({**opts, "video_model": "unknown"})["ok"]
+    assert not api.video_scene({**opts, "operation": "review"})["ok"]
+    assert not api.queue.items
+    assert api.video_scene(opts)["ok"]
+    (item,) = api.queue.items
+    assert (
+        item.runtime["scene_provenance"]["stage"] == "video" and "5b" in item.workflow
+    )

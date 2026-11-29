@@ -336,6 +336,7 @@ class QueuedRender:
             "state_revision": self.state_revision,
             "candidate_slot": self.runtime.get("candidate_slot"),
             "studio_action": self.runtime.get("studio_action"),
+            "scene_provenance": self.runtime.get("scene_provenance"),
             "profile": self.profile,
             "seed": eff_seed,
             "status": self.status,
@@ -2219,6 +2220,14 @@ class RenderQueue:
                 raise error
             frame = self._extract_last_frame(previous, self.work_dir / "chains" / f"{item.id}.png")
             job.asset_map["INIT_IMAGE"] = str(frame)
+            job.asset_map["INIT_IMAGE_SHA256"] = sha256_file(frame)
+            provenance = item.runtime.get("scene_provenance")
+            if provenance:
+                provenance["graph_inputs"]["INIT_IMAGE"] = job.asset_map["INIT_IMAGE_SHA256"]
+                for ref in (item.runtime.get("verification_record") or {}).get("reference_requirements", []):
+                    if ref.get("role") == "start_frame":
+                        ref.update(path=str(frame), asset_fingerprint=job.asset_map["INIT_IMAGE_SHA256"],
+                                   origin="generated_intermediate")
             if job.selected_engine == "h3_ref2va" and "H3_PICTURE_1" in job.asset_map:
                 job.asset_map["H3_PICTURE_1"] = str(frame)
 
