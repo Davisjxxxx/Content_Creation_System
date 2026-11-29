@@ -483,3 +483,40 @@ def test_video_scene_direct_and_library_capacity(api, home, monkeypatch):
     assert (
         item.runtime["scene_provenance"]["stage"] == "video" and "5b" in item.workflow
     )
+
+
+@pytest.mark.parametrize(
+    "supplied", [True, False], ids=["supplied-start", "automatic-start"]
+)
+def test_editor_scene_routes_klein9b_and_wan_a14b(api, home, monkeypatch, supplied):
+    _fake_builder_engine(home, monkeypatch)
+    api.studio_state()
+    monkeypatch.setattr(api, "comfyui_status", _ready(api))
+    image = str(_png(home / "chosen.png")) if supplied else ""
+    if image:
+        api._reference_manager().register_selected([image], workflow="image_to_video")
+    opts = dict(
+        action="scene",
+        shots=["Camera approaches a red mug."],
+        editor="forge",
+        image=image,
+        shape="wide",
+        video_model="a14b",
+        photo_model="9b",
+    )
+    estimate = api.video_scene({**opts, "operation": "estimate"})
+    assert estimate["ok"] and not estimate["prepare"]
+    response = api.video_scene({**opts, "operation": "submit"})
+    assert response["ok"] and not response.get("prepared_only"), response
+    (job,) = api.queue.items
+    if supplied:
+        assert (
+            job.runtime["engine"] == local_engine.VIDEO_MODELS["a14b"]["engine"]
+            and job.job.asset_map["INIT_IMAGE"]
+        )
+        assert not job.runtime.get("forge_scene")
+    else:
+        assert job.job.asset_map["FORGE_UNET"] == ob.PHOTO_MODELS["9b"]["unet"]
+        assert job.runtime["forge_scene"]["video_model"] == "a14b"
+        assert job.runtime["forge_scene"]["shape"] == "wide"
+        assert job.runtime["forge_scene"]["shots"] == opts["shots"]

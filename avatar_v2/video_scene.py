@@ -143,7 +143,7 @@ def bind_item(item, ctx, index, count):
             key in ("INIT_IMAGE", "LAST_FRAME") or re.fullmatch(r"REF_IMAGE_[1-4]", key)
         )
     }
-    if ctx["stage"] == "prepare":
+    if ctx["stage"] in {"prepare", "automatic_starter"}:
         required = [r["sha256"] for r in refs if r["role"] != "end_keyframe"]
         if Counter(required) != Counter(slots.values()):
             raise ValueError(
@@ -173,7 +173,7 @@ def bind_item(item, ctx, index, count):
                 if r.get("role") != "end_keyframe" or slots.get("LAST_FRAME")
             ]
             item.runtime["verification_record"] = ver
-        item.runtime["requested_params"]["prompt"] = spec["shots"][index]
+        item.runtime.setdefault("requested_params", {})["prompt"] = spec["shots"][index]
         if index:
             slots.pop("INIT_IMAGE")
     item.runtime["scene_provenance"] = {
@@ -237,16 +237,17 @@ def request(api, options, history: Path):
             "Choose a supported Wan model, starter image model and video shape."
         )
     supplement = (options.get("subject_references") or {}).get("references", [])
-    prepare = bool(supplement or not options.get("image"))
+    prepare = bool(supplement)
+    needs_flux = prepare or not options.get("image")
     pipeline = (
         "Reference preparation → Approved keyframe → Wan video → Validation"
         if supplement
-        else "FLUX starter image → Approved keyframe → Wan video → Validation"
-        if prepare
+        else "FLUX starter image → Wan video → Validation (automatic continuation)"
+        if needs_flux
         else "Reference selection → Wan video → Validation (supplied starter bypasses FLUX)"
     )
     minutes = len(shots) * local_engine.VIDEO_MODELS[video]["estimated_minutes"]
-    if prepare:
+    if needs_flux:
         minutes += offline_builder.PHOTO_MODELS[photo]["estimated_minutes"]
     if op == "estimate":
         if len(supplement) + bool(options.get("image")) > 4:
@@ -286,6 +287,10 @@ def request(api, options, history: Path):
         "photo_model": photo,
         "shape": shape,
     }
+    if needs_flux and not prepare:
+        return api._forge_submit(
+            args, scene_context=dict(spec=spec, stage="automatic_starter")
+        )
     ctx = dict(spec=spec, stage="video")
     if prepare:
         job_id = options.get("keyframe_id")

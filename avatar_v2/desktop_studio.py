@@ -1810,6 +1810,7 @@ class StudioMixin:
     def _forge_continue_scene(self, item: QueuedRender) -> dict[str, Any]:
         """After the start photo renders, queue the scene shots that use it (prompt-only scenes)."""
         spec = dict(item.runtime.get("forge_scene") or {})
+        context = item.runtime.get("scene_provenance") or {}
         photo = next(
             (Path(output) for output in item.outputs if Path(output).suffix.lower() in IMAGE_SUFFIXES and Path(output).is_file()),
             None,
@@ -1822,6 +1823,7 @@ class StudioMixin:
                     "image": str(photo),
                     "shots": spec.get("shots") or [],
                     "shape": str(spec.get("shape") or ""),
+                    "narration_id": (context.get("spec") or {}).get("narration_id"),
                 },
                 video_model=str(spec.get("video_model") or "a14b"),
                 vram_mode=str(spec.get("vram_mode") or "balanced"),
@@ -1854,13 +1856,24 @@ class StudioMixin:
                     items[-1].job.asset_map["LAST_FRAME_SHA256"] = expected_end_sha
                     # Pin staged end_image to the new Wan scene item before the starter photo unpins!
                     self._reference_manager().pin_staged(str(end_path), items[-1].id)
-            for it in items:
+            for index, it in enumerate(items):
                 if spec.get("visual_inspection_vlm") is not None:
                     it.runtime["visual_inspection_vlm"] = bool(spec.get("visual_inspection_vlm"))
                 if spec.get("auto_correct") is not None:
                     it.runtime["auto_correct"] = bool(spec.get("auto_correct"))
                 if spec.get("verification_record") is not None:
                     it.runtime["verification_record"] = dict(spec["verification_record"])
+                if context.get("stage") == "automatic_starter":
+                    final = item.runtime.get("renderer_finality") or {}
+                    digest = final.get("submitted_graph_sha256")
+                    fp = sha256_file(photo)
+                    if (not fp or item.output_hashes.get(str(photo)) != fp or not digest or
+                            not final.get("echoed_graph_verified") or final.get("echoed_graph_sha256") != digest):
+                        raise ValueError("Automatic starter lacks a matching final graph or image fingerprint.")
+                    video_scene.bind_item(it, dict(spec=context["spec"], stage="video",
+                                                  keyframe_job=item.id, starter_sha256=fp,
+                                                  preparation_graph=digest), index, len(items))
+
         except (ValueError, OSError) as exc:
             return {"ok": False, "scene": f"not started: {exc}"}
         if not items:
@@ -2043,7 +2056,7 @@ class StudioMixin:
             return {"ok": False, "error": str(exc)}
 
     def forge_go(self, options: dict[str, Any]) -> dict[str, Any]:
-        if ((options or {}).get("action") == "scene"
+        if (in_js_bridge() and (options or {}).get("action") == "scene"
                 and (options.get("subject_references") or {}).get("references")):
             return self.video_scene({**options, "operation": "submit", "editor": "forge",
                                      "shots": options.get("shots") or [options.get("prompt", "")]})
@@ -2358,6 +2371,7 @@ class StudioMixin:
                             extra_runtime={
                                 "candidate_qa": True,
                                 "reference_selection": ref_selection_meta,
+                                **({"keyframe_dimensions": (vid_width, vid_height)} if scene_context else {}),
                                 "forge_scene": {
                                     "shots": shots,
                                     "shape": shape,
@@ -2407,6 +2421,7 @@ class StudioMixin:
             "shots": len(items),
             "minutes": total_minutes,
             "photo_first": two_stage,
+            "warnings": list((ref_selection_meta or {}).get("workflow_limitations") or []),
         }
 
     def studio_thumb(self, path: str) -> dict[str, Any]:

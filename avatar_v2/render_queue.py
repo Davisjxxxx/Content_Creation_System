@@ -2472,7 +2472,10 @@ class RenderQueue:
                 )
             wf_lower = str(item.workflow or "").lower()
             act_lower = str(item.runtime.get("studio_action") or "").lower()
-            expects_video = (
+            # forge_scene is an action shared by a FLUX starter and its Wan children.
+            # Only the known intermediate workflow may complete this stage with an image.
+            scene_starter = item.workflow == "builtin:flux2_txt2img" and bool(item.runtime.get("forge_scene"))
+            expects_video = not scene_starter and (
                 "wan22" in wf_lower
                 or act_lower in {"scene", "move", "forge_scene"}
                 or str(item.runtime.get("engine") or "").startswith("wan22_")

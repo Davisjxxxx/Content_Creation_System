@@ -276,7 +276,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
       <li><span class="n">2</span><div><h4>What happens, shot by shot <small>(about 5 seconds each)</small></h4><div class="shots" id="sceneShots"></div><div class="row" style="margin-top:8px"><button class="mini" id="sceneAdd" onclick="sceneAddShot()">+ Add a shot</button><button class="mini" onclick="expandVideoShots('make')">Fill in a full video</button></div><div class="chips" id="sceneIdeas" style="margin-top:10px"></div></div></li>
       <li><span class="n">3</span><div><h4>Shape and sound</h4><div class="pair"><div><span class="label">Shape</span><div class="chips" data-chips="sceneShape"><button data-v="tall" class="on">Phone</button><button data-v="portrait">Like the photo</button><button data-v="wide">Wide</button></div></div><div><span class="label">Sound</span><select id="stSceneNarration"><option value="">Silent</option></select></div></div></div></li>
     </ol>
-    <div class="pair"><label>Video model<select id="sceneVideoModel"><option value="a14b">Wan 2.2 A14B</option><option value="5b">Wan 2.2 5B</option></select></label><label>Starter image model<select id="scenePhotoModel"><option value="4b">FLUX.2 4B</option><option value="9b">FLUX.2 9B (research only)</option></select></label></div><p id="makePipeline"></p><div id="makeResume"></div><div id="makeKeyframe"></div><button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
+    <div class="pair"><label>Video generation model<select id="sceneVideoModel"><option value="a14b">Wan 2.2 A14B</option><option value="5b">Wan 2.2 5B</option></select></label><label>Starter image model<select id="scenePhotoModel"><option value="4b">FLUX.2 4B</option><option value="9b">FLUX.2 9B (research only)</option></select></label></div><p id="makePipeline"></p><div id="makeResume"></div><div id="makeKeyframe"></div><button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
     <div class="note" id="noteScene"></div>
     <div class="out" data-jobs-wrap="scene" style="display:none"><h3>Working on it</h3><div class="jobs" data-jobs="scene"></div></div>
     <div class="out"><h3>Your scenes</h3><div class="thumbs" data-results="scene"></div></div>
@@ -344,7 +344,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
   <div class="pair" style="margin:14px 0">
     <div><span class="label">What to make</span><div class="chips" data-chips="forgeAction"><button data-v="scene" class="on">Video scene<small>split into shots, stitched into one video</small></button><button data-v="photo">Avatar photo<small>one portrait to keep and reuse</small></button></div></div>
     <div><span class="label" id="forgePhotoLabel">Starter image model</span><select id="forgePhotoModel"></select><span class="tiny" id="forgePhotoHint"></span></div>
-    <div><span class="label">Video model</span><select id="forgeVideoModel"></select><span class="tiny" id="forgeVideoHint"></span></div>
+    <div><span class="label">Video generation model</span><select id="forgeVideoModel"></select><span class="tiny" id="forgeVideoHint"></span></div>
     <div><span class="label">VRAM mode</span><select id="forgeVram"></select><span class="tiny" id="forgeVramHint"></span></div>
   </div>
   <div id="forgeCountWrap" style="display:none"><span class="label">How many options?</span><div class="chips" data-chips="forgeCount" style="margin-top:6px"><button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="4">4</button></div></div>
@@ -528,7 +528,7 @@ function stChipInit(){document.querySelectorAll('.chips[data-chips]').forEach(gr
 function stChipSet(name,value){const group=document.querySelector(`.chips[data-chips="${name}"]`);if(!group)return;group.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v===value));st.opts[name]=value;
   if(name==='stTalkMode'){$('talkTypeBox').style.display=value==='type'?'block':'none';$('talkVoBox').style.display=value==='voiceover'?'block':'none'}
   if(name==='moveEngine'){const local=value==='local';$('moveTen').disabled=local;if(local&&st.opts.moveSeconds!=='5')stChipSet('moveSeconds','5')}
-  if(name==='forgeAction'){$('forgePhotoLabel').textContent=value==='scene'?'Starter image model':'Photo model';$('forgePipeline').hidden=value!=='scene';$('forgeKeyframe').hidden=value!=='scene';$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided()}
+  if(name==='forgeAction'){$('forgeVideoModel').parentElement.hidden=value==='photo';if(value==='photo')$('forgePhotoModel').parentElement.hidden=false;$('forgePhotoLabel').textContent=value==='scene'?'Starter image model':'Photo model';$('forgePipeline').hidden=value!=='scene';$('forgeKeyframe').hidden=value!=='scene';$('forgeShotCard').style.display=value==='photo'?'none':'block';$('forgeCountWrap').style.display=value==='photo'?'block':'none';forgeRenderGuided()}
   if(name==='forgeInputMode'){
     const isScript=value==='script';
     $('forgePromptPanels').hidden=isScript;
@@ -1079,6 +1079,8 @@ function prepareState(editor,o){
 async function priceScene(editor){
   const btn=$(editor==='make'?'goScene':'goForge');if(btn.dataset.busy==='1')return;
   const o=sceneOptions(editor),d=prepareState(editor,o),key=d.sceneKey;
+  const photo=$(editor==='make'?'scenePhotoModel':'forgePhotoModel');
+  photo.parentElement.hidden=!!o.image&&!(o.subject_references?.references?.length);
   const pipeline=$(editor+'Pipeline');let r;
   try{r=await window.pywebview.api.video_scene({...o,operation:'estimate'})}catch(e){r={error:String(e)}}
   if(d.sceneKey!==key||btn.dataset.busy==='1'||(editor==='forge'&&st.opts.forgeAction!=='scene'))return;
@@ -1284,7 +1286,7 @@ async function forgeGo(){
   await stLoad();forgePriceSoon();
 }
 function forgeResultItems(){const out=[];(st.data.results||[]).forEach(r=>{if(r.status!=='done')return;if(['forge_photo','forge_scene','script_photo','script_video'].indexOf(r.action)<0)return;
-  r.outputs.forEach(o=>{if(r.action==='forge_scene'&&o.kind==='video'&&!o.name.startsWith('scene_'))return;out.push({...o,result:r})})});return out}
+  r.outputs.forEach(o=>{if(r.action==='forge_scene'&&(o.kind!=='video'||!o.name.startsWith('scene_')))return;out.push({...o,result:r})})});return out}
 function forgeRender(){
   const jobs=(st.data&&st.data.jobs)||[];
   const mine=jobs.filter(j=>['forge_photo','forge_scene','script_photo','script_video'].indexOf(j.action)>=0);
