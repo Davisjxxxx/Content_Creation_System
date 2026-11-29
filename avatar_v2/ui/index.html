@@ -1100,7 +1100,7 @@ function charProfileLoad(pid){
   if($('charProfileDel'))$('charProfileDel').disabled=!prof;
   if(!prof)return;
   const rset=prof.reference_set||{};
-  if(rset.starter_image&&rset.starter_image.path){st.forge.image=rset.starter_image.path;stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:forgePriceSoon})}
+  if(rset.starter_image&&rset.starter_image.path){st.forge.image=rset.starter_image.path;stPickImages('forgeImages',()=>st.forge.image,v=>st.forge.image=v,{workflow:'image_to_video',onChange:()=>{forgeSyncModelVisibility();forgePriceSoon()}});forgeSyncModelVisibility()}
   st.forge.subjectRefs=(rset.references||[]).map(x=>({role:x.role,path:x.path,subject_id:x.subject_id||'primary',locked:!!x.locked,asset_fingerprint:x.asset_fingerprint||''}));
   if($('charProfileName'))$('charProfileName').value=prof.name||'';
   if($('subjKeepId'))$('subjKeepId').checked=rset.preserve_identity!==false;
