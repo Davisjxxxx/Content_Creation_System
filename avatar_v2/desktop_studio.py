@@ -1281,7 +1281,7 @@ class StudioMixin:
 
     def studio_go(self, options: dict[str, Any]) -> dict[str, Any]:
         """Start a Studio action right away (no confirmation step)."""
-        if in_js_bridge() and (options or {}).get("action") == "scene":
+        if (options or {}).get("action") == "scene" and (in_js_bridge() or options.get("subject_references")):
             return self.video_scene({**options, "operation": "submit", "editor": "make"})
         options = dict(options or {})
         action = str(options.get("action") or "")
@@ -2043,7 +2043,7 @@ class StudioMixin:
             return {"ok": False, "error": str(exc)}
 
     def forge_go(self, options: dict[str, Any]) -> dict[str, Any]:
-        if (in_js_bridge() and options.get("action") == "scene"
+        if ((options or {}).get("action") == "scene"
                 and (options.get("subject_references") or {}).get("references")):
             return self.video_scene({**options, "operation": "submit", "editor": "forge",
                                      "shots": options.get("shots") or [options.get("prompt", "")]})

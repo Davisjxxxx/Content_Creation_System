@@ -78,3 +78,30 @@ def test_real_model_template_refuses_unsupported_endpoint():
         with_wan_end_frame(
             {"1": {"class_type": "EmptyLatentImage", "inputs": {}}}, "end.png"
         )
+
+
+def test_completed_removal_continues_from_revealed_surface():
+    from avatar_v2.scene_planner import plan_shots
+
+    instruction = (
+        "Remove the paper sleeve from a glass jar. Reveal clear glass. "
+        "Keep the jar stationary. No labels, tape, bands or new objects."
+    )
+    plan = plan_shots([instruction])
+    assert plan["shots"][0] == instruction
+    assert len(plan["shots"]) == 2
+    continuation = plan["shots"][1]
+    assert "Remove the paper sleeve" not in continuation
+    assert "clear glass" in continuation
+    assert "No labels, tape, bands or new objects." in continuation
+    assert plan["steps"][1]["starting_frame_relationship"] == "preceding final frame"
+
+
+def test_explicit_replacement_is_preserved_and_a_prohibition_is_not_performed():
+    from avatar_v2.scene_planner import plan_shots
+
+    replacement = plan_shots(["Remove the red label and replace it with blue tape."])
+    assert "blue tape" in replacement["shots"][-1]
+    assert "Remove the red label" not in replacement["shots"][-1]
+    forbidden = plan_shots(["Hold on a labelled jar. Do not remove its label."])
+    assert "Do not remove its label" in forbidden["shots"][-1]

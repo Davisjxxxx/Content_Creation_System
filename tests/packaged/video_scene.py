@@ -197,6 +197,13 @@ try:
             ]
         },
     )
+    removal_case = os.environ.get("VIDEO_FIXTURE") == "removal"
+    if removal_case:
+        from avatar_v2.scene_planner import plan_shots
+
+        instruction = "Remove the paper sleeve from a glass jar. Reveal clear glass. Keep the jar stationary. No labels, tape, bands or new objects."
+        opts["shots"] = plan_shots([instruction])["shots"]
+        assert len(opts["shots"]) == 2
     # Cancel before dispatch, close the admitting process, then let the actual worker restore.
     cancelled = submit({**opts, "subject_references": None, "shots": [instruction]})
     assert cancelled["ok"], cancelled
@@ -226,7 +233,14 @@ try:
     for key, r in zip(("2", "3"), records):
         graph = sent[key]["prompt"]
         assert graph["8"]["inputs"]["text"] == opts["shots"][int(key) - 2]
-        assert "people, hands, new objects" in graph["9"]["inputs"]["text"]
+        negative = graph["9"]["inputs"]["text"]
+        if removal_case:
+            assert "labels, tape, bands, new objects" in negative
+            if key == "3":
+                assert "Remove the paper sleeve" not in graph["8"]["inputs"]["text"]
+                assert "clear glass" in graph["8"]["inputs"]["text"]
+        else:
+            assert "people, hands, new objects" in negative
         loads = [n for n in graph.values() if n["class_type"] == "LoadImage"]
         assert len(loads) == (1 if key == "2" else 2)
         assert r["renderer_finality"]["echoed_graph_verified"]

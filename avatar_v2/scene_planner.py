@@ -28,6 +28,20 @@ def exclusions(instruction: str) -> list[str]:
     return list(dict.fromkeys(terms))
 
 
+_REMOVAL = re.compile(
+    r"\b(?:remov(?:e[s]?|ing)|tak(?:e[s]?|ing) off|strip[s]? (?:down|off))\b", re.I
+)
+_NEGATED_REMOVAL = re.compile(
+    r"\b(?:do(?:es)? not|don.t|doesn.t|must not|never|avoid|without|no)\b[^.!?;]*$",
+    re.I,
+)
+
+
+def removal_instruction(sentence):
+    action = _REMOVAL.search(sentence)
+    return bool(action and not _NEGATED_REMOVAL.search(sentence[: action.start()]))
+
+
 def local_phase_choice(instruction, phases):
     snapshot = ResourceGuard().evaluate()
     if snapshot.active_memory_pressure or snapshot.ram_severity in {
@@ -130,6 +144,40 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
             ],
         )
     )
+    # A removal is a transition with an end state. Replaying its imperative from a
+    # chained final frame invites the renderer to reconstruct the removed object.
+    removal_clauses = [line for line in sentences if removal_instruction(line)]
+    final_appearance = []
+    if removal_clauses:
+        for line in sentences:
+            target = re.search(
+                r"\b(?:reveal(?:s|ing)?|replac(?:e|es|ing) (?:it|them|[^.!?;]+?) with)\s+([^.!?;]+)",
+                line,
+                re.I,
+            )
+            if target and not _NEGATED_REMOVAL.search(line[: target.start()]):
+                final_appearance.append(target[1].strip())
+        persistent = [
+            line
+            for line in sentences
+            if line not in removal_clauses
+            and not re.search(r"\b(?:reveals?|revealing)\b", line, re.I)
+        ]
+        # A prohibition embedded in the same sentence as the action still applies.
+        embedded = [term for line in removal_clauses for term in exclusions(line)]
+        if embedded:
+            persistent.append("No " + ", ".join(embedded) + ".")
+        if final_appearance:
+            persistent.insert(
+                0,
+                "Retain the specified final appearance: "
+                + ". ".join(final_appearance)
+                + ".",
+            )
+        context = " ".join(persistent)
+        beats = {
+            "hold_result": "Continue from the preceding final frame with the completed change intact."
+        }
     generated = []
     mode = "manual"
     if len(shots) == 1:
@@ -157,6 +205,7 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
             clause for clause in re.split(r"(?<=[.!?])\s+", anchor) if clause
         ],
         "mandatory_requirements": evidence,
+        "specified_final_appearance": final_appearance,
         "permanent_attributes": locked_attributes or {},
         "appearance_and_quantity_constraints": [
             r["description"] for r in evidence if r["category"] != "exclusion"
