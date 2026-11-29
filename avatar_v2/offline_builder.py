@@ -24,7 +24,7 @@ from typing import Any
 
 # FLUX.2 [klein] photo models. Each pairs with its own Qwen3 text encoder (GGUF, runs on CPU)
 # and the shared FLUX.2 VAE.
-# - 4B: distilled 4-8 steps, Apache 2.0 (commercial). The default. Encoder: Qwen3-4B.
+# - 4B: distilled 4-8 steps, Apache 2.0 (commercial). Historical descriptor. Encoder: Qwen3-4B.
 # - 9B Base: undistilled full-capacity model, flux-non-commercial license, more steps.
 #   Encoder: Qwen3-8B (the 4B's Qwen3-4B conditioning does not fit the 9B's joint attention).
 PHOTO_MODELS: dict[str, dict[str, Any]] = {
@@ -47,7 +47,9 @@ PHOTO_MODELS: dict[str, dict[str, Any]] = {
         "license": "flux-non-commercial",
     },
 }
-PHOTO_MODEL_IDS = tuple(PHOTO_MODELS)
+# Historical model descriptors are needed to interpret admitted jobs and their receipts.
+DEFAULT_PHOTO_MODEL = "9b"
+PHOTO_MODEL_IDS = (DEFAULT_PHOTO_MODEL,)
 
 # Shared FLUX.2 files: the VAE (168 MB). Text encoders are per model above.
 SHARED_MODELS: dict[str, tuple[str, str]] = {
@@ -127,7 +129,9 @@ def split_scene_prompt(text: str, max_shots: int = SCENE_MAX_SHOTS) -> list[str]
 
 def photo_model_choice(value: Any) -> str:
     text = str(value or "").strip()
-    return text if text in PHOTO_MODELS else "4b"
+    if text and text not in PHOTO_MODEL_IDS:
+        raise ValueError(f"Image model '{text}' is unavailable for new jobs. Select Klein 9B.")
+    return text or DEFAULT_PHOTO_MODEL
 
 
 def vram_mode_choice(value: Any) -> str:
@@ -173,7 +177,7 @@ def inspect(settings: dict[str, Any]) -> dict[str, Any]:
             "installed": bool(has_gguf_loader and not missing),
         }
     return {
-        "installed": bool(has_gguf_loader and not photo_model_missing(settings, "4b")),
+        "installed": bool(has_gguf_loader and not photo_model_missing(settings, DEFAULT_PHOTO_MODEL)),
         "has_gguf_loader": has_gguf_loader,
         "comfyui_dir": str(comfyui_dir) if has_comfy else "",
         "models": models,

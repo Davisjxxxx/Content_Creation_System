@@ -277,7 +277,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
       <li><span class="n">2</span><div><h4>What happens, shot by shot <small>(about 5 seconds each)</small></h4><div class="shots" id="sceneShots"></div><div class="row" style="margin-top:8px"><button class="mini" id="sceneAdd" onclick="sceneAddShot()">+ Add a shot</button><button class="mini" onclick="expandVideoShots('make')">Fill in a full video</button></div><div class="chips" id="sceneIdeas" style="margin-top:10px"></div></div></li>
       <li><span class="n">3</span><div><h4>Shape and sound</h4><div class="pair"><div><span class="label">Shape</span><div class="chips" data-chips="sceneShape"><button data-v="tall" class="on">Phone</button><button data-v="portrait">Like the photo</button><button data-v="wide">Wide</button></div></div><div><span class="label">Sound</span><select id="stSceneNarration"><option value="">Silent</option></select></div></div></div></li>
     </ol>
-    <div class="pair"><label>Video generation model<select id="sceneVideoModel"><option value="a14b">Wan 2.2 A14B</option><option value="5b">Wan 2.2 5B</option></select></label><label data-model-control>Starter image model<select id="scenePhotoModel"><option value="4b">FLUX.2 4B</option><option value="9b">FLUX.2 9B (research only)</option></select></label></div><p id="makePipeline"></p><div id="makeResume"></div><div id="makeKeyframe"></div><button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
+    <div class="pair"><label>Video generation model<select id="sceneVideoModel"><option value="a14b">Wan 2.2 A14B</option><option value="5b">Wan 2.2 5B</option></select></label><label data-model-control>Starter image model<select id="scenePhotoModel"><option value="9b">FLUX.2 9B (research only)</option></select></label></div><p id="makePipeline"></p><div id="makeResume"></div><div id="makeKeyframe"></div><button class="btn primary go" id="goScene" onclick="stGo('scene')">Make scene</button>
     <div class="note" id="noteScene"></div>
     <div class="out" data-jobs-wrap="scene" style="display:none"><h3>Working on it</h3><div class="jobs" data-jobs="scene"></div></div>
     <div class="out"><h3>Your scenes</h3><div class="thumbs" data-results="scene"></div></div>
@@ -1035,11 +1035,11 @@ async function offerPendingFrame(editor){
       st.forge.shots=spec.shots;st.forge.edited=true;$('forgePrompt').value=spec.shots[0];forgeRenderShots();
       if(spec.guided){st.forge.guided={...spec.guided,locked:Object.fromEntries(spec.guided.locked.map(k=>[k,true])),randomized:Object.fromEntries(spec.guided.randomized.map(k=>[k,true]))};forgeRenderGuided()}
     }
-    $(editor==='make'?'scenePhotoModel':'forgePhotoModel').value=spec.photo_model;
+    $(editor==='make'?'scenePhotoModel':'forgePhotoModel').value='9b';
     $(editor==='make'?'sceneVideoModel':'forgeVideoModel').value=spec.video_model;
     ['preserve_identity','preserve_appearance','preserve_wardrobe'].forEach((k,i)=>$( ['subjKeepId','subjKeepApp','subjKeepWard'][i]).checked=spec.preservation?.[k]!==false);
     d.plan=spec.shot_plan;scenePickers(editor);subjRender();prepareState(editor,sceneOptions(editor));
-    d.keyframe={id:pending.job_id};root.replaceChildren();refreshVideoPrice();
+    d.keyframe={id:pending.job_id,photoModel:spec.photo_model};root.replaceChildren();refreshVideoPrice();
   };root.appendChild(button);
 }
 async function rememberPicture(path){
@@ -1093,7 +1093,7 @@ async function submitScene(editor){
   const btn=$(editor==='make'?'goScene':'goForge');if(btn.dataset.busy==='1')return;btn.disabled=true;btn.dataset.busy='1';
   try{
     const operation=frame&&!frame.sha256?'review':'submit';
-    const r=await window.pywebview.api.video_scene({...o,operation,keyframe_id:frame?.id,approved_sha256:frame?.sha256});
+    const r=await window.pywebview.api.video_scene({...o,operation,photo_model:frame?.photoModel||o.photo_model,keyframe_id:frame?.id,approved_sha256:frame?.sha256});
     if(!r.ok){videoNotice(editor,r.error,'err');return}
     if(JSON.stringify(sceneOptions(editor))!==key){videoNotice(editor,'Draft changed. Check the queue for the submitted job.','warn');return}
     if(r.prepared_only){d.keyframe={id:r.queue_id};videoNotice(editor,'Starter queued. Review it when preparation finishes.','ok')}
@@ -1101,7 +1101,7 @@ async function submitScene(editor){
       const img=document.createElement('img');img.src=r.preview;img.alt='Prepared starting keyframe';img.style.maxWidth='100%';
       await img.decode();if(JSON.stringify(sceneOptions(editor))!==key)return;
       const caption=document.createElement('p');caption.textContent=r.conditioned.length?'FLUX used '+r.conditioned.map(x=>x.slot+' · '+x.role+' · '+base(x.path)).join(', '):'FLUX generated this starter from Shot 1.';
-      $(editor+'Keyframe').replaceChildren(img,caption);d.keyframe={id:frame.id,sha256:r.sha256};
+      $(editor+'Keyframe').replaceChildren(img,caption);d.keyframe={...frame,sha256:r.sha256};
     }else{d.keyframe=null;$(editor+'Keyframe').replaceChildren();videoNotice(editor,'Video queued on your GPU.','ok')}
   }catch(e){videoNotice(editor,String(e),'err')}finally{btn.dataset.busy='0';refreshVideoPrice()}
 }
@@ -1238,7 +1238,7 @@ function forgeQaPrefChanged(){
     window.pywebview.api.save_settings(payload).catch(()=>{});
   }
 }
-function forgeOptions(){const o={action:st.opts.forgeAction||'scene',prompt:$('forgePrompt').value,photo_model:$('forgePhotoModel').value||'4b',video_model:$('forgeVideoModel').value||'a14b',vram_mode:$('forgeVram').value||'balanced',image:st.forge.image,visual_inspection_vlm:!!($('forgeVlmQa')&&$('forgeVlmQa').checked),auto_correct:!!($('forgeAutoCorrect')&&$('forgeAutoCorrect').checked)};
+function forgeOptions(){const o={action:st.opts.forgeAction||'scene',prompt:$('forgePrompt').value,photo_model:$('forgePhotoModel').value||'9b',video_model:$('forgeVideoModel').value||'a14b',vram_mode:$('forgeVram').value||'balanced',image:st.forge.image,visual_inspection_vlm:!!($('forgeVlmQa')&&$('forgeVlmQa').checked),auto_correct:!!($('forgeAutoCorrect')&&$('forgeAutoCorrect').checked)};
   if(o.auto_correct)o.visual_inspection_vlm=true;
   if(o.action==='photo')o.count=Number(st.opts.forgeCount);
   if(o.action==='scene')o.shots=[...st.forge.shots];
@@ -1360,7 +1360,7 @@ async function scriptAddConfig(){
 async function scriptAction(action){
   const subjPaths=(st.forge.subjectRefs||[]).map(r=>r.path).filter(Boolean);
   const mergedRefs=[...new Set([...(st.script.refs||[]),...subjPaths])];
-  const payload={action,max_items:Number($('scriptMaxItems').value)||10,extended_authorized:!!($('scriptExtended')&&$('scriptExtended').checked),references:mergedRefs,subject_references:forgeSubjectRefsPayload(),photo_model:$('forgePhotoModel').value||'4b',acknowledge_review:!!($('scriptAckReview')&&$('scriptAckReview').checked)};
+  const payload={action,max_items:Number($('scriptMaxItems').value)||10,extended_authorized:!!($('scriptExtended')&&$('scriptExtended').checked),references:mergedRefs,subject_references:forgeSubjectRefsPayload(),photo_model:$('forgePhotoModel').value||'9b',acknowledge_review:!!($('scriptAckReview')&&$('scriptAckReview').checked)};
   let r;try{r=await window.pywebview.api.script_control(payload)}catch(e){r={ok:false,error:String(e)}}
   if(!r||!r.ok){scriptNote((r&&r.error)||'Script action failed.','err');return}
   if(r.record)st.script.record=r.record;
@@ -1386,7 +1386,7 @@ async function forgeLoad(){
   if(!r||!r.ok)return;
   st.forge.data=r;
   const installedPhoto=(r.photo_models||[]).find(m=>m.installed);
-  stFillSelect('forgePhotoModel',r.photo_models.map(m=>({value:m.id,label:m.label+(m.installed?'':' · not installed')})),installedPhoto?installedPhoto.id:'4b');
+  stFillSelect('forgePhotoModel',r.photo_models.map(m=>({value:m.id,label:m.label+(m.installed?'':' · not installed')})),installedPhoto?installedPhoto.id:'9b');
   const ph=(r.photo_models||[]).find(m=>m.id===$('forgePhotoModel').value);
   $('forgePhotoHint').textContent=ph?(ph.installed?`about ${ph.minutes} min per photo`:'Missing: run scripts/setup_offline_builder.sh'):'';
   const installedVideo=(r.video_models||[]).find(m=>m.installed);
@@ -1572,6 +1572,7 @@ async function runUiTest(){
     view('forge');await wait(400);report.checks.forge_prompt=!!$('forgePrompt');report.checks.forge_shots=$('forgeShots').querySelectorAll('textarea').length;report.checks.forge_models=!!$('forgePhotoModel').value&&!!$('forgeVideoModel').value;
     st.forge.shots=['Three red mugs. No hands or new objects.','Manually framed close view.'];st.forge.edited=true;forgeRenderShots();await expandVideoShots('forge');
     report.checks.forge_manual_kept=st.forge.shots.length===2&&st.forge.shots[1]==='Manually framed close view.';
+    report.checks.active_image_models=Array.from($('forgePhotoModel').options,o=>o.value).join(',')==='9b'&&Array.from($('scenePhotoModel').options,o=>o.value).join(',')==='9b';
     report.checks.forge_gallery=$('forgeRefMount').contains($('forgeSubjectRefs'));
     st.forge.image='/synthetic/selected-starter.png';await priceScene('forge');
     report.checks.supplied_starter_hides_flux=$('forgePhotoModel').offsetWidth===0&&$('forgeVideoModel').offsetWidth>0;

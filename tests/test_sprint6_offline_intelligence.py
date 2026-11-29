@@ -263,6 +263,9 @@ def test_quality_first_router_multistage_flf2v_and_verification_record(tmp_path:
     bad_model = plan_intelligent_generation("Studio portrait", model_preference="invented_super_model_99b", snapshot=_snap(), storage_check=_ok_storage())
     assert bad_model.ok is False and "not registered" in bad_model.error.lower()
 
+    retired = plan_intelligent_generation("Studio portrait", model_preference="flux2_4b", snapshot=_snap(), storage_check=_ok_storage())
+    assert not retired.ok and "retired" in retired.error.lower()
+
     cloud_blocked = plan_intelligent_generation("Studio portrait", model_preference="runway_gen4_image", snapshot=_snap(), storage_check=_ok_storage())
     assert cloud_blocked.ok is False
 

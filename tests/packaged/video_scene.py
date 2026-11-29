@@ -134,7 +134,7 @@ def submit(opts):
         patch.object(
             offline_builder,
             "inspect",
-            return_value={"models": {"4b": {"missing_models": []}}},
+            return_value={"models": {"9b": {"missing_models": []}}},
         ),
         patch.object(
             local_engine,

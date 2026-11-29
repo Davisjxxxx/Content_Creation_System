@@ -147,7 +147,8 @@ def test_rc15_script_broker_excludes_deferred_funcontrol_and_rejects_uninstalled
     caps = broker._op_capabilities()
     listed_ids = {m["model_id"] for m in caps["models"]}
     assert "wan22_funcontrol" not in listed_ids
-    assert listed_ids == {"flux2_4b"}
+    assert not listed_ids  # Only the retired 4B model exists in this fixture.
+    assert "flux2_4b" not in EXECUTABLE_SCRIPT_MODELS
     assert "wan22_funcontrol" not in EXECUTABLE_SCRIPT_MODELS
 
     # Attempting to submit deferred wan22_funcontrol is explicitly rejected BEFORE queueing!

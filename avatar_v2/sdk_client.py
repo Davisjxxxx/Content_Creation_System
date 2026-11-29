@@ -284,7 +284,7 @@ class AvatarV2Client:
         self,
         prompt: str,
         *,
-        model_id: str = "flux2_4b",
+        model_id: str = "flux2_9b",
         width: int = 896,
         height: int = 1280,
         seed: int | None = None,

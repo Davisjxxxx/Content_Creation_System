@@ -226,7 +226,7 @@ def request(api, options, history: Path):
     ):
         raise ValueError("Describe each shot, starting with Shot 1 (up to 12).")
     video = options.get("video_model", "a14b")
-    photo = options.get("photo_model", "4b")
+    photo = options.get("photo_model") or offline_builder.DEFAULT_PHOTO_MODEL
     shape = options.get("shape", "tall")
     if (
         video not in local_engine.VIDEO_MODELS
@@ -249,6 +249,8 @@ def request(api, options, history: Path):
     minutes = len(shots) * local_engine.VIDEO_MODELS[video]["estimated_minutes"]
     if needs_flux:
         minutes += offline_builder.PHOTO_MODELS[photo]["estimated_minutes"]
+    if needs_flux and not options.get("keyframe_id"):
+        offline_builder.photo_model_choice(photo)
     if op == "estimate":
         if len(supplement) + bool(options.get("image")) > 4:
             raise ValueError(

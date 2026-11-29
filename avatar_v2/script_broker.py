@@ -50,7 +50,7 @@ MAX_BROKER_CONNECTIONS = 16
 
 # Only models with real executable builders in StudioMixin._script_submit_job (Astra RC-15).
 # Deferred specialists (such as wan22_funcontrol) are excluded until installed & wired end-to-end.
-EXECUTABLE_SCRIPT_MODELS: frozenset[str] = frozenset({"flux2_4b", "flux2_9b", "wan22_a14b", "wan22_5b"})
+EXECUTABLE_SCRIPT_MODELS: frozenset[str] = frozenset({"flux2_9b", "wan22_a14b", "wan22_5b"})
 
 _BUDGET_FILE_LOCK = threading.RLock()
 
@@ -675,7 +675,7 @@ class GenerationBroker:
 
         # 4. Model selection & capability validation.
         if not requested_model:
-            requested_model = "wan22_a14b" if spec.intent.task in {"video_generate", "video_scene"} else "flux2_4b"
+            requested_model = "wan22_a14b" if spec.intent.task in {"video_generate", "video_scene"} else "flux2_9b"
         model_spec = self.registry.get(requested_model)
         if model_spec is None:
             return {

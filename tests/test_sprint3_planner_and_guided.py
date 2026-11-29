@@ -277,8 +277,8 @@ def test_guided_mode_backend_and_minimal_ui_integration(tmp_path: Path, monkeypa
     (comfy / "main.py").write_text("# mock")
     (comfy / "custom_nodes" / "ComfyUI-GGUF").mkdir(parents=True)
     for sub, fname in [
-        ("diffusion_models", ob.PHOTO_MODELS["4b"]["unet"]),
-        ("text_encoders", ob.PHOTO_MODELS["4b"]["text_encoder"]),
+        ("diffusion_models", ob.PHOTO_MODELS["9b"]["unet"]),
+        ("text_encoders", ob.PHOTO_MODELS["9b"]["text_encoder"]),
         ("vae", ob.SHARED_MODELS["FORGE_VAE"][1]),
     ]:
         p = comfy / "models" / sub / fname
@@ -303,7 +303,7 @@ def test_guided_mode_backend_and_minimal_ui_integration(tmp_path: Path, monkeypa
         monkeypatch.setattr(api.queue, "add_many", lambda items: [queued_items.append(i) or i.id for i in items])
 
         # Automatic mode (no guided key) stays unchanged.
-        auto_res = api.forge_go({"action": "photo", "prompt": "Adult presenter portrait", "photo_model": "4b", "count": 1})
+        auto_res = api.forge_go({"action": "photo", "prompt": "Adult presenter portrait", "photo_model": "9b", "count": 1})
         assert auto_res["ok"] is True and queued_items[-1].job.prompt == "Adult presenter portrait"
 
         # Guided mode compiles structured attributes into natural FLUX.2 prose.
@@ -311,7 +311,7 @@ def test_guided_mode_backend_and_minimal_ui_integration(tmp_path: Path, monkeypa
             {
                 "action": "photo",
                 "prompt": "Adult presenter portrait",
-                "photo_model": "4b",
+                "photo_model": "9b",
                 "count": 1,
                 "guided": {
                     "attributes": {"lighting": "window_natural", "environment": "sunlit_loft"},

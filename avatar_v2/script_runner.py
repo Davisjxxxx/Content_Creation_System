@@ -630,7 +630,7 @@ class ScriptRunManager:
         script_path: str | Path | None = None,
         max_items: int = DEFAULT_MAX_ITEMS,
         extended_authorized: bool = False,
-        model_id: str = "flux2_4b",
+        model_id: str = "flux2_9b",
         seed: int = 41001,
         references: list[str] | None = None,
     ) -> dict[str, Any]:

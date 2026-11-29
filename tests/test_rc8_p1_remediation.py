@@ -517,7 +517,7 @@ def test_ws2_square_and_video_effective_contracts_and_echoed_graph_verification(
     Image.new("RGB", (512, 512), (40, 100, 160)).save(starter)
 
     with patch.object(RenderQueue, "_worker", lambda self: None), \
-         patch.object(offline_builder, "inspect", return_value={"installed": True, "models": {"4b": {"missing_models": []}}}), \
+         patch.object(offline_builder, "inspect", return_value={"installed": True, "models": {"9b": {"missing_models": []}}}), \
          patch.object(local_engine, "inspect", return_value={"installed": True, "missing_models": [], "video_models": {"a14b": {"missing_models": []}}}):
         api = desktop.DesktopAPI()
         api.engine_status = lambda: {"ok": True, "state": "ready", "message": "ready"}
@@ -525,7 +525,7 @@ def test_ws2_square_and_video_effective_contracts_and_echoed_graph_verification(
         captured_vid: list[QueuedRender] = []
         try:
             with patch.object(api.queue, "add_many", side_effect=lambda items: (captured_photo.extend(items), [i.id for i in items])[1]):
-                r1 = api.forge_go({"action": "photo", "photo_model": "4b", "shape": "square", "prompt": "Two ceramic mugs beside a brass lamp", "count": 1})
+                r1 = api.forge_go({"action": "photo", "photo_model": "9b", "shape": "square", "prompt": "Two ceramic mugs beside a brass lamp", "count": 1})
             assert r1["ok"] is True
             p_item = captured_photo[0]
             assert p_item.job.asset_map["WIDTH"] == 1024 and p_item.job.asset_map["HEIGHT"] == 1024

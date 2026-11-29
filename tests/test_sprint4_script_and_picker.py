@@ -368,7 +368,7 @@ def test_sdk_broker_enforces_validation_policy_cloud_lock_limits_concurrency_and
 
     # 3. Model capability check (video task on still model)
     with pytest.raises(SDKError) as exc_cap:
-        client.submit_prompt("she waves", task="video_generate", model_id="flux2_4b")
+        client.submit_prompt("she waves", task="video_generate", model_id="flux2_9b")
     assert exc_cap.value.code == "unsupported_capability"
 
     # 4. Unauthorized arbitrary host path blocked
@@ -381,10 +381,10 @@ def test_sdk_broker_enforces_validation_policy_cloud_lock_limits_concurrency_and
     assert vid.status == "done" and len(vid.outputs) == 1
 
     # 6. Host-enforced run limit (max_items=3) cannot be exceeded
-    client.generate_image("Studio portrait 2", model_id="flux2_4b")
-    client.generate_image("Studio portrait 3", model_id="flux2_4b")
+    client.generate_image("Studio portrait 2", model_id="flux2_9b")
+    client.generate_image("Studio portrait 3", model_id="flux2_9b")
     with pytest.raises(RunLimitReached):
-        client.generate_image("Studio portrait 4 should fail", model_id="flux2_4b")
+        client.generate_image("Studio portrait 4 should fail", model_id="flux2_9b")
 
     # 7. Default cap prevents requesting >10 without extended_authorized=True
     broker_default = GenerationBroker(
@@ -514,7 +514,7 @@ def test_live_bubblewrap_isolation_blocks_network_secrets_gpu_and_allows_broker_
         f"except OSError:\n"
         f"    pass\n"
         f"client = avatar_v2_sdk.connect()\n"
-        f"res = client.generate_image('Minimalist sunlit studio portrait of an adult designer', model_id='flux2_4b', wait=True)\n"
+        f"res = client.generate_image('Minimalist sunlit studio portrait of an adult designer', model_id='flux2_9b', wait=True)\n"
         f"assert res.status == 'done' and len(res.outputs) == 1\n"
         f"print('SANDBOX_VERIFIED_OK')\n",
         encoding="utf-8",
@@ -591,7 +591,7 @@ def test_static_extracted_run_executes_zero_script_code(tmp_path: Path):
         storage_check_override=_ok_storage(),
         available_models_override={"flux2_4b", "flux2_9b", "wan22_a14b", "wan22_5b"},
     )
-    started = mgr.start_extracted_run(script_path=legacy, max_items=2, model_id="flux2_4b")
+    started = mgr.start_extracted_run(script_path=legacy, max_items=2, model_id="flux2_9b")
     assert started["ok"] is True
     final = mgr.wait_for_run(timeout_s=10)
     assert not marker.exists()

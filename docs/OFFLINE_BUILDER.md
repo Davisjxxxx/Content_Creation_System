@@ -21,19 +21,11 @@ makes a start photo with FLUX.2 and then starts the scene automatically — one 
 
 | Model | File | Steps | Speed | License |
 |---|---|---|---|---|
-| FLUX.2 klein 4B (default) | `flux-2-klein-4b-Q5_K_M.gguf` (3.1 GB) | 8, CFG 1.2 | ~2 min | Apache 2.0 (commercial) |
-| FLUX.2 klein 9B Base | `flux-2-klein-base-9b-Q4_K_M.gguf` (5.9 GB) | 28, CFG 3.5 | ~6 min | **FLUX Non-Commercial** — testing and research only |
+| FLUX.2 Klein 9B Base | `flux-2-klein-base-9b-Q4_K_M.gguf` (5.9 GB) | 28, CFG 3.5 | ~6 min | **FLUX Non-Commercial** |
 
-Each model pairs with its own Qwen3 text encoder (GGUF, runs on the **CPU**): Qwen3-4B for the
-4B, Qwen3-8B for the 9B Base (the 4B's conditioning does not fit the 9B's joint attention — the
-live test caught the mismatch). Both use the FLUX.2 VAE (`flux2-vae.safetensors`, 168 MB). The 4B
-is a distilled 4-step-class model; the 9B Base is undistilled and needs the full step budget,
-which is why it is slow on an 8 GB card.
-
-Why FLUX.2 klein over SDXL: it is the 2026 sweet spot for small cards — modern rectified-flow
-quality and prompt adherence at 4 steps, Apache 2.0, and community-verified 8 GB workflows
-(ComfyUI-GGUF + CPU text encoder). SDXL checkpoints also work by pointing the workflow at a
-checkpoint, but no SDXL files survived the Nov 2026 engine reinstall.
+New photo and starter-image jobs use Klein 9B Base with its Qwen3-8B encoder and shared FLUX.2 VAE.
+Existing 4B files and historical job descriptors are retained. With multiple reference views, approve
+the prepared keyframe before starting Wan.
 
 ### Video (dropdown in the Free builder)
 
@@ -76,7 +68,7 @@ Nothing ever kills another program's GPU process.
 
 ```bash
 scripts/setup_local_engine.sh      # ComfyUI + the Wan 14B stack (already installed)
-scripts/setup_offline_builder.sh   # FLUX.2 4B + 9B + Wan 5B Turbo (~16 GB more)
+scripts/setup_offline_builder.sh   # FLUX.2 Klein 9B Base + Wan 5B Turbo
 ```
 
 The second script is re-runnable, verifies every file against its published SHA-256, resumes

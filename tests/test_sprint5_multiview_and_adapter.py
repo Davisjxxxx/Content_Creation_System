@@ -150,7 +150,7 @@ def test_phase_b_broker_auth_version_traversal_and_request_flood_limits(tmp_path
                 "token": broker.token,
                 "op": "submit",
                 "payload": {
-                    "model_id": "flux2_4b",
+                    "model_id": "flux2_9b",
                     "spec": {
                         "original_prompt": f"Studio portrait #{i}",
                         "intent": {"task": "image_generate", "input_mode": "script"},

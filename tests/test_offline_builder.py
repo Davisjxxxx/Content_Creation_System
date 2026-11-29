@@ -204,12 +204,12 @@ def test_forge_photo_is_free_and_queues_one_flux_item(api, home, monkeypatch):
     monkeypatch.setattr(api, "comfyui_status", _ready(api))
     price = api.forge_price({"action": "photo", "prompt": "A confident instructor in her 30s."})
     assert price["ok"] is True and price["credits"] == 0 and price["local"] is True and price["shots"] == 1
-    go = api.forge_go({"action": "photo", "prompt": "A confident instructor in her 30s.", "photo_model": "4b"})
-    assert go["ok"] is True and go["local"] is True and go["minutes"] == ob.PHOTO_MODELS["4b"]["estimated_minutes"]
+    go = api.forge_go({"action": "photo", "prompt": "A confident instructor in her 30s.", "photo_model": "9b"})
+    assert go["ok"] is True and go["local"] is True and go["minutes"] == ob.PHOTO_MODELS["9b"]["estimated_minutes"]
     item = api.queue.items[0]
     assert item.workflow == "builtin:flux2_txt2img" and item.profile == "low_memory"  # forced GPU cleanup first
     assert item.runtime["studio_action"] == "forge_photo" and item.runtime["engine"] == "flux2_txt2img"
-    assert item.job.asset_map["FORGE_TEXT_ENCODER"] == "Qwen3-4B-Q5_K_M.gguf"  # runs on the CPU by default
+    assert item.job.asset_map["FORGE_TEXT_ENCODER"] == "Qwen3-8B-Q4_K_M.gguf"  # runs on the CPU by default
     assert item.job.asset_map["PROMPT"] == "A confident instructor in her 30s."
     assert (item.job.asset_map["WIDTH"], item.job.asset_map["HEIGHT"]) == ob.PHOTO_SHAPES["portrait"]
 
@@ -296,8 +296,8 @@ def test_forge_photo_makes_options_with_fresh_seeds(api, home, monkeypatch):
     monkeypatch.setattr(api, "comfyui_status", _ready(api))
     price = api.forge_price({"action": "photo", "prompt": "A woman.", "count": 4})
     assert price["ok"] is True and price["shots"] == 4
-    assert price["minutes"] == ob.PHOTO_MODELS["4b"]["estimated_minutes"] * 4
-    go = api.forge_go({"action": "photo", "prompt": "A woman.", "photo_model": "4b", "count": 4})
+    assert price["minutes"] == ob.PHOTO_MODELS["9b"]["estimated_minutes"] * 4
+    go = api.forge_go({"action": "photo", "prompt": "A woman.", "photo_model": "9b", "count": 4})
     assert go["ok"] is True and go["shots"] == 4 and len(api.queue.items) == 4
     seeds = {item.job.asset_map["SEED"] for item in api.queue.items}
     assert len(seeds) == 4  # every option gets its own seed, so the images differ
@@ -329,9 +329,8 @@ def test_forge_methods_are_bridged_and_state_reports_models(api, home, monkeypat
         assert name in JS_API_METHODS
     state = api.forge_state()
     assert state["ok"] is True and state["installed"] is True
-    assert [m["id"] for m in state["photo_models"]] == ["4b", "9b"]
-    assert state["photo_models"][0]["installed"] is True and state["photo_models"][0]["license"] == "apache-2.0"
-    assert state["photo_models"][1]["license"] == "flux-non-commercial"
+    assert [m["id"] for m in state["photo_models"]] == ["9b"]
+    assert state["photo_models"][0]["installed"] is True and state["photo_models"][0]["license"] == "flux-non-commercial"
     assert [m["id"] for m in state["video_models"]] == ["a14b", "5b"]
     assert state["video_models"][0]["installed"] is True and state["video_models"][1]["installed"] is True
     assert state["max_shots"] == 12 and state["max_prompt_chars"] == 8000
@@ -520,3 +519,16 @@ def test_editor_scene_routes_klein9b_and_wan_a14b(api, home, monkeypatch, suppli
         assert job.runtime["forge_scene"]["video_model"] == "a14b"
         assert job.runtime["forge_scene"]["shape"] == "wide"
         assert job.runtime["forge_scene"]["shots"] == opts["shots"]
+
+
+def test_retired_4b_is_not_a_new_image_route(api, home, monkeypatch):
+    _fake_builder_engine(home, monkeypatch)
+    monkeypatch.setattr(api, "comfyui_status", _ready(api))
+    assert [m["id"] for m in api.forge_state()["photo_models"]] == ["9b"]
+    request = {"action": "photo", "prompt": "A glass jar."}
+    old = {**request, "photo_model": "4b"}
+    assert not api.forge_go(old)["ok"] and not api.forge_price(old)["ok"]
+    assert not api.queue.items
+    assert api.forge_go(request)["ok"]
+    assert api.queue.items[-1].job.asset_map["FORGE_UNET"] == ob.PHOTO_MODELS["9b"]["unet"]
+    assert ob.image_placeholders("4b")["FORGE_UNET"] == ob.PHOTO_MODELS["4b"]["unet"]  # saved jobs

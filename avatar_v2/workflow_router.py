@@ -185,6 +185,8 @@ def _select_quality_first_model(
 ) -> tuple[ModelSpec | None, str]:
     """Quality-first model selection: FLUX.2 9B for stills, Wan 2.2 14B for video unless overridden/missing."""
     pref = str(requested_model or "").strip()
+    if pref == "flux2_4b":
+        return None, "Klein 4B is retired from new image generation."
     if pref and pref != "auto":
         if pref.lower().startswith("runway") and not allow_cloud:
             return None, "Cloud model requested without explicit host cloud authorization."
@@ -193,7 +195,7 @@ def _select_quality_first_model(
             return None, f"Requested model '{pref}' is not registered in Avatar V2's ModelRegistry."
         return spec, f"Honored explicit model preference '{spec.model_id}'."
 
-    priority = ("wan22_a14b", "wan22_5b") if is_video else ("flux2_9b", "flux2_4b")
+    priority = ("wan22_a14b", "wan22_5b") if is_video else ("flux2_9b",)
     for mid in priority:
         spec = registry.get(mid)
         if spec is None:

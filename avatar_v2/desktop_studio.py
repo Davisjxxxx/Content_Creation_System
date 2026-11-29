@@ -690,8 +690,8 @@ class StudioMixin:
         except Exception:
             ver_record = None
 
-        if ctx.model_id in {"flux2_4b", "flux2_9b"}:
-            photo_model = "9b" if ctx.model_id == "flux2_9b" else "4b"
+        if ctx.model_id == "flux2_9b":
+            photo_model = "9b"
             item = self._forge_photo_item(
                 prompt=ctx.compiled_positive,
                 shape="portrait",
@@ -829,7 +829,10 @@ class StudioMixin:
         extended = bool(opts.get("extended_authorized"))
 
         if action == "run_extracted":
-            photo_model = ob.photo_model_choice(opts.get("photo_model"))
+            try:
+                photo_model = ob.photo_model_choice(opts.get("photo_model"))
+            except ValueError as exc:
+                return {"ok": False, "error": str(exc)}
             return mgr.start_extracted_run(
                 max_items=max_items,
                 extended_authorized=extended,
@@ -1737,7 +1740,7 @@ class StudioMixin:
         model_info = (info.get("models") or {}).get(photo_model)
         if model_info is None or model_info.get("missing_models"):
             raise ValueError(
-                "That image model isn't installed yet. Run scripts/setup_offline_builder.sh (about 6 GB)."
+                "That image model isn't installed yet. Run scripts/setup_offline_builder.sh."
             )
         prompt = " ".join(str(prompt or "").split())[:ob.PROMPT_MAX_CHARS]
         if not prompt:
@@ -1958,7 +1961,6 @@ class StudioMixin:
         options = dict(options or {})
         action = "scene" if str(options.get("action") or "") == "scene" else "photo"
         prompt = " ".join(str(options.get("prompt") or "").split())[:ob.PROMPT_MAX_CHARS]
-        photo_model = ob.photo_model_choice(options.get("photo_model"))
         video_model = str(options.get("video_model") or "a14b")
         if video_model not in local_engine.VIDEO_MODELS:
             video_model = "a14b"
@@ -1969,6 +1971,7 @@ class StudioMixin:
         guided_warnings: list[str] = []
         ref_warnings: list[str] = []
         try:
+            photo_model = ob.photo_model_choice(options.get("photo_model") if action == "photo" or not image else None)
             reg_model = f"flux2_{photo_model}" if action == "photo" else ("wan22_a14b" if video_model == "a14b" else "wan22_5b")
             if guided:
                 prompt, guided_warnings = self._compile_guided_prompt(
@@ -2072,7 +2075,6 @@ class StudioMixin:
                 self.engine_autostart()
             return {"ok": False, "error": engine["message"] + " Try again when it says ready."}
         prompt = " ".join(str(options.get("prompt") or "").split())[:ob.PROMPT_MAX_CHARS]
-        photo_model = ob.photo_model_choice(options.get("photo_model"))
         video_model = str(options.get("video_model") or "a14b")
         if video_model not in local_engine.VIDEO_MODELS:
             video_model = "a14b"
@@ -2082,6 +2084,7 @@ class StudioMixin:
         guided = options.get("guided") if isinstance(options.get("guided"), dict) else None
         subject_refs = options.get("subject_references") if isinstance(options.get("subject_references"), dict) else None
         try:
+            photo_model = ob.photo_model_choice(options.get("photo_model") if action == "photo" or not image else None)
             staged_subject_refs: list[str] = []
             ref_selection_meta: dict[str, Any] | None = None
             resolved_ref_set: SubjectReferenceSet | None = None
