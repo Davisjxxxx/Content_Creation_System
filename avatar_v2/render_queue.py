@@ -2489,11 +2489,44 @@ class RenderQueue:
             raise ComfyUIExecutionError("Renderer supplied no final output", partial_outputs=[])
         item.observed_media = _probe_output_media(item.outputs)
         record = item.runtime.get("verification_record") or {}
-        expected = (record.get("expected_output") or {}).get("media_kind")
+        effective = item.runtime.get("effective_contract") or {}
+        exp_out = record.get("expected_output") or {}
+        expected = effective.get("media_kind") or exp_out.get("media_kind")
         if not expected and item.provider_config.provider == "runway" and str(item.workflow).startswith("runway:"):
             expected = {"still": "image", "video": "video"}.get(item.workflow.split(":")[1])
         if expected and not any(media["kind"] == expected for media in item.observed_media):
-            raise ComfyUIExecutionError(f"Renderer returned no valid {expected} output", partial_outputs=item.outputs)
+            rejected = list(item.outputs)
+            item.outputs = []
+            raise ComfyUIExecutionError(f"Renderer returned no valid {expected} output", partial_outputs=rejected)
+        # F16: Validate decoded media dimensions and per-render frame count against the frozen effective contract.
+        if _uses_local_gpu(provider):
+            exp_kind = expected or ("image" if _is_still_image_item(item) else "video")
+            exp_w = effective.get("width") or exp_out.get("width") or item.submitted_params.get("width")
+            exp_h = effective.get("height") or exp_out.get("height") or item.submitted_params.get("height")
+            exp_frames = effective.get("frames") or exp_out.get("frames") or item.submitted_params.get("frames")
+            matching_kind = [m for m in item.observed_media if m.get("kind") == exp_kind]
+            if not matching_kind:
+                rejected = list(item.outputs)
+                item.outputs = []
+                raise ComfyUIExecutionError(
+                    f"Renderer returned no valid {exp_kind} output matching frozen contract",
+                    partial_outputs=rejected,
+                )
+            contract_failures: list[str] = []
+            for m in matching_kind:
+                mw, mh = m.get("width"), m.get("height")
+                mf = m.get("frames")
+                if exp_w and exp_h and (mw != int(exp_w) or mh != int(exp_h)):
+                    contract_failures.append(f"dimensions {mw}x{mh} != expected {int(exp_w)}x{int(exp_h)}")
+                if exp_kind == "video" and exp_frames and int(exp_frames) > 0 and mf != int(exp_frames):
+                    contract_failures.append(f"frames {mf} != expected {int(exp_frames)}")
+            if contract_failures:
+                rejected = list(item.outputs)
+                item.outputs = []
+                raise ComfyUIExecutionError(
+                    f"Output violated frozen media contract ({'; '.join(contract_failures)})",
+                    partial_outputs=rejected,
+                )
         item.output_hashes = {entry["path"]: entry["sha256"] for entry in item.observed_media}
 
     def _run_candidate_qa(self, item: QueuedRender, *, render_succeeded: bool = True) -> None:

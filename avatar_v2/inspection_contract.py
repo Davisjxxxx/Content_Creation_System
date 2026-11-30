@@ -642,11 +642,11 @@ def revalidate_item_inspections(
                 or not isinstance(finality.get("files"), dict) or finality["files"].get(path_str) != entry.get("output_sha256")
             ):
                 return _stale_entry(path_str, "unbound_final_output")
-            if finality.get("echoed_graph_verified") is False:
-                return _stale_entry(path_str, "graph_provenance_mismatch")
-            sub_sha = str(finality.get("submitted_graph_sha256") or (item.get("submitted_params") or {}).get("resolved_graph_sha256") or "")
-            echo_sha = str(finality.get("echoed_graph_sha256") or "")
-            if sub_sha and echo_sha and sub_sha != echo_sha:
+            if finality.get("echoed_graph_verified") is not True:
+                return _stale_entry(path_str, "graph_provenance_missing")
+            sub_sha = str(finality.get("submitted_graph_sha256") or (item.get("submitted_params") or {}).get("resolved_graph_sha256") or "").strip()
+            echo_sha = str(finality.get("echoed_graph_sha256") or "").strip()
+            if not sub_sha or not echo_sha or sub_sha != echo_sha:
                 return _stale_entry(path_str, "graph_provenance_mismatch")
         if (not result or entry.get("inspected") is False
                 or (entry.get("output_path") or path_str) != path_str

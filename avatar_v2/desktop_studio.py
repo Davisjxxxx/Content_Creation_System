@@ -1414,11 +1414,64 @@ class StudioMixin:
         return next((Path(o) for o in outputs if Path(o).suffix.lower() in VIDEO_SUFFIXES and Path(o).is_file()
                      and not Path(o).name.startswith("scene_")), None)
 
+    def _shot_contract(self, queue_id: str, current: Any) -> dict[str, Any]:
+        if current is not None and current.id == queue_id:
+            rt = getattr(current, "runtime", None) or {}
+            return dict(rt.get("effective_contract") or rt.get("submitted_params") or {})
+        rec = next((i for i in self.queue.list() if i.get("id") == queue_id), None)
+        if rec is None:
+            try:
+                rec = json.loads((_desktop().HISTORY_DIR / f"{queue_id}.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                rec = {}
+        if not isinstance(rec, dict):
+            return {}
+        return dict(rec.get("effective_contract") or rec.get("submitted_params") or {})
+
     def _studio_finish_scene(self, item: Any) -> dict[str, Any]:
-        """After a scene's last shot renders, join every shot into one video (and add her voiceover)."""
-        videos = [self._shot_video(str(queue_id), item) for queue_id in item.runtime.get("scene_shots") or []]
+        """After a scene's last shot renders, validate every clip against its contract and join into one video."""
+        from .media_validation import validate_media
+
+        shot_ids = [str(queue_id) for queue_id in (item.runtime.get("scene_shots") or [])]
+        videos = [self._shot_video(queue_id, item) for queue_id in shot_ids]
         if not videos or any(video is None for video in videos):
             return {"ok": False, "scene": "not joined: a shot has no video"}
+        # F16: Validate each individual generated video segment against its frozen contract before joining.
+        clip_facts: list[dict[str, Any]] = []
+        ref_dims: tuple[int, int] | None = None
+        for idx, (qid, video) in enumerate(zip(shot_ids, videos), start=1):
+            assert video is not None
+            try:
+                facts = validate_media(video)
+            except Exception as exc:
+                return {"ok": False, "scene": f"not joined: shot {idx} failed media validation ({exc})"}
+            if facts.get("kind") != "video":
+                return {"ok": False, "scene": f"not joined: shot {idx} is not a valid video"}
+            contract = self._shot_contract(qid, item)
+            cw, ch = contract.get("width"), contract.get("height")
+            cf = contract.get("frames")
+            if cw and ch and (facts.get("width") != int(cw) or facts.get("height") != int(ch)):
+                return {
+                    "ok": False,
+                    "scene": (
+                        f"not joined: shot {idx} violated frozen contract dimensions "
+                        f"({facts.get('width')}x{facts.get('height')} != {int(cw)}x{int(ch)})"
+                    ),
+                }
+            if cf and int(cf) > 0 and facts.get("frames") != int(cf):
+                return {
+                    "ok": False,
+                    "scene": f"not joined: shot {idx} violated frozen contract frame count ({facts.get('frames')} != {int(cf)})",
+                }
+            dims = (int(facts["width"]), int(facts["height"]))
+            if ref_dims is None:
+                ref_dims = dims
+            elif dims != ref_dims:
+                return {
+                    "ok": False,
+                    "scene": f"not joined: shot {idx} dimensions {dims[0]}x{dims[1]} differ from shot 1 {ref_dims[0]}x{ref_dims[1]}",
+                }
+            clip_facts.append(facts)
         ffmpeg = shutil.which("ffmpeg")
         if not ffmpeg:
             return {"ok": False, "scene": "not joined: ffmpeg is not installed"}
@@ -1438,6 +1491,16 @@ class StudioMixin:
             target = render_output(command, target, admit=admit)
         except (subprocess.SubprocessError, OSError) as exc:
             return {"ok": False, "scene": f"not joined: {type(exc).__name__}"}
+        expected_joined_frames = sum(int(f["frames"]) for f in clip_facts) - max(0, len(clip_facts) - 1)
+        try:
+            joined_facts = validate_media(target)
+        except Exception as exc:
+            return {"ok": False, "scene": f"not joined: joined clip failed media validation ({exc})"}
+        if joined_facts.get("frames") != expected_joined_frames:
+            return {
+                "ok": False,
+                "scene": f"not joined: joined frame count {joined_facts.get('frames')} != expected {expected_joined_frames}",
+            }
         final = target
         voiceover = Path(str(item.runtime.get("studio_voiceover") or ""))
         if item.runtime.get("studio_voiceover") and voiceover.is_file():
@@ -1450,7 +1513,13 @@ class StudioMixin:
             item.outputs.insert(1, str(target))  # the silent version is kept too
         for output in {final, target}:
             item.output_hashes[str(output)] = sha256_file(output)
-        return {"ok": True, "scene": "joined", "shots": len(videos), "file": final.name}
+        return {
+            "ok": True,
+            "scene": "joined",
+            "shots": len(videos),
+            "frames": expected_joined_frames,
+            "file": final.name,
+        }
 
     def studio_avatars(self) -> dict[str, Any]:
         """Saved avatar profiles from the vault, with the pictures each one keeps (local only)."""
@@ -2167,6 +2236,7 @@ class StudioMixin:
                     "requested_params": {
                         "action": "photo",
                         "shape": photo_shape,
+                        **({"raw_shape": shape} if shape and shape != photo_shape else {}),
                         "width": int(photo_width),
                         "height": int(photo_height),
                         "frames": 1,
@@ -2327,6 +2397,7 @@ class StudioMixin:
                         it.runtime["requested_params"] = {
                             "action": "scene",
                             "shape": vid_shape,
+                            **({"raw_shape": shape} if shape and shape != vid_shape else {}),
                             "width": int(vid_width),
                             "height": int(vid_height),
                             "frames": int(vid_frames),

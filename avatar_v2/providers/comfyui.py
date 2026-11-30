@@ -65,20 +65,31 @@ def canonicalize_comfy_graph(graph: Any) -> dict[str, Any] | None:
     return canonical
 
 
-def comfy_graph_sha256(graph: Any) -> str:
+def _canonical_comfy_json(graph: Any) -> str:
+    """Serialize a canonical ComfyUI graph to type-preserving JSON (bool != int)."""
     canon = canonicalize_comfy_graph(graph)
     if canon is None:
         return ""
-    blob = json.dumps(canon, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(blob).hexdigest()
+    try:
+        return json.dumps(canon, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return ""
+
+
+def comfy_graph_sha256(graph: Any) -> str:
+    blob = _canonical_comfy_json(graph)
+    if not blob:
+        return ""
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 def comfy_graphs_equivalent(submitted: Any, echoed: Any) -> bool:
-    canon_sub = canonicalize_comfy_graph(submitted)
-    canon_echo = canonicalize_comfy_graph(echoed)
-    if canon_sub is None or canon_echo is None:
+    """Compare two ComfyUI graphs using type-preserving canonical JSON so true != 1 and false != 0 (F13)."""
+    sub_json = _canonical_comfy_json(submitted)
+    echo_json = _canonical_comfy_json(echoed)
+    if not sub_json or not echo_json:
         return False
-    return canon_sub == canon_echo
+    return sub_json == echo_json
 
 
 class ComfyUIExecutionError(RuntimeError):
@@ -646,16 +657,28 @@ class ComfyUIProvider:
                     raise RendererSubmissionError(
                         "Renderer echoed execution graph contradicts the submitted workflow"
                     )
+                echo_sha = self.graph_sha256(echoed[2])
+                if not self.last_submitted_graph_sha256 or not echo_sha or echo_sha != self.last_submitted_graph_sha256:
+                    self.last_echoed_graph_verified = False
+                    raise RendererSubmissionError(
+                        "Renderer echoed execution graph digest disagrees with the submitted workflow"
+                    )
                 self.last_echoed_graph_verified = True
-                self.last_echoed_graph_sha256 = self.graph_sha256(echoed[2])
+                self.last_echoed_graph_sha256 = echo_sha
             elif isinstance(echoed, list) and len(echoed) >= 3 and echoed[2] is not None:
                 if not isinstance(echoed[2], dict) or not self.graphs_equivalent(workflow, echoed[2]):
                     self.last_echoed_graph_verified = False
                     raise RendererSubmissionError(
                         "Renderer echoed execution graph contradicts the submitted workflow"
                     )
+                echo_sha = self.graph_sha256(echoed[2])
+                if not self.last_submitted_graph_sha256 or not echo_sha or echo_sha != self.last_submitted_graph_sha256:
+                    self.last_echoed_graph_verified = False
+                    raise RendererSubmissionError(
+                        "Renderer echoed execution graph digest disagrees with the submitted workflow"
+                    )
                 self.last_echoed_graph_verified = True
-                self.last_echoed_graph_sha256 = self.graph_sha256(echoed[2])
+                self.last_echoed_graph_sha256 = echo_sha
             outputs = self.output_files(history, final_only=True)
             if not outputs:
                 raise ComfyUIExecutionError("Renderer completed without a final output artifact", history_item=history)
