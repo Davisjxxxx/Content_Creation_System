@@ -2035,7 +2035,7 @@ class StudioMixin:
             "warnings": [
                 *(
                     ["The 9B model is non-commercial: only for testing and research."]
-                    if photo_model == "9b"
+                    if photo_model == "9b" and (action == "photo" or not image or bool((subject_refs or {}).get("references")))
                     else []
                 ),
                 *guided_warnings,
