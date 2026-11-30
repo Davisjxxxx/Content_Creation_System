@@ -244,6 +244,32 @@ class ComfyUIProvider:
             data = response.json()
             return data if isinstance(data, dict) else {}
 
+    def latest_history_prompt_id(self, timeout: float = 2.0) -> str | None:
+        """Return the most recently executed prompt_id from ComfyUI /history, '' if empty, or None if unavailable."""
+        try:
+            with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
+                response = client.get(f"{self.base_url}/history", params={"max_items": 5})
+                response.raise_for_status()
+                data = response.json()
+        except Exception:
+            return None
+        if not isinstance(data, dict):
+            return None
+        if not data:
+            return ""
+        best_pid = ""
+        best_seq = -1
+        for pid, entry in data.items():
+            seq = -1
+            if isinstance(entry, dict):
+                prompt_tuple = entry.get("prompt")
+                if isinstance(prompt_tuple, list) and prompt_tuple and isinstance(prompt_tuple[0], (int, float)):
+                    seq = int(prompt_tuple[0])
+            if seq >= best_seq:
+                best_seq = seq
+                best_pid = str(pid)
+        return best_pid
+
     def object_info(self, node_name: str | None = None) -> dict[str, Any]:
         suffix = f"/{node_name}" if node_name else ""
         with httpx.Client(timeout=20) as client:

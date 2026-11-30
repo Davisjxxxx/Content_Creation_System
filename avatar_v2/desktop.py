@@ -295,6 +295,10 @@ class DesktopAPI(StudioMixin, PresenterMixin):
             managed_assets_path=MANAGED_ASSETS_PATH,
             on_job_finished=self._release_job_staged_pins,
             comfy_ownership_authorizer=self._authorize_comfy_global_op,
+            comfy_instance_identity=self._current_comfy_instance_id,
+            ollama_url_resolver=lambda: str(
+                self._settings().get("vision_classifier_url") or DEFAULT_SETTINGS["vision_classifier_url"]
+            ),
         )
         self.queue.memory_manager.set_ownership_authorizer(self._authorize_provider_cleanup)
         settings = self._settings()
@@ -2050,6 +2054,16 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         if active:
             peak = self.queue.memory_manager.current_trace_peak()
         return {"ok": True, "manager": status, "active_render": active, "peak": peak}
+
+    def _current_comfy_instance_id(self, base_url: str) -> str | None:
+        """Return a stable live instance token ONLY when base_url is verified as our owned private ComfyUI (F14 / A-02)."""
+        own_kind, record, _own_reason = self._current_comfy_ownership()
+        if own_kind != "owned_private" or record is None:
+            return None
+        ok, _pinned, _reason = authorize_owned_endpoint(record, base_url, require_listening=True)
+        if not ok:
+            return None
+        return f"owned:{record.pid}:{record.start_ticks}:{record.boot_id}"
 
     def _authorize_comfy_global_op(self, base_url: str, operation: str = "free_memory", *, connection=None) -> tuple[bool, str, str]:
         """Centralized fail-closed authorization gate for ALL global ComfyUI operations (F01 / RC-01).

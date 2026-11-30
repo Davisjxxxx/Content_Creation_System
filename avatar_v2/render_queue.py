@@ -411,6 +411,8 @@ class RenderQueue:
         managed_assets_path: Path | None = None,
         on_job_finished: Callable[[QueuedRender], None] | None = None,
         comfy_ownership_authorizer: Any = None,
+        comfy_instance_identity: Callable[[str], str | None] | None = None,
+        ollama_url_resolver: Callable[[], str | None] | None = None,
         *,
         acquire_lock: bool = True,
     ):
@@ -427,6 +429,8 @@ class RenderQueue:
         )
         self._on_job_finished = on_job_finished
         self._comfy_ownership_authorizer = comfy_ownership_authorizer
+        self._comfy_instance_identity = comfy_instance_identity
+        self._ollama_url_resolver = ollama_url_resolver
         self.history_dir = Path(history_dir) if history_dir else self.work_dir / "history"
         self.history_dir.mkdir(parents=True, exist_ok=True)
         self.memory_manager = memory_manager or GPUMemoryManager.from_environment()
@@ -445,6 +449,9 @@ class RenderQueue:
         self._last_local_workflow: str | None = None
         self._last_local_model_id: str | None = None
         self._last_local_endpoint: str | None = None
+        self._last_local_instance_id: str | None = None
+        self._last_local_torch_vram_mb: int | None = None
+        self._last_local_prompt_id: str | None = None
         self._last_local_failed: bool = False
         self.resource_planner = ResourcePlanner()
         self._restore()
@@ -2022,12 +2029,21 @@ class RenderQueue:
         self._last_local_endpoint = None
         self._last_local_instance_id = None
         self._last_local_torch_vram_mb = None
+        self._last_local_prompt_id = None
 
     def _renderer_instance_identity(self, base_url: str, stats: dict[str, Any] | None = None) -> str | None:
-        """Identify the current ComfyUI renderer process/instance when supported ownership or stats exist (F14)."""
+        """Identify the current ComfyUI renderer process/instance when supported ownership or stats exist (F14 / A-02)."""
         parts: list[str] = []
-        auth = getattr(self, "comfy_ownership_authorizer", None)
-        if auth is not None:
+        id_fn = getattr(self, "_comfy_instance_identity", None)
+        if callable(id_fn):
+            try:
+                inst = id_fn(base_url)
+            except Exception:
+                inst = None
+            if inst:
+                parts.append(str(inst))
+        auth = getattr(self, "_comfy_ownership_authorizer", None) or getattr(self, "comfy_ownership_authorizer", None)
+        if auth is not None and not parts:
             for attr in ("current_instance_id", "instance_id"):
                 val = getattr(auth, attr, None)
                 val = val(base_url) if callable(val) else val
@@ -2049,7 +2065,13 @@ class RenderQueue:
 
     @staticmethod
     def _extract_comfy_torch_vram_mb(stats: dict[str, Any] | None) -> int | None:
-        """Return ComfyUI's live CUDA torch VRAM footprint in MiB from /system_stats (F14)."""
+        """Return ComfyUI's live CUDA torch VRAM footprint in MiB from /system_stats (F14 / A-02).
+
+        Fails closed (returns None) whenever torch_vram_total or torch_vram_free is missing,
+        boolean, non-finite, negative, or inconsistent (torch_vram_free > torch_vram_total).
+        """
+        import math as _math
+
         if not isinstance(stats, dict):
             return None
         devices = stats.get("devices")
@@ -2061,13 +2083,18 @@ class RenderQueue:
         dev = cuda_devs[0]
         torch_total = dev.get("torch_vram_total")
         torch_free = dev.get("torch_vram_free")
-        if isinstance(torch_total, (int, float)) and torch_total >= 0:
-            if isinstance(torch_free, (int, float)) and 0 <= torch_free <= torch_total:
-                allocated_mb = int((torch_total - torch_free) // (1024 * 1024))
-                # ComfyUI retains model weights in PyTorch's CUDA pool; allocated bytes reflect active weight residency.
-                return allocated_mb
-            return int(torch_total // (1024 * 1024))
-        return None
+        if (
+            isinstance(torch_total, bool)
+            or isinstance(torch_free, bool)
+            or not isinstance(torch_total, (int, float))
+            or not isinstance(torch_free, (int, float))
+        ):
+            return None
+        if not (_math.isfinite(float(torch_total)) and _math.isfinite(float(torch_free))):
+            return None
+        if torch_total < 0 or torch_free < 0 or torch_free > torch_total:
+            return None
+        return int((torch_total - torch_free) // (1024 * 1024))
 
     def _probe_live_warm_residency(
         self,
@@ -2076,10 +2103,10 @@ class RenderQueue:
         *,
         provider: Any | None = None,
     ) -> tuple[bool, int | None, str | None]:
-        """Verify live renderer instance identity and actual model VRAM residency before warm reuse (F14).
+        """Verify live renderer instance identity and actual model VRAM residency before warm reuse (F14 / A-02).
 
-        Never infers warm residency solely from prior job history or retention policy.
-        Returns ``(is_verified_warm, live_torch_vram_mb, live_instance_id)``.
+        Never infers warm residency solely from prior job history, retention policy, or unverified
+        external processes. Returns ``(is_verified_warm, live_torch_vram_mb, live_instance_id)``.
         """
         endpoint = item.provider_config.base_url.rstrip("/")
         prov = provider
@@ -2098,10 +2125,10 @@ class RenderQueue:
         if not isinstance(stats, dict) or not stats:
             return False, None, None
 
-        # 1. Verify current renderer instance identity matches the instance that loaded the previous job.
+        # 1. Require a non-empty, verified live renderer instance identity matching the previous job.
         recorded_inst = getattr(self, "_last_local_instance_id", None)
         live_inst = self._renderer_instance_identity(endpoint, stats)
-        if recorded_inst is not None and live_inst != recorded_inst:
+        if not recorded_inst or not live_inst or live_inst != recorded_inst:
             return False, None, live_inst
 
         # 2. If the renderer exposes explicit loaded/resident model inventory, require current model match.
@@ -2112,19 +2139,32 @@ class RenderQueue:
                     return False, 0, live_inst
                 low_loaded = " ".join(str(x).lower() for x in loaded)
                 if model_id and str(model_id).lower() not in low_loaded:
-                    # Also allow matching the model family token (e.g. "9b", "a14b", "5b")
                     toks = [t for t in str(model_id).lower().split("_") if len(t) >= 2]
                     if not toks or not all(t in low_loaded for t in toks):
                         return False, 0, live_inst
 
-        # 3. Require live ComfyUI CUDA torch VRAM residency evidence (>= 1,024 MiB and consistent with last render).
+        # 3. Require valid live ComfyUI CUDA torch VRAM residency consistent with our last post-render footprint.
         live_torch_mb = self._extract_comfy_torch_vram_mb(stats)
         if live_torch_mb is None or live_torch_mb < self._WARM_REUSE_BASE_MB:
             return False, live_torch_mb, live_inst
         prev_torch_mb = getattr(self, "_last_local_torch_vram_mb", None)
-        if isinstance(prev_torch_mb, (int, float)) and prev_torch_mb >= self._WARM_REUSE_BASE_MB:
-            if live_torch_mb < int(prev_torch_mb * 0.55):
+        if not isinstance(prev_torch_mb, (int, float)) or prev_torch_mb < self._WARM_REUSE_BASE_MB:
+            return False, live_torch_mb, live_inst
+        if live_torch_mb < int(prev_torch_mb * 0.85) or live_torch_mb > int(prev_torch_mb * 1.25):
+            return False, live_torch_mb, live_inst
+
+        # 4. Defense in depth against foreign prompts on the same ComfyUI instance (A-02 warm-foreign):
+        #    if ComfyUI /history shows a newer/foreign prompt executed (or history was cleared), refuse warm reuse.
+        last_pid = getattr(self, "_last_local_prompt_id", None)
+        latest_fn = getattr(prov, "latest_history_prompt_id", None)
+        if last_pid and callable(latest_fn):
+            try:
+                latest_pid = latest_fn()
+            except Exception:
+                latest_pid = None
+            if latest_pid is not None and latest_pid != last_pid:
                 return False, live_torch_mb, live_inst
+
         return True, live_torch_mb, live_inst
 
     def _is_verified_warm_same_model(
@@ -2251,7 +2291,14 @@ class RenderQueue:
             verify_ollama_vram_released,
         )
 
-        ollama_url = str(base_url or item.runtime.get("ollama_url") or DEFAULT_OLLAMA_URL)
+        resolved_cfg_url = None
+        url_resolver = getattr(self, "_ollama_url_resolver", None)
+        if callable(url_resolver):
+            try:
+                resolved_cfg_url = url_resolver()
+            except Exception:
+                resolved_cfg_url = None
+        ollama_url = str(base_url or item.runtime.get("ollama_url") or resolved_cfg_url or DEFAULT_OLLAMA_URL)
         ps_state, running, ps_err = fetch_ollama_ps_state(ollama_url, timeout_s=1.5)
         if ps_state == "unknown":
             # F10 / F14: Timeout, HTTP error, or partial/malformed /api/ps means residency is UNKNOWN -> fail closed!
@@ -2693,6 +2740,29 @@ class RenderQueue:
             else:
                 final_admission_mode = "cold_load"
 
+            # A-03: When cold_load is required (unverified residency, e.g. fresh app session with an
+            # outliving owned ComfyUI still holding prior weights) and retention skipped unloading,
+            # reclaim unverified weights via authorized /free BEFORE failing headroom check!
+            if final_admission_mode == "cold_load" and not did_unload:
+                from .resource_monitor import measured_gpu_headroom, query_gpu_telemetry
+
+                cold_req_mb, _, _ = self._required_gpu_headroom_mb(item, model_id, admission_mode="cold_load")
+                current_free_mb = measured_gpu_headroom(query_gpu_telemetry())
+                if current_free_mb is not None and current_free_mb < cold_req_mb:
+                    reclaim_kwargs: dict[str, Any] = {
+                        "reason": f"{reason} · cold-load-reclaim",
+                        "force": True,
+                        "unload_models": True,
+                    }
+                    if isinstance(self.memory_manager, GPUMemoryManager):
+                        reclaim_kwargs["respect_retention"] = False
+                        reclaim_kwargs["required_free_mb"] = cold_req_mb
+                    reclaim_event = self.memory_manager.maybe_cleanup(provider, **reclaim_kwargs)
+                    item.memory_events.append(reclaim_event)
+                    if bool(reclaim_event.get("unload_models")) and not bool(reclaim_event.get("models_retained")):
+                        did_unload = True
+                        self._clear_warm_residency()
+
             # F14: Always verify fresh measured VRAM after any cleanup and BEFORE submission!
             self._verify_local_gpu_headroom(
                 item,
@@ -2706,7 +2776,8 @@ class RenderQueue:
             self._last_local_model_id = model_id
             self._last_local_endpoint = item.provider_config.base_url.rstrip("/")
             self._last_local_failed = False
-            # Capture live renderer instance identity before submission so any restart invalidates warm reuse.
+            # Capture live renderer instance identity before submission; post-render stats below
+            # refresh actual resident torch VRAM and prompt_id once weights are loaded.
             try:
                 stats_fn = getattr(provider, "system_stats", None) or getattr(provider, "health", None)
                 pre_stats = stats_fn() if callable(stats_fn) else None
@@ -2769,6 +2840,18 @@ class RenderQueue:
             item.phase = "output_received"
             item.state_revision += 1
             self._update_admission_state(item, "remote_reconciled")
+        # F14 / A-02: Capture POST-render live renderer identity, resident torch VRAM, and prompt_id
+        # after weights have actually loaded on ComfyUI (pre-render cold start had torch_mb == 0!).
+        if _uses_local_gpu(provider):
+            try:
+                stats_fn = getattr(provider, "system_stats", None) or getattr(provider, "health", None)
+                post_stats = stats_fn() if callable(stats_fn) else None
+            except Exception:
+                post_stats = None
+            post_endpoint = item.provider_config.base_url.rstrip("/")
+            self._last_local_instance_id = self._renderer_instance_identity(post_endpoint, post_stats)
+            self._last_local_torch_vram_mb = self._extract_comfy_torch_vram_mb(post_stats)
+            self._last_local_prompt_id = str(item.prompt_id or "") or None
         if result.get("cloud_receipt"):
             item.cloud_receipt = {**item.cloud_receipt, **dict(result["cloud_receipt"])}
         item.outputs = self._resolve_outputs(item, result["outputs"])

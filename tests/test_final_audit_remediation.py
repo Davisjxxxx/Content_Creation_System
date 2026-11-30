@@ -273,3 +273,177 @@ def test_a06_corrupt_terminal_history_hold_remains_cancellable_and_preserves_dam
     assert preserved[0].read_text(encoding="utf-8") == "{truncated json"
     final_rec = json.loads((h / "corrupt-h1.json").read_text(encoding="utf-8"))
     assert final_rec["status"] == "cancelled"
+
+
+# =============================================================================
+# Phase 3 — F14 Live renderer identity, invalid telemetry, foreign residency,
+#           retention/cold_load conflict (A-03), and Ollama URL handoff (A-15)
+# =============================================================================
+
+def test_a02_f14_renderer_identity_and_telemetry_and_foreign_residency_fail_closed(tmp_path):
+    """Audit A-02 exact reproductions:
+    1. _renderer_instance_identity reads _comfy_ownership_authorizer (not missing comfy_ownership_authorizer).
+    2. Missing renderer identity (external renderer without pid/instance_id) MUST NOT qualify as warm reuse.
+    3. Impossible telemetry (torch_vram_free > torch_vram_total -> warm-inconsistent) returns None / cold_load.
+    4. Partial telemetry (missing torch_vram_free -> warm-totalonly) returns None / cold_load.
+    5. Foreign model residency (VRAM dropped 4290 -> 3000 MiB OR foreign prompt in /history) -> cold_load.
+    6. Positive control: same owned instance + matching torch VRAM + same latest prompt_id -> verified_warm_reuse!
+    """
+    MiB = 1024 * 1024
+
+    class _OwnedAuth:
+        def __init__(self, pid: int, start_time: int):
+            self.pid = pid
+            self.start_time = start_time
+
+    auth = _OwnedAuth(pid=4242, start_time=1001)
+    q = RenderQueue(work_dir=tmp_path / "q_a02", history_dir=tmp_path / "h_a02", comfy_ownership_authorizer=auth)
+    q.shutdown()
+
+    # 1. Attribute bug fixed: _comfy_ownership_authorizer IS resolved!
+    inst = q._renderer_instance_identity("http://127.0.0.1:8188", {"system": {"comfyui_version": "0.46.0"}})
+    assert inst is not None and "4242" in inst and "1001" in inst
+
+    # 3 & 4. Impossible (free > total) and partial (missing free) telemetry MUST return None!
+    inconsistent_stats = {
+        "system": {"comfyui_version": "0.46.0"},
+        "devices": [{"type": "cuda", "vram_total": 8188 * MiB, "vram_free": 2000 * MiB,
+                     "torch_vram_total": 6144 * MiB, "torch_vram_free": 7168 * MiB}],
+    }
+    totalonly_stats = {
+        "system": {"comfyui_version": "0.46.0"},
+        "devices": [{"type": "cuda", "vram_total": 8188 * MiB, "vram_free": 2000 * MiB,
+                     "torch_vram_total": 6144 * MiB}],
+    }
+    assert q._extract_comfy_torch_vram_mb(inconsistent_stats) is None
+    assert q._extract_comfy_torch_vram_mb(totalonly_stats) is None
+
+    item_9b = _item("a02-9b")
+    item_9b.runtime.update({"engine": "flux2_txt2img", "model_id": "flux2_9b", "photo_model": "9b"})
+
+    def _prime_warm(queue: RenderQueue, *, inst_id: str | None, torch_mb: int = 4290, pid: str = "prompt-a"):
+        queue._last_local_model_id = "flux2_9b"
+        queue._last_local_workflow = "builtin:flux2_txt2img"
+        queue._last_local_endpoint = "http://127.0.0.1:8188"
+        queue._last_local_failed = False
+        queue._last_local_instance_id = inst_id
+        queue._last_local_torch_vram_mb = torch_mb
+        queue._last_local_prompt_id = pid
+
+    class _FakeProv:
+        def __init__(self, stats: dict, latest_pid: str | None = "prompt-a"):
+            self._stats = stats
+            self._latest = latest_pid
+
+        def system_stats(self):
+            return self._stats
+
+        def latest_history_prompt_id(self):
+            return self._latest
+
+    # 2. External renderer with NO instance identity MUST fail closed to cold_load!
+    q_ext = RenderQueue(work_dir=tmp_path / "q_ext", history_dir=tmp_path / "h_ext")
+    q_ext.shutdown()
+    _prime_warm(q_ext, inst_id=None, torch_mb=4290)
+    ok_stats = {
+        "system": {"comfyui_version": "0.46.0"},
+        "devices": [{"type": "cuda", "torch_vram_total": (4290 + 64) * MiB, "torch_vram_free": 64 * MiB}],
+    }
+    assert q_ext._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_FakeProv(ok_stats)) is False
+
+    # 5a. Foreign model with smaller VRAM footprint (4290 -> 3000 MiB) on SAME owned process -> False!
+    _prime_warm(q, inst_id=inst, torch_mb=4290, pid="prompt-a")
+    foreign_vram_stats = {
+        "system": {"comfyui_version": "0.46.0"},
+        "devices": [{"type": "cuda", "torch_vram_total": (3000 + 64) * MiB, "torch_vram_free": 64 * MiB}],
+    }
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_FakeProv(foreign_vram_stats, "prompt-a")) is False
+
+    # 5b. Foreign prompt executed on SAME owned process even with identical VRAM -> False!
+    _prime_warm(q, inst_id=inst, torch_mb=4290, pid="prompt-a")
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_FakeProv(ok_stats, "foreign-prompt-99")) is False
+
+    # 6. Positive control: same owned instance + consistent VRAM + same latest prompt -> True!
+    _prime_warm(q, inst_id=inst, torch_mb=4290, pid="prompt-a")
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_FakeProv(ok_stats, "prompt-a")) is True
+
+
+def test_a03_cold_load_reclaims_unverified_retained_weights_before_headroom_check(tmp_path, monkeypatch):
+    """Audit A-03: New app session starting cold_load against an owned ComfyUI still holding
+    prior 9B weights (2,306 MiB free) must unload those unverified weights before headroom check
+    so Klein 9B succeeds instead of self-deadlocking under respect_retention=True."""
+    from avatar_v2 import resource_monitor
+    from avatar_v2.resource_monitor import GPUTelemetry
+
+    w = tmp_path / "q_a03"
+    h = tmp_path / "h_a03"
+    q = RenderQueue(work_dir=w, history_dir=h)
+    q.shutdown()
+
+    out_png = tmp_path / "a03.png"
+    Image.new("RGB", (1024, 1024), (100, 120, 140)).save(out_png)
+    gpu_state = {"free_mb": 2306, "unloaded": False}
+
+    monkeypatch.setattr(
+        resource_monitor,
+        "query_gpu_telemetry",
+        lambda **_kw: [GPUTelemetry(0, "RTX 4070", 8188 - gpu_state["free_mb"], 8188, gpu_state["free_mb"])],
+    )
+    monkeypatch.setattr(q, "_ensure_ollama_vram_released_before_comfy", lambda *a, **kw: {"ollama_status": "clean", "ollama_vram_mb": 0})
+    q.memory_manager.set_ownership_authorizer(lambda _prov, _op: (True, "owned_private"))
+
+    class _FakeComfy:
+        uses_local_gpu = True
+        base_url = "http://127.0.0.1:8188"
+        submission_endpoint = "http://127.0.0.1:8188"
+        submission_client_id = "cid-a03"
+        last_echoed_graph_verified = True
+        last_echoed_graph_sha256 = "a" * 64
+        last_submitted_graph_sha256 = "a" * 64
+
+        def free_memory(self, unload_models: bool = True, free_memory: bool = True):
+            if unload_models:
+                gpu_state["unloaded"] = True
+                gpu_state["free_mb"] = 7600
+            return True
+
+        def system_stats(self):
+            MiB = 1024 * 1024
+            alloc = 0 if gpu_state["unloaded"] else 4800
+            return {"system": {"pid": 777}, "devices": [{"type": "cuda", "torch_vram_total": (alloc + 64) * MiB, "torch_vram_free": 64 * MiB}]}
+
+        def render(self, workflow, job, *, on_resolved=None, on_submitted=None, cancel_event=None):
+            if on_submitted:
+                on_submitted("pid-a03")
+            return {"prompt_id": "pid-a03", "outputs": [str(out_png)]}
+
+    monkeypatch.setattr(q, "_make_provider", lambda _cfg: _FakeComfy())
+
+    it = _item("a03-cold-reclaim")
+    it.runtime.update({"engine": "flux2_txt2img", "model_id": "flux2_9b", "photo_model": "9b"})
+    q._execute(it)
+    assert gpu_state["unloaded"] is True
+    assert it.outputs == [str(out_png)]
+
+
+def test_a15_queue_ollama_handoff_uses_configured_vision_classifier_url(tmp_path, monkeypatch):
+    """Audit A-15: Queue's pre-ComfyUI Ollama handoff must honor configured vision_classifier_url
+    when item.runtime['ollama_url'] is absent."""
+    from avatar_v2 import ollama_client
+
+    seen_urls: list[str] = []
+
+    def _fake_ps(url: str, timeout_s: float = 1.5):
+        seen_urls.append(url)
+        return "clean", [], ""
+
+    monkeypatch.setattr(ollama_client, "fetch_ollama_ps_state", _fake_ps)
+    q = RenderQueue(
+        work_dir=tmp_path / "q_a15",
+        history_dir=tmp_path / "h_a15",
+        ollama_url_resolver=lambda: "http://127.0.0.1:22434",
+    )
+    q.shutdown()
+    it = _item("a15-job")
+    q._ensure_ollama_vram_released_before_comfy(it, check_headroom=False)
+    assert seen_urls == ["http://127.0.0.1:22434"]
