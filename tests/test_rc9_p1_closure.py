@@ -643,3 +643,335 @@ def test_f14_warm_reuse_requires_live_renderer_identity_and_residency_evidence(t
     q._last_local_torch_vram_mb = 5200
     assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_WarmStatsProvider()) is True
 
+
+# =============================================================================
+# F10 — Dispatch durability (late checkpoint seal + failed revocation / lock contention)
+# =============================================================================
+
+def test_f10_late_checkpoint_seal_with_failed_revocation_never_splits_indeterminate_from_execution(tmp_path, monkeypatch):
+    """RC8 F10 exact reproduction:
+    Two-job batch where both SQL grants and both real checkpoint seals reach disk, then the final
+    checkpoint write reports OSError while items/ is unwritable and SQLite has an active writer
+    blocking revocation.
+    - If revocation succeeds -> caller gets AdmissionIndeterminate AND 0 jobs execute across restarts.
+    - If revocation fails AND both seals already landed on disk -> authoritative readback reports the
+      original accepted IDs (NOT AdmissionIndeterminate) so caller truth == durable truth.
+    """
+    import sqlite3
+    import avatar_v2.render_queue as rq_mod
+    from avatar_v2.render_queue import AdmissionIndeterminate, write_durable as real_write_durable
+
+    # --- Case A: Last seal landed on disk, revocation FAILS (SQLite writer lock) + items/ unwritable ---
+    work_a = tmp_path / "f10_case_a"
+    hist_a = tmp_path / "f10_hist_a"
+    q_a = RenderQueue(work_dir=work_a, history_dir=hist_a)
+    q_a.shutdown()
+
+    it1 = QueuedRender(
+        id="f10a_job1",
+        job=_make_job("shot 1"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+    )
+    it2 = QueuedRender(
+        id="f10a_job2",
+        job=_make_job("shot 2"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+    )
+
+    seal_writes = {"n": 0}
+    lock_conn_holder: dict[str, sqlite3.Connection] = {}
+    orig_connect = sqlite3.connect
+
+    def _faulty_write_durable(path: Path, text: str) -> None:
+        real_write_durable(path, text)
+        if path.parent.name == "items" and '"dispatch_authorized": true' in text:
+            seal_writes["n"] += 1
+            if seal_writes["n"] == 2:
+                # Hold a REAL competing SQLite write lock so revocation fails during error handling!
+                c = orig_connect(work_a / "admissions.sqlite3", timeout=0.05)
+                c.execute("BEGIN IMMEDIATE")
+                lock_conn_holder["conn"] = c
+                (work_a / "items").chmod(0o555)
+                raise OSError("Simulated late fsync error AFTER second seal became visible")
+
+    monkeypatch.setattr(rq_mod, "write_durable", _faulty_write_durable)
+    monkeypatch.setattr(
+        rq_mod.sqlite3,
+        "connect",
+        lambda *a, **kw: orig_connect(*a, **{**kw, "timeout": 0.1}),
+    )
+
+    try:
+        # Must NOT lie with AdmissionIndeterminate when both grants & seals are already executable!
+        accepted_ids = q_a.add_many([it1, it2])
+        assert accepted_ids == ["f10a_job1", "f10a_job2"]
+    finally:
+        (work_a / "items").chmod(0o755)
+        monkeypatch.setattr(rq_mod.sqlite3, "connect", orig_connect)
+        if "conn" in lock_conn_holder:
+            lock_conn_holder["conn"].rollback()
+            lock_conn_holder["conn"].close()
+        q_a.shutdown()
+
+    # --- Case B: Last seal landed on disk, revocation SUCCEEDS -> AdmissionIndeterminate AND 0 queued on restart! ---
+    monkeypatch.setattr(rq_mod, "write_durable", real_write_durable)
+    work_b = tmp_path / "f10_case_b"
+    hist_b = tmp_path / "f10_hist_b"
+    q_b = RenderQueue(work_dir=work_b, history_dir=hist_b)
+    q_b.shutdown()
+
+    it3 = QueuedRender(
+        id="f10b_job1",
+        job=_make_job("shot 1"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+    )
+    it4 = QueuedRender(
+        id="f10b_job2",
+        job=_make_job("shot 2"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+    )
+    seal_writes_b = {"n": 0}
+
+    def _faulty_write_b(path: Path, text: str) -> None:
+        real_write_durable(path, text)
+        if path.parent.name == "items" and '"dispatch_authorized": true' in text:
+            seal_writes_b["n"] += 1
+            if seal_writes_b["n"] == 2:
+                (work_b / "items").chmod(0o555)
+                raise OSError("Late fsync error while SQLite revocation can still succeed")
+
+    monkeypatch.setattr(rq_mod, "write_durable", _faulty_write_b)
+    try:
+        with pytest.raises(AdmissionIndeterminate) as exc_b:
+            q_b.add_many([it3, it4])
+        assert set(exc_b.value.job_ids) == {"f10b_job1", "f10b_job2"}
+    finally:
+        (work_b / "items").chmod(0o755)
+        monkeypatch.setattr(rq_mod, "write_durable", real_write_durable)
+        q_b.shutdown()
+
+    # Restart TWICE: neither job may be queued/executable; both must be visible recovery holds & cancellable!
+    for _restart in range(2):
+        q_re = RenderQueue(work_dir=work_b, history_dir=hist_b)
+        q_re._stop.set()
+        items_by_id = {x["id"]: x for x in q_re.list()}
+        assert set(items_by_id) == {"f10b_job1", "f10b_job2"}
+        for jid in ("f10b_job1", "f10b_job2"):
+            assert items_by_id[jid]["status"] == "error"
+            assert items_by_id[jid]["phase"] == "recovery_required"
+        q_re.shutdown()
+
+
+# =============================================================================
+# F18 — Recovery visibility across damaged checkpoints, interrupted cancel & wire loss
+# =============================================================================
+
+def test_f18_damaged_records_remain_visible_cancellable_and_reconcile_sqlite(tmp_path):
+    """RC8 F18 exact reproductions:
+    1. Empty SQL payload + missing checkpoint -> visible hold across restarts, cancellable.
+    2. Valid JSON missing job structure -> visible hold across restarts, cancellable.
+    3. Checkpoint token disagrees with SQL admission token -> visible hold across restarts, cancellable.
+    4. Interrupted cancellation after durable history write -> restart reconciles SQLite (retires grant!).
+    5. Lost remote acknowledgement (recovery_required) -> SQLite preserves unresolved state (NOT terminal_failed/hold=0).
+    """
+    import sqlite3
+
+    def _seed_admitted_job(work_dir: Path, hist_dir: Path, job_id: str) -> str:
+        q = RenderQueue(work_dir=work_dir, history_dir=hist_dir)
+        q.shutdown()
+        it = QueuedRender(
+            id=job_id,
+            job=_make_job("f18 test"),
+            workflow="builtin:flux2_txt2img",
+            provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+            profile="balanced",
+        )
+        q.add_many([it])
+        return it.runtime["admission_token"]
+
+    # --- Cases 1, 2, 3: Damaged checkpoint / SQLite combinations ---
+    for case in ("empty_sql_missing_ckpt", "valid_json_no_job_struct", "mismatched_token"):
+        w = tmp_path / f"f18_{case}"
+        h = tmp_path / f"f18_h_{case}"
+        jid = f"job_{case[:8]}"
+        tok = _seed_admitted_job(w, h, jid)
+        ckpt = w / "items" / f"{jid}.json"
+
+        if case == "empty_sql_missing_ckpt":
+            ckpt.unlink()
+            with sqlite3.connect(w / "admissions.sqlite3") as db:
+                db.execute("UPDATE admission_records SET payload_json='' WHERE job=?", (jid,))
+                db.commit()
+        elif case == "valid_json_no_job_struct":
+            ckpt.write_text(json.dumps({"id": jid, "status": "queued", "runtime": {"admission_token": tok}}), encoding="utf-8")
+        elif case == "mismatched_token":
+            raw = json.loads(ckpt.read_text(encoding="utf-8"))
+            raw["runtime"]["admission_token"] = "f" * 32 if tok != "f" * 32 else "0" * 32
+            ckpt.write_text(json.dumps(raw), encoding="utf-8")
+
+        # Restart TWICE: job MUST stay visible as recovery_required hold (never queued, never invisible)!
+        for _ in range(2):
+            qr = RenderQueue(work_dir=w, history_dir=h)
+            qr._stop.set()
+            listed = {x["id"]: x for x in qr.list()}
+            assert jid in listed, f"F18 failed: {case} became INVISIBLE!"
+            assert listed[jid]["status"] == "error"
+            assert listed[jid]["phase"] == "recovery_required"
+            qr.shutdown()
+
+        # Cancel by ID and restart once more -> durable cancelled history AND SQLite grant retired!
+        qc = RenderQueue(work_dir=w, history_dir=h)
+        qc._stop.set()
+        assert qc.cancel(jid) is True
+        qc.shutdown()
+
+        with sqlite3.connect(w / "admissions.sqlite3") as db:
+            grants = db.execute("SELECT job FROM dispatch_authorizations WHERE job=?", (jid,)).fetchall()
+            state, hold = db.execute("SELECT state, recovery_hold FROM admission_records WHERE job=?", (jid,)).fetchone()
+            assert grants == []
+            assert state == "terminal_cancelled"
+            assert hold == 0
+
+    # --- Case 4: Interrupted cancellation after durable history write reconciles SQLite on restart ---
+    w4 = tmp_path / "f18_interrupted_cancel"
+    h4 = tmp_path / "f18_h_interrupted_cancel"
+    jid4 = "job_icancel"
+    _seed_admitted_job(w4, h4, jid4)
+    # Simulate durable history written as cancelled, while SQLite still holds grant and state=dispatch_authorized
+    h4.mkdir(parents=True, exist_ok=True)
+    (h4 / f"{jid4}.json").write_text(
+        json.dumps({"id": jid4, "status": "cancelled", "phase": "cancelled", "state_revision": 99}),
+        encoding="utf-8",
+    )
+    q4 = RenderQueue(work_dir=w4, history_dir=h4)
+    q4._stop.set()
+    q4.shutdown()
+    with sqlite3.connect(w4 / "admissions.sqlite3") as db:
+        grants4 = db.execute("SELECT job FROM dispatch_authorizations WHERE job=?", (jid4,)).fetchall()
+        state4, hold4 = db.execute("SELECT state, recovery_hold FROM admission_records WHERE job=?", (jid4,)).fetchone()
+        assert grants4 == [], "Stale SQLite dispatch grant survived interrupted cancellation!"
+        assert state4 == "terminal_cancelled"
+        assert hold4 == 0
+
+    # --- Case 5: Lost remote acknowledgement (recovery_required) preserves unresolved state in SQLite ---
+    w5 = tmp_path / "f18_wireloss"
+    h5 = tmp_path / "f18_h_wireloss"
+    jid5 = "job_wireloss"
+    _seed_admitted_job(w5, h5, jid5)
+    q5 = RenderQueue(work_dir=w5, history_dir=h5)
+    q5._stop.set()
+    it5 = next(x for x in q5._items if x.id == jid5)
+    it5.status = "error"
+    it5.phase = "recovery_required"
+    it5.error_category = "renderer_submission_uncertain"
+    it5.error = "Renderer acknowledgement lost after POST"
+    q5._finalize_terminal(it5)
+    q5.shutdown()
+    with sqlite3.connect(w5 / "admissions.sqlite3") as db:
+        grants5 = db.execute("SELECT job FROM dispatch_authorizations WHERE job=?", (jid5,)).fetchall()
+        state5, hold5 = db.execute("SELECT state, recovery_hold FROM admission_records WHERE job=?", (jid5,)).fetchone()
+        assert grants5 == []
+        assert state5 != "terminal_failed", "Lost wire acknowledgement must NOT be marked terminal_failed!"
+        assert state5 == "recovery_required"
+        assert hold5 == 1
+
+
+def test_f09_desktop_caller_preserves_inspected_fingerprint_and_never_marks_ineligible_best(tmp_path, monkeypatch):
+    """DesktopAPI._run_visual_inspection must preserve each candidate's actual inspected fingerprints
+    and must NEVER mark an ineligible revision (wrong size, omitted/uncertain/stale) as is_best."""
+    from avatar_v2 import desktop as desktop_mod
+    from avatar_v2.visual_inspector import VisualInspector
+
+    orig_img = _make_png(tmp_path / "orig.png", size=(1024, 1024), color=(180, 40, 40))
+    bad_768 = _make_png(tmp_path / "bad_768.png", size=(768, 768), color=(40, 180, 40))
+    crit = AcceptanceCriterion(criterion_id="c1", label="Red mug", description="Red mug", category="subject", mandatory=True, locked=True)
+    record = GenerationVerificationRecord(
+        job_id="job-desk-f09",
+        original_prompt="Red mug",
+        detected_intent="photo",
+        compiled_prompt="Red mug",
+        selected_model_id="flux2_9b",
+        selected_workflow="builtin:flux2_txt2img",
+        expected_output=ExpectedOutputCharacteristics(task="photo", media_kind="image", width=1024, height=1024, frames=1),
+        mandatory_acceptance_criteria=[crit],
+    )
+    record.correction_budget.max_image_retries = 1
+    req_hash = compute_requirement_set_hash(record)
+
+    calls = {"n": 0}
+
+    def _fake_inspect_image(self, path, rec, **_kw):
+        calls["n"] += 1
+        p = Path(path)
+        if calls["n"] == 1:
+            return VisualInspectionResult(
+                output_path=str(p),
+                output_sha256=sha256_file(p) or "",
+                requirement_set_hash=req_hash,
+                overall_decision="needs_correction",
+                criterion_assessments=[
+                    CriterionAssessment(
+                        criterion_id="c1", label="Red mug", category="subject", mandatory=True,
+                        status="failed", confidence=0.9, observed_evidence="Missing mug",
+                        assessor="local_vlm", inspection_method="local_vlm",
+                        verification_eligibility=get_verification_eligibility("subject"),
+                    )
+                ],
+                deterministic_metrics={"width": 1024, "height": 1024, "readable": True},
+            )
+        # Candidate inspection carries a distinct (stale) requirement_set_hash and 768x768 image
+        return VisualInspectionResult(
+            output_path=str(p),
+            output_sha256=sha256_file(p) or "",
+            requirement_set_hash="different-inspected-req-hash",
+            overall_decision="pass",
+            criterion_assessments=[
+                CriterionAssessment(
+                    criterion_id="c1", label="Red mug", category="subject", mandatory=True,
+                    status="passed", confidence=0.95, observed_evidence="Present",
+                    assessor="local_vlm", inspection_method="local_vlm",
+                    verification_eligibility=get_verification_eligibility("subject"),
+                )
+            ],
+            deterministic_metrics={"width": 768, "height": 768, "readable": True},
+        )
+
+    monkeypatch.setattr(VisualInspector, "inspect_image", _fake_inspect_image)
+
+    api = desktop_mod.DesktopAPI.__new__(desktop_mod.DesktopAPI)
+    api._settings = lambda: dict(desktop_mod.DEFAULT_SETTINGS)
+    q = RenderQueue(work_dir=tmp_path / "q", history_dir=tmp_path / "h")
+    q.shutdown()
+    api.queue = q
+
+    item = QueuedRender(
+        id="desk_f09",
+        job=_make_job("Red mug"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+        outputs=[str(orig_img)],
+        runtime={
+            "verification_record": record.model_dump(),
+            "auto_correct": True,
+            "visual_inspection_vlm": False,
+            "_corrective_generate_hook": lambda _step: (str(bad_768), 15.0),
+        },
+    )
+    qa = api._run_visual_inspection(item)
+    out_ins = qa["output_inspections"]
+    assert out_ins[str(orig_img)]["is_best"] is True
+    assert out_ins[str(bad_768)]["is_best"] is False
+    # Desktop caller MUST preserve the candidate's ACTUAL inspected requirement_set_hash (never overwrite with initial)!
+    assert out_ins[str(bad_768)]["requirement_set_hash"] == "different-inspected-req-hash"
+    assert out_ins[str(bad_768)]["output_sha256"] == sha256_file(bad_768)
+
+

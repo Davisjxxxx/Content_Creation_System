@@ -60,6 +60,7 @@ ADMISSION_STATES = {
     "dispatch_authorized",
     "remote_submitted",
     "remote_reconciled",
+    "recovery_required",
     "terminal_completed",
     "terminal_failed",
     "terminal_cancelled",
@@ -609,10 +610,13 @@ class RenderQueue:
         token: str | None = None,
         reason: str = "dispatch_unresolved",
         revoke_auth: bool = False,
-    ) -> None:
-        """Best-effort durable SQLite recovery hold preventing automatic execution on restart."""
+    ) -> bool:
+        """Best-effort durable SQLite recovery hold preventing automatic execution on restart.
+
+        Returns True only when the SQLite transaction actually committed.
+        """
         if not ids and not token:
-            return
+            return False
         now = time.time()
         try:
             with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
@@ -644,6 +648,69 @@ class RenderQueue:
                         "hold_reason=?, updated_at=? WHERE token=?",
                         (reason, now, token),
                     )
+            return True
+        except (sqlite3.Error, OSError):
+            return False
+
+    def _checkpoints_all_sealed_on_disk(self, token: str, ids: list[str]) -> bool:
+        """Authoritative on-disk readback checking whether every batch item is already durably sealed (F10)."""
+        items_dir = self.work_dir / "items"
+        for job_id in ids:
+            path = items_dir / f"{job_id}.json"
+            data = read_json_safe(path, None, quarantine=False, expected_type=dict)
+            if not isinstance(data, dict) or str(data.get("id") or "") != job_id:
+                return False
+            if data.get("status") != "queued":
+                return False
+            rt = data.get("runtime") if isinstance(data.get("runtime"), dict) else {}
+            if rt.get("admission_token") != token or rt.get("dispatch_authorized") is not True:
+                return False
+            if rt.get("recovery_hold") or rt.get("admission_indeterminate"):
+                return False
+        return bool(ids)
+
+    def _reconcile_terminal_sqlite(self, job_id: str, committed: dict[str, Any]) -> None:
+        """Idempotently reconcile durable terminal/recovery history back into SQLite, retiring stale grants (F18)."""
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return
+        status = str(committed.get("status") or "")
+        phase = str(committed.get("phase") or "")
+        prompt_id = str(committed.get("prompt_id") or "")
+        if status == "done":
+            state, hold, reason = "terminal_completed", 0, ""
+        elif status == "cancelled":
+            state, hold, reason = "terminal_cancelled", 0, ""
+        elif phase == "recovery_required":
+            # F18: Lost remote acknowledgement or unresolved recovery state must NOT be flattened into terminal_failed!
+            state = "recovery_required"
+            hold = 1
+            reason = str(committed.get("error_category") or "recovery_required")
+        else:
+            state, hold, reason = "terminal_failed", 0, ""
+        now = time.time()
+        try:
+            with closing(sqlite3.connect(database)) as db, db:
+                self._ensure_admission_schema(db)
+                db.execute("DELETE FROM dispatch_authorizations WHERE job=?", (job_id,))
+                existing = db.execute("SELECT 1 FROM admission_records WHERE job=?", (job_id,)).fetchone()
+                if existing:
+                    db.execute(
+                        "UPDATE admission_records SET state=?, recovery_hold=?, hold_reason=?, "
+                        "prompt_id=CASE WHEN ? != '' THEN ? ELSE prompt_id END, updated_at=? WHERE job=?",
+                        (state, hold, reason, prompt_id, prompt_id, now, job_id),
+                    )
+                else:
+                    row = db.execute("SELECT token FROM admissions WHERE job=?", (job_id,)).fetchone()
+                    if row is not None:
+                        db.execute(
+                            "INSERT OR IGNORE INTO admission_records "
+                            "(job, token, state, recovery_hold, hold_reason, payload_json, prompt_id, updated_at) "
+                            "VALUES (?, ?, ?, ?, ?, '', ?, ?)",
+                            (job_id, str(row[0]), state, hold, reason, prompt_id, now),
+                        )
         except (sqlite3.Error, OSError):
             pass
 
@@ -738,11 +805,22 @@ class RenderQueue:
                 item.state_revision += 1
                 write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
         except OSError:
+            revoked = self._set_recovery_hold(ids, token=token, reason="checkpoint_seal_failed", revoke_auth=True)
+            if not revoked and self._checkpoints_all_sealed_on_disk(token, ids):
+                # F10 authoritative readback: Step 1 already committed the SQLite dispatch grant,
+                # revocation failed (e.g. SQLite lock contention), AND every item checkpoint is
+                # already durably sealed on disk (late post-replace fsync error). Returning the
+                # verified accepted IDs keeps caller truth identical to durable restart truth.
+                for item in items:
+                    item.runtime["dispatch_authorized"] = True
+                    item.runtime["admission_state"] = "dispatch_authorized"
+                    item.runtime["recovery_hold"] = False
+                    item.runtime["admission_indeterminate"] = False
+                return
             for item in items:
                 item.runtime["dispatch_authorized"] = False
                 item.runtime["admission_state"] = "dispatch_unresolved"
                 item.runtime["recovery_hold"] = True
-            self._set_recovery_hold(ids, token=token, reason="checkpoint_seal_failed", revoke_auth=True)
             raise
 
     def _dispatch_authorized_members(self, token: str) -> set[str]:
@@ -1220,8 +1298,9 @@ class RenderQueue:
     def _restore(self) -> None:
         items_dir = self.work_dir / "items"
         sql_admissions, sql_authorized, sql_records, db_unreadable = self._load_sqlite_admission_snapshot()
-        seen_ids: set[str] = set()
+        reconciled_ids: set[str] = set()
         quarantined_ids: set[str] = set()
+        damaged_checkpoint_ids: set[str] = set()
         raw_items: list[tuple[Path, str, dict[str, Any]]] = []
 
         if items_dir.is_dir():
@@ -1237,7 +1316,7 @@ class RenderQueue:
                     continue
                 raw_items.append((path, item_id, data))
 
-        # Detect any batch token that is incomplete or held so no sibling in a partially
+        # Detect any batch token that is incomplete, mismatched, or held so no sibling in a partially
         # authorized batch can auto-execute on restart.
         held_tokens: set[str] = set()
         raw_by_id = {item_id: data for _p, item_id, data in raw_items}
@@ -1245,7 +1324,10 @@ class RenderQueue:
             if self._has_committed_terminal_history(job_id) is not None:
                 continue
             rec = sql_records.get(job_id)
-            if rec and (rec.get("recovery_hold") or rec.get("state") in {"provisional", "committed", "dispatch_unresolved"}):
+            rec_state = str((rec or {}).get("state") or "")
+            if rec_state in {"terminal_completed", "terminal_failed", "terminal_cancelled"}:
+                continue
+            if rec and (rec.get("recovery_hold") or rec_state in {"provisional", "committed", "dispatch_unresolved", "recovery_required"}):
                 held_tokens.add(tok)
                 continue
             if job_id in quarantined_ids:
@@ -1253,25 +1335,27 @@ class RenderQueue:
                 continue
             raw = raw_by_id.get(job_id)
             if raw is None:
-                if rec and rec.get("payload_json") and not str(rec.get("state") or "").startswith("terminal_"):
-                    held_tokens.add(tok)
+                held_tokens.add(tok)
                 continue
-            rt = raw.get("runtime") or {}
-            if raw.get("error_category") in RECOVERY_HOLD_CATEGORIES or rt.get("admission_indeterminate") or rt.get("recovery_hold"):
+            rt = raw.get("runtime") if isinstance(raw.get("runtime"), dict) else {}
+            if rt.get("admission_token") != tok:
+                held_tokens.add(tok)
+            elif raw.get("error_category") in RECOVERY_HOLD_CATEGORIES or rt.get("admission_indeterminate") or rt.get("recovery_hold"):
                 held_tokens.add(tok)
             elif raw.get("status") == "queued" and rt.get("dispatch_authorized") is not True:
                 held_tokens.add(tok)
 
         for path, item_id, data in raw_items:
-            seen_ids.add(item_id)
             # F07 / RC-10 / RC-18: Committed terminal history ALWAYS takes precedence over a stale active
             # checkpoint left behind if the process crashed before retiring items/<id>.json!
             committed = self._has_committed_terminal_history(item_id)
             if committed is not None:
+                self._reconcile_terminal_sqlite(item_id, committed)
                 try:
                     path.unlink(missing_ok=True)
                 except OSError:
                     pass
+                reconciled_ids.add(item_id)
                 continue
             try:
                 (self.history_dir / f"{item_id}.json").stat()
@@ -1284,37 +1368,55 @@ class RenderQueue:
             if history_unresolved:
                 try:
                     pending = self._item_from_dict(data)
-                except (KeyError, OSError, ValueError):
+                except (KeyError, OSError, ValueError, TypeError):
+                    damaged_checkpoint_ids.add(item_id)
                     continue
                 pending.status, pending.phase = "error", "recovery_required"
                 pending.error_category = "persistence_failed"
                 pending.error = pending.error_message = "Existing history could not be verified. Review before retrying."
                 self._items.append(pending)
+                reconciled_ids.add(item_id)
                 continue
-            token = (data.get("runtime") or {}).get("admission_token")
+            rt_raw = data.get("runtime")
+            runtime_data = rt_raw if isinstance(rt_raw, dict) else {}
+            token = runtime_data.get("admission_token")
             if token:
                 if not isinstance(token, str) or len(token) != 32 or any(c not in "0123456789abcdef" for c in token):
+                    damaged_checkpoint_ids.add(item_id)
                     continue
                 try:
                     members = self._admission_members(token)
                 except (sqlite3.Error, OSError, ValueError):
                     try:
                         pending = self._item_from_dict(data)
-                    except (KeyError, OSError, ValueError):
+                    except (KeyError, OSError, ValueError, TypeError):
+                        damaged_checkpoint_ids.add(item_id)
                         continue
                     self._show_indeterminate_admission([pending])
+                    reconciled_ids.add(item_id)
                     continue
                 if item_id not in members:
+                    # If item_id IS admitted in SQLite under a different token, leave it unreconciled
+                    # so the F18 SQLite recovery loop reconstructs a visible, cancellable hold!
+                    if item_id in sql_admissions:
+                        damaged_checkpoint_ids.add(item_id)
                     continue
             elif data.get("status") == "queued":
-                data.update(status="error", phase="recovery_required", error_category="admission_unconfirmed",
-                            error="Legacy queue admission cannot be established. Review and resubmit explicitly.")
-                legacy = self._item_from_dict(data)
+                if item_id in sql_admissions:
+                    damaged_checkpoint_ids.add(item_id)
+                    continue
+                try:
+                    data.update(status="error", phase="recovery_required", error_category="admission_unconfirmed",
+                                error="Legacy queue admission cannot be established. Review and resubmit explicitly.")
+                    legacy = self._item_from_dict(data)
+                except (KeyError, OSError, ValueError, TypeError):
+                    damaged_checkpoint_ids.add(item_id)
+                    continue
                 self._items.append(legacy)
                 self._finalize_terminal(legacy)
+                reconciled_ids.add(item_id)
                 continue
 
-            runtime_data = data.get("runtime") or {}
             if (
                 data.get("error_category") in RECOVERY_HOLD_CATEGORIES
                 or runtime_data.get("admission_indeterminate")
@@ -1322,7 +1424,8 @@ class RenderQueue:
             ):
                 try:
                     pending = self._item_from_dict(data)
-                except (KeyError, OSError, ValueError):
+                except (KeyError, OSError, ValueError, TypeError):
+                    damaged_checkpoint_ids.add(item_id)
                     continue
                 cat = str(data.get("error_category") or "admission_indeterminate")
                 if cat not in RECOVERY_HOLD_CATEGORIES:
@@ -1333,6 +1436,7 @@ class RenderQueue:
                 )
                 self._hold_item_for_recovery(pending, error_category=cat, message=msg, token=token, hold_reason=cat)
                 self._items.append(pending)
+                reconciled_ids.add(item_id)
                 continue
 
             if token and data.get("status") == "queued":
@@ -1355,7 +1459,8 @@ class RenderQueue:
                 if not authorized:
                     try:
                         pending = self._item_from_dict(data)
-                    except (KeyError, OSError, ValueError):
+                    except (KeyError, OSError, ValueError, TypeError):
+                        damaged_checkpoint_ids.add(item_id)
                         continue
                     self._hold_item_for_recovery(
                         pending,
@@ -1368,19 +1473,22 @@ class RenderQueue:
                         hold_reason="dispatch_unverified_on_restore",
                     )
                     self._items.append(pending)
+                    reconciled_ids.add(item_id)
                     continue
 
             if data.get("status") == "queued" and (data.get("prompt_id") or
-                    data.get("phase") in POST_SUBMIT_PHASES or (data.get("runtime") or {}).get("submission_token")):
+                    data.get("phase") in POST_SUBMIT_PHASES or runtime_data.get("submission_token")):
                 # Cloud resume with a known task id polls the original task.
                 data["status"] = "running"
                 data["phase"] = "submitted"
             try:
                 was_running = data.get("status") == "running"
                 item = self._item_from_dict(data)
-            except (KeyError, OSError, ValueError):
+            except (KeyError, OSError, ValueError, TypeError):
+                damaged_checkpoint_ids.add(item_id)
                 continue
             self._items.append(item)
+            reconciled_ids.add(item_id)
             if not was_running and item.status in {"done", "error", "cancelled"}:
                 self._finalize_terminal(item)
             elif was_running and item.status == "error":
@@ -1410,27 +1518,27 @@ class RenderQueue:
                     except OSError:
                         pass
 
-        # F18: Reconstruct visible recovery entries from SQLite for any admitted job whose
-        # checkpoint JSON was truncated, corrupted, quarantined, or missing without terminal history!
+        # F18: Reconcile EVERY non-terminal SQLite admission to a visible, cancellable recovery
+        # placeholder even if its checkpoint is missing, truncated, structurally invalid, has a
+        # mismatched token, or has an empty SQL payload. Also reconcile durable terminal history
+        # back into SQLite idempotently to retire stale grants after interrupted cancellation.
         if not db_unreadable:
             for job_id, tok in sorted(sql_admissions.items()):
-                if job_id in seen_ids:
+                if job_id in reconciled_ids:
                     continue
-                if self._has_committed_terminal_history(job_id) is not None:
+                committed = self._has_committed_terminal_history(job_id)
+                if committed is not None:
+                    self._reconcile_terminal_sqlite(job_id, committed)
+                    reconciled_ids.add(job_id)
                     continue
                 rec = sql_records.get(job_id)
                 rec_state = str((rec or {}).get("state") or "")
-                if rec_state.startswith("terminal_"):
+                if rec_state in {"terminal_completed", "terminal_failed", "terminal_cancelled"}:
                     continue
-                should_reconstruct = (
-                    job_id in quarantined_ids
-                    or (rec is not None and bool(rec.get("payload_json")))
-                )
-                if not should_reconstruct:
-                    continue
+                is_corrupt = job_id in quarantined_ids or job_id in damaged_checkpoint_ids
                 cat = (
                     "checkpoint_corrupt"
-                    if job_id in quarantined_ids
+                    if is_corrupt
                     else ("admission_indeterminate" if (rec and (rec.get("recovery_hold") or rec_state != "dispatch_authorized")) else "checkpoint_corrupt")
                 )
                 recovered = self._reconstruct_recovery_item(job_id, tok, rec, error_category=cat)
@@ -1442,6 +1550,7 @@ class RenderQueue:
                     hold_reason="checkpoint_corrupt_or_missing",
                 )
                 self._items.append(recovered)
+                reconciled_ids.add(job_id)
 
         try:
             self._persist()  # keep queue_state.json in step with the restored items (scenes wait on them)
@@ -1478,14 +1587,19 @@ class RenderQueue:
 
         item.status, item.phase = existing["status"], existing.get("phase") or "complete"
         item.state_revision = max(item.state_revision, int(existing.get("state_revision") or 0))
-        term_state = (
-            "terminal_completed"
-            if item.status == "done"
-            else "terminal_cancelled"
-            if item.status == "cancelled"
-            else "terminal_failed"
-        )
-        self._update_admission_state(item, term_state, recovery_hold=False)
+        if item.status == "done":
+            item.runtime["admission_state"] = "terminal_completed"
+            item.runtime["recovery_hold"] = False
+        elif item.status == "cancelled":
+            item.runtime["admission_state"] = "terminal_cancelled"
+            item.runtime["recovery_hold"] = False
+        elif item.phase == "recovery_required":
+            item.runtime["admission_state"] = "recovery_required"
+            item.runtime["recovery_hold"] = True
+        else:
+            item.runtime["admission_state"] = "terminal_failed"
+            item.runtime["recovery_hold"] = False
+        self._reconcile_terminal_sqlite(item.id, existing)
         try:
             self._drop_item_file(item)
         except OSError as exc:

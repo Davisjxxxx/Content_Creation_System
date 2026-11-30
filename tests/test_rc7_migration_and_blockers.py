@@ -263,8 +263,19 @@ def test_local_comfyui_without_renderer_finality_never_displays_verified(tmp_pat
     assert presented["candidate_qa"]["inspection"]["ui_status_label"] == "Not inspected"
     assert presented["verification_record"]["inspection_result"]["ui_status_label"] == "Not inspected"
 
-    # Positive control with matching prompt_id and renderer_finality stays verified
+    # Positive control with matching prompt_id, renderer_finality, AND verified graph proof stays verified (F13)
     if prompt_id_val:
+        with_finality_no_graph = {
+            **doc,
+            "renderer_finality": {
+                "prompt_id": prompt_id_val,
+                "endpoint": "http://127.0.0.1:8188",
+                "client_id": "cid-1",
+                "final_outputs": [str(image)],
+                "files": {str(image): digest},
+            },
+        }
+        assert present_job(with_finality_no_graph)["candidate_qa"]["inspection"]["ui_status_label"] == "Not inspected"
         with_finality = {
             **doc,
             "renderer_finality": {
@@ -273,6 +284,9 @@ def test_local_comfyui_without_renderer_finality_never_displays_verified(tmp_pat
                 "client_id": "cid-1",
                 "final_outputs": [str(image)],
                 "files": {str(image): digest},
+                "echoed_graph_verified": True,
+                "submitted_graph_sha256": "a" * 64,
+                "echoed_graph_sha256": "a" * 64,
             },
         }
         ok_presented = present_job(with_finality)
