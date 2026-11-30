@@ -1,0 +1,210 @@
+{
+  "executable": "/home/jd/avatar_final_rc/dist/AvatarV2.final/AvatarV2",
+  "loader": "_PYZLoader",
+  "port": 36335,
+  "comfy_pid": 807261,
+  "ollama_preflight": {
+    "state": "online",
+    "running": []
+  },
+  "pre_launch_gpu": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "used_mb": 989,
+      "total_mb": 8188,
+      "free_mb": 6793,
+      "temp_c": 52,
+      "util_pct": 23,
+      "torch_reserved_mb": null,
+      "torch_free_mb": null
+    }
+  ],
+  "klein_9b": {
+    "queue_id": "final_k9b_01",
+    "prompt_id": "81deda64-cbfc-45ad-a3b9-0518cde7d909",
+    "headroom_event": {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "flux2_9b",
+      "telemetry_status": "complete",
+      "free_mb": 6674,
+      "used_mb": 1107,
+      "total_mb": 8188,
+      "required_free_mb": 5632,
+      "workload_base_mb": 5120,
+      "safety_margin_mb": 512,
+      "ollama_status": "online",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 6674 MiB free VRAM >= 5632 MiB required for cold_load (flux2_9b)."
+    },
+    "renderer_finality": {
+      "prompt_id": "81deda64-cbfc-45ad-a3b9-0518cde7d909",
+      "endpoint": "http://127.0.0.1:36335",
+      "client_id": "69f377c992dc4384b9a155125bae0c15",
+      "final_outputs": [
+        "/tmp/avatar_final_gpu_df6pi4ca/comfy_out/avatar_v2/forge_00001_.png"
+      ],
+      "echoed_graph_verified": true,
+      "echoed_graph_sha256": "f05d771333294117bd9d27f7740b42d594a605b477e42ece5272b47c768b367a",
+      "submitted_graph_sha256": "f05d771333294117bd9d27f7740b42d594a605b477e42ece5272b47c768b367a"
+    },
+    "effective_contract": {
+      "contract_version": "1.0",
+      "frozen_at": 1796062553.782402,
+      "media_kind": "image",
+      "workflow": "builtin:flux2_txt2img",
+      "workflow_sha256": "",
+      "resolved_graph_sha256": "f05d771333294117bd9d27f7740b42d594a605b477e42ece5272b47c768b367a",
+      "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+      "width": 1024,
+      "height": 1024,
+      "frames": 1,
+      "seed": 902101,
+      "steps": 28,
+      "cfg": 3.5,
+      "reference_fingerprints": {},
+      "mandatory_locks": []
+    },
+    "media": {
+      "kind": "image",
+      "width": 1024,
+      "height": 1024,
+      "frames": 1,
+      "format": "PNG",
+      "path": "/tmp/avatar_final_gpu_df6pi4ca/archive/final_k9b_01/forge_00001_.png",
+      "exists": true,
+      "size_bytes": 1420536,
+      "sha256": "76362c3d38cfc3f76dc4c21aa573c6a07dfbbac1d2aa5068af228988b5078d87"
+    },
+    "summary": {
+      "elapsed_s": 240.8,
+      "samples": 113,
+      "peak_gpu_used_mb": 7325,
+      "min_gpu_free_mb": 456,
+      "peak_gpu_temp_c": 79,
+      "peak_torch_reserved_mb": 6208,
+      "min_ram_available_mb": 35815,
+      "peak_rss_mb": 13952,
+      "peak_vmswap_mb": 0,
+      "max_psi_some": 0.18,
+      "any_emergency": false,
+      "any_active_memory_pressure": false
+    }
+  },
+  "f14_physical_eviction_check": {
+    "warm_before_eviction": true,
+    "torch_vram_before_eviction_mb": 4290,
+    "warm_after_eviction": false,
+    "torch_vram_after_eviction_mb": 8,
+    "post_evict_gpu": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mb": 1084,
+        "total_mb": 8188,
+        "free_mb": 6697,
+        "temp_c": 67,
+        "util_pct": 0,
+        "torch_reserved_mb": 32,
+        "torch_free_mb": 23
+      }
+    ]
+  },
+  "post_shutdown_gpu": [
+    {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+      "used_mb": 1356,
+      "total_mb": 8188,
+      "free_mb": 6425,
+      "temp_c": 67,
+      "util_pct": 1,
+      "torch_reserved_mb": null,
+      "torch_free_mb": null
+    }
+  ],
+  "wan_a14b": {
+    "queue_id": "final_wan_01",
+    "prompt_id": "dc63bb4d-938d-4df3-9a09-48941e958b2e",
+    "starter_sha256": "ad91eb471ad407f81815241eb4787ca6b282cfb8aaf4b45e799659b728045619",
+    "headroom_event": {
+      "reason": "pre-comfy-headroom",
+      "admission_mode": "cold_load",
+      "model_id": "wan22_a14b",
+      "telemetry_status": "complete",
+      "free_mb": 6711,
+      "used_mb": 1070,
+      "total_mb": 8188,
+      "required_free_mb": 5632,
+      "workload_base_mb": 5120,
+      "safety_margin_mb": 512,
+      "ollama_status": "online",
+      "ollama_vram_mb": 0,
+      "renderer_warm_model": null,
+      "admitted": true,
+      "detail": "Verified 6711 MiB free VRAM >= 5632 MiB required for cold_load (wan22_a14b)."
+    },
+    "renderer_finality": {
+      "prompt_id": "dc63bb4d-938d-4df3-9a09-48941e958b2e",
+      "endpoint": "http://127.0.0.1:52553",
+      "client_id": "d45e2859ba084addb570c5c1f67acd76",
+      "final_outputs": [
+        "/tmp/avatar_final_wan_m400s2f8/comfy_out/avatar_v2/final_wan_a14b_00001_.mp4"
+      ],
+      "echoed_graph_verified": true,
+      "echoed_graph_sha256": "13fff1f21a3fe1cb8ac0f8ec728ea0c6c313eb56d4524a917c6078702285f3e0",
+      "submitted_graph_sha256": "13fff1f21a3fe1cb8ac0f8ec728ea0c6c313eb56d4524a917c6078702285f3e0"
+    },
+    "effective_contract": {
+      "contract_version": "1.0",
+      "frozen_at": 1796062866.268567,
+      "media_kind": "video",
+      "workflow": "/home/jd/avatar_final_rc/dist/AvatarV2.final/_internal/workflows/wan22_i2v_14b_gguf_api.json",
+      "workflow_sha256": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+      "resolved_graph_sha256": "13fff1f21a3fe1cb8ac0f8ec728ea0c6c313eb56d4524a917c6078702285f3e0",
+      "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+      "width": 832,
+      "height": 480,
+      "frames": 81,
+      "seed": 902102,
+      "steps": 4,
+      "cfg": 1.0,
+      "reference_fingerprints": {
+        "INIT_IMAGE": "ad91eb471ad407f81815241eb4787ca6b282cfb8aaf4b45e799659b728045619"
+      },
+      "mandatory_locks": []
+    },
+    "media": {
+      "kind": "video",
+      "duration_s": 5.0625,
+      "format": "mov,mp4,m4a,3gp,3g2,mj2",
+      "width": 832,
+      "height": 480,
+      "frames": 81,
+      "fps": 16.0,
+      "path": "/tmp/avatar_final_wan_m400s2f8/archive/final_wan_01/final_wan_a14b_00001_.mp4",
+      "exists": true,
+      "size_bytes": 353910,
+      "sha256": "f192fc7f58fd8e1c19152c8322b8f1f93d65fdd30ed4dbb8fb99f5e45c5ecef2"
+    },
+    "ffmpeg_decode_rc": 0,
+    "ffmpeg_decode_stderr": "",
+    "summary": {
+      "elapsed_s": 358.39,
+      "samples": 158,
+      "peak_gpu_used_mb": 6120,
+      "min_gpu_free_mb": 1661,
+      "peak_gpu_temp_c": 81,
+      "peak_torch_reserved_mb": 4352,
+      "min_ram_available_mb": 21182,
+      "peak_rss_mb": 34478,
+      "peak_vmswap_mb": 0,
+      "max_psi_some": 3.23,
+      "any_emergency": true,
+      "any_active_memory_pressure": true
+    }
+  }
+}
