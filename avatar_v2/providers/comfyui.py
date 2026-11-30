@@ -236,6 +236,14 @@ class ComfyUIProvider:
             response.raise_for_status()
             return response.json()
 
+    def system_stats(self, timeout: float = 3.0) -> dict[str, Any]:
+        """Query ComfyUI /system_stats safely on loopback without redirects or proxy env (F14)."""
+        with httpx.Client(timeout=timeout, follow_redirects=False, trust_env=False) as client:
+            response = client.get(f"{self.base_url}/system_stats")
+            response.raise_for_status()
+            data = response.json()
+            return data if isinstance(data, dict) else {}
+
     def object_info(self, node_name: str | None = None) -> dict[str, Any]:
         suffix = f"/{node_name}" if node_name else ""
         with httpx.Client(timeout=20) as client:

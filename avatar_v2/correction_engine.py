@@ -519,8 +519,14 @@ _QUANTITY_SPATIAL_CATEGORIES = {
 def _collect_hard_contract_defects(
     inspection: VisualInspectionResult,
     record: GenerationVerificationRecord,
+    *,
+    candidate_path: str | None = None,
 ) -> list[str]:
-    """Identify hard contract violations (dimensions, aspect ratio, media kind, unreadable file)."""
+    """Identify hard contract violations (decoded dimensions, media kind, frames, digests, fingerprints) (F09)."""
+    from .inspection_contract import compute_requirement_set_hash
+    from .integrity import sha256_file
+    from .media_validation import validate_media
+
     issues: list[str] = []
     det = inspection.deterministic_metrics or {}
     for raw in list(det.get("issues") or []) + list(inspection.detected_defects or []):
@@ -530,20 +536,78 @@ def _collect_hard_contract_defects(
             if msg not in issues:
                 issues.append(msg)
     exp = record.expected_output
-    w = int(det.get("width") or 0)
-    h = int(det.get("height") or 0)
-    if w > 0 and h > 0 and exp.width > 0 and exp.height > 0:
-        actual_ar = w / h
-        exp_ar = exp.width / exp.height
-        ar_diff = abs(actual_ar - exp_ar) / max(exp_ar, 1e-6)
-        if ar_diff > 0.03:
-            msg = f"Aspect ratio mismatch: output is {w}x{h} ({actual_ar:.3f}) vs expected {exp.width}x{exp.height} ({exp_ar:.3f})."
-            if not any("aspect ratio mismatch" in x.lower() for x in issues):
-                issues.append(msg)
-        if w < int(exp.width * 0.5) or h < int(exp.height * 0.5):
-            msg = f"Output resolution {w}x{h} is far below requested {exp.width}x{exp.height}."
-            if not any("far below requested" in x.lower() for x in issues):
-                issues.append(msg)
+
+    path_str = str(candidate_path or inspection.output_path or "").strip()
+    decoded_facts: dict[str, Any] | None = None
+    if path_str:
+        p = Path(path_str)
+        if p.is_file():
+            try:
+                decoded_facts = validate_media(p)
+            except Exception as exc:
+                issues.append(f"Candidate media decode failed: {exc}")
+        elif candidate_path:
+            issues.append(f"Candidate artifact does not exist: {p.name}")
+
+    if decoded_facts is not None:
+        actual_kind = str(decoded_facts.get("kind") or "").lower()
+        exp_kind = str(exp.media_kind or "").lower()
+        if exp_kind and actual_kind and actual_kind != exp_kind:
+            issues.append(f"Expected media kind {exp_kind}, got {actual_kind}.")
+        dw = int(decoded_facts.get("width") or 0)
+        dh = int(decoded_facts.get("height") or 0)
+        if exp.width > 0 and exp.height > 0 and (dw != exp.width or dh != exp.height):
+            issues.append(f"Output dimensions {dw}x{dh} do not match frozen contract {exp.width}x{exp.height}.")
+        dframes = int(decoded_facts.get("frames") or 0)
+        if exp_kind == "video" and exp.frames > 0 and dframes != exp.frames:
+            issues.append(f"Video frame count {dframes} does not match frozen contract {exp.frames}.")
+        if exp_kind == "image" and dframes not in (0, 1):
+            issues.append(f"Image frame count {dframes} does not match still image contract.")
+        live_sha = str(decoded_facts.get("sha256") or "")
+        insp_sha = str(inspection.output_sha256 or "").strip()
+        if not insp_sha or (live_sha and insp_sha != live_sha):
+            issues.append("Stale or unbound output_sha256 digest does not match inspected candidate bytes.")
+    else:
+        w = int(det.get("width") or 0)
+        h = int(det.get("height") or 0)
+        if w > 0 and h > 0 and exp.width > 0 and exp.height > 0:
+            if w != exp.width or h != exp.height:
+                actual_ar = w / h
+                exp_ar = exp.width / exp.height
+                ar_diff = abs(actual_ar - exp_ar) / max(exp_ar, 1e-6)
+                if ar_diff > 0.03:
+                    msg = f"Aspect ratio mismatch: output is {w}x{h} ({actual_ar:.3f}) vs expected {exp.width}x{exp.height} ({exp_ar:.3f})."
+                else:
+                    msg = f"Output dimensions {w}x{h} do not match frozen contract {exp.width}x{exp.height}."
+                if msg not in issues:
+                    issues.append(msg)
+        det_kind = str(det.get("media_kind") or det.get("kind") or "").lower()
+        if det_kind and exp.media_kind and det_kind != str(exp.media_kind).lower():
+            issues.append(f"Expected media kind {exp.media_kind}, got {det_kind}.")
+        det_frames = det.get("frames")
+        if det_frames is not None and exp.frames > 0 and int(det_frames) != int(exp.frames):
+            issues.append(f"Frame count {int(det_frames)} does not match frozen contract {exp.frames}.")
+
+    # Bind inspection requirement_set_hash and reference_fingerprints when present or on real candidate files.
+    expected_req_hash = compute_requirement_set_hash(record)
+    insp_req_hash = str(inspection.requirement_set_hash or "").strip()
+    if (insp_req_hash and insp_req_hash != expected_req_hash) or (decoded_facts is not None and not insp_req_hash):
+        issues.append("Stale or missing requirement_set_hash does not match frozen verification record.")
+
+    if record.reference_requirements:
+        live_refs: dict[str, str] = {}
+        refs_checkable = False
+        for ref in record.reference_requirements:
+            ref_fp = sha256_file(ref.path) if ref.path and Path(ref.path).is_file() else None
+            if ref_fp:
+                refs_checkable = True
+                if ref.asset_fingerprint and ref_fp != ref.asset_fingerprint:
+                    issues.append(f"Reference asset changed on disk ({ref.asset_id or ref.role}).")
+                live_refs[ref.asset_id or ref.role] = ref_fp
+        if refs_checkable and (decoded_facts is not None or inspection.reference_fingerprints):
+            if dict(inspection.reference_fingerprints or {}) != live_refs:
+                issues.append("Stale or mismatched reference_fingerprints in inspection evidence.")
+
     if det.get("readable") is False:
         if not any("unreadable" in x.lower() or "does not exist" in x.lower() or "empty" in x.lower() for x in issues):
             issues.append("Output artifact is unreadable.")
@@ -556,9 +620,20 @@ def score_candidate(
     *,
     baseline_passed_ids: set[str] | None = None,
     generation_latency_ms: float = 0.0,
+    candidate_path: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate a candidate on hard eligibility gates first, then all 7 Section 7 dimensions."""
+    declared_mandatory = [c for c in record.mandatory_acceptance_criteria if c.mandatory]
+    declared_mandatory_ids = {c.criterion_id for c in declared_mandatory}
     mandatory = [a for a in inspection.criterion_assessments if a.mandatory]
+    seen_ids: set[str] = set()
+    dup_ids: set[str] = set()
+    for a in mandatory:
+        if a.criterion_id in seen_ids:
+            dup_ids.add(a.criterion_id)
+        seen_ids.add(a.criterion_id)
+    missing_mandatory_ids = sorted(declared_mandatory_ids - seen_ids)
+
     passed_ids = {a.criterion_id for a in mandatory if a.status == "passed"}
     failed_ids = {a.criterion_id for a in mandatory if a.status == "failed"}
     uncertain_ids = {a.criterion_id for a in mandatory if a.status in {"uncertain", "unverifiable", "pending"}}
@@ -573,7 +648,7 @@ def score_candidate(
 
     # 3. Locked attribute preservation
     locked_ids = {c.criterion_id for c in record.mandatory_acceptance_criteria if c.locked}
-    locked_failed = sorted(locked_ids & failed_ids)
+    locked_failed = sorted(locked_ids & (failed_ids | set(missing_mandatory_ids)))
     locked_preserved = len(locked_ids) - len(locked_failed)
 
     # Hard contract / category gates (F09): must pass BEFORE soft quality ranking can promote a candidate.
@@ -588,10 +663,14 @@ def score_candidate(
         for a in mandatory
         if a.status == "failed" and (str(a.category or "").lower() in _QUANTITY_SPATIAL_CATEGORIES or crit_cat.get(a.criterion_id, "") in _QUANTITY_SPATIAL_CATEGORIES)
     )
-    hard_contract_defects = _collect_hard_contract_defects(inspection, record)
+    hard_contract_defects = _collect_hard_contract_defects(inspection, record, candidate_path=candidate_path)
     hard_ineligibility_reasons: list[str] = []
     if hard_contract_defects:
         hard_ineligibility_reasons.append(f"hard contract violation ({'; '.join(hard_contract_defects[:2])})")
+    if missing_mandatory_ids:
+        hard_ineligibility_reasons.append(f"omitted mandatory criterion assessment(s) ({', '.join(missing_mandatory_ids)})")
+    if dup_ids:
+        hard_ineligibility_reasons.append(f"duplicate criterion assessment(s) ({', '.join(sorted(dup_ids))})")
     if locked_failed:
         hard_ineligibility_reasons.append(f"locked attribute(s) failed ({', '.join(locked_failed)})")
     if lost:
@@ -602,6 +681,8 @@ def score_candidate(
         hard_ineligibility_reasons.append(f"quantity/spatial requirement(s) failed ({', '.join(qty_spatial_failed)})")
     if mandatory_failed > 0:
         hard_ineligibility_reasons.append(f"mandatory requirement(s) still failed ({', '.join(sorted(failed_ids))})")
+    if uncertain_ids:
+        hard_ineligibility_reasons.append(f"uncertain mandatory criterion assessment(s) ({', '.join(sorted(uncertain_ids))})")
     hard_eligible = len(hard_ineligibility_reasons) == 0
 
     # 4. Reference consistency (average lightweight CV color-band similarity if refs exist)
@@ -705,19 +786,6 @@ def is_candidate_strict_improvement(
             f"Rejected regression: lost previously satisfied requirement(s) {', '.join(lost)}; retaining previous best.",
         )
 
-    # F09 Hard Eligibility Gate: never automatically promote a candidate that still fails ANY mandatory requirement!
-    if not candidate_score.get("hard_eligible", True):
-        reasons = list(candidate_score.get("hard_ineligibility_reasons") or ["failed mandatory requirement"])
-        worsened = (
-            int(candidate_score.get("mandatory_failed") or 0) > int(best_score.get("mandatory_failed") or 0)
-            or int(candidate_score.get("defect_count") or 0) > int(best_score.get("defect_count") or 0)
-        )
-        return (
-            False,
-            worsened,
-            f"Candidate ineligible for automatic selection ({'; '.join(reasons[:2])}); preserved for human review while retaining previous best.",
-        )
-
     # RC-09 / F09: Never treat failure -> uncertain (e.g. VLM timeout/unavailable) as an improvement!
     cand_passed = int(candidate_score.get("mandatory_passed") or 0)
     best_passed = int(best_score.get("mandatory_passed") or 0)
@@ -728,6 +796,20 @@ def is_candidate_strict_improvement(
             False,
             False,
             "Reinspection increased uncertainty without confirmed mandatory pass gain; retaining previous best.",
+        )
+
+    # F09 Hard Eligibility Gate: never automatically promote a candidate that still fails, omits,
+    # or leaves uncertain ANY mandatory requirement!
+    if not candidate_score.get("hard_eligible", True):
+        reasons = list(candidate_score.get("hard_ineligibility_reasons") or ["failed mandatory requirement"])
+        worsened = (
+            int(candidate_score.get("mandatory_failed") or 0) > int(best_score.get("mandatory_failed") or 0)
+            or int(candidate_score.get("defect_count") or 0) > int(best_score.get("defect_count") or 0)
+        )
+        return (
+            False,
+            worsened,
+            f"Candidate ineligible for automatic selection ({'; '.join(reasons[:2])}); preserved for human review while retaining previous best.",
         )
     if cand_unc > 0 and cand_passed <= best_passed and int(best_score.get("mandatory_failed") or 0) == 0:
         return (
@@ -1030,6 +1112,7 @@ class CorrectionCoordinator:
                 record,
                 baseline_passed_ids=best_passed_ids,
                 generation_latency_ms=gen_ms,
+                candidate_path=cand_path,
             )
             new_defects = [d for d in cand_inspection.detected_defects if d not in best_inspection.detected_defects]
             better, is_regression, cmp_reason = is_candidate_strict_improvement(cand_score, best_score)

@@ -56,8 +56,8 @@ from avatar_v2.visual_inspector import VisualInspector, reconcile_inspector_judg
 # --------------------------------------------------------------------------- Helpers
 
 
-def _img(path: Path, color: tuple[int, int, int] = (200, 200, 200)) -> Path:
-    im = Image.new("RGB", (512, 512), color)
+def _img(path: Path, color: tuple[int, int, int] = (200, 200, 200), size: tuple[int, int] = (896, 1280)) -> Path:
+    im = Image.new("RGB", size, color)
     d = ImageDraw.Draw(im)
     d.rectangle((40, 40, 220, 440), fill=(40, 150, 70), outline=(10, 40, 20), width=3)
     d.ellipse((280, 60, 460, 420), fill=(210, 50, 50), outline=(80, 15, 15), width=3)

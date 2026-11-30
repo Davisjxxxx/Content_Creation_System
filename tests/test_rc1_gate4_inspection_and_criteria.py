@@ -257,8 +257,14 @@ def test_rc09_timeout_uncertain_never_beats_original_and_reinspection_exception_
         mandatory_acceptance_criteria=[crit],
         correction_budget=CorrectionBudget(max_retries=2, max_image_retries=2),
     )
+    from avatar_v2.inspection_contract import compute_requirement_set_hash
+    from avatar_v2.integrity import sha256_file
+
+    req_h = compute_requirement_set_hash(record)
     orig_ins = VisualInspectionResult(
         output_path=str(orig),
+        output_sha256=sha256_file(orig) or "",
+        requirement_set_hash=req_h,
         overall_decision="needs_correction",
         ui_status="correction_recommended",
         criterion_assessments=[
@@ -267,6 +273,8 @@ def test_rc09_timeout_uncertain_never_beats_original_and_reinspection_exception_
     )
     timed_out_ins = VisualInspectionResult(
         output_path=str(cand1),
+        output_sha256=sha256_file(cand1) or "",
+        requirement_set_hash=req_h,
         overall_decision="warn",
         ui_status="some_uncertain",
         criterion_assessments=[

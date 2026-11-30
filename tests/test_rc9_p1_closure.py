@@ -434,3 +434,212 @@ def test_f16_scene_joiner_validates_each_individual_clip_against_contract(tmp_pa
     assert res["ok"] is False
     assert "frame" in res["scene"].lower() or "contract" in res["scene"].lower()
     assert clip2_short.is_file()  # Partial preserved!
+
+
+# =============================================================================
+# F09 — Automatic correction eligibility & desktop fingerprint preservation
+# =============================================================================
+
+def test_f09_correction_rejects_wrong_dimensions_missing_metrics_omitted_uncertain_and_stale_evidence(tmp_path):
+    """CorrectionCoordinator must reject 768x768 for 1024x1024, portrait with missing metrics,
+    wrong media kind/frames, omitted mandatory criterion, one uncertain mandatory criterion,
+    stale output digest, and stale requirement fingerprint — while accepting a valid improvement."""
+    from avatar_v2.correction_engine import CorrectionCoordinator
+
+    orig_img = _make_png(tmp_path / "orig.png", size=(1024, 1024), color=(180, 40, 40))
+    small_sq = _make_png(tmp_path / "small_768.png", size=(768, 768), color=(40, 180, 40))
+    portrait_img = _make_png(tmp_path / "portrait.png", size=(896, 1280), color=(40, 40, 180))
+    video_cand = _make_mp4(tmp_path / "wrong_kind.mp4", width=1024, height=1024, frames=8)
+    valid_img = _make_png(tmp_path / "valid_1024.png", size=(1024, 1024), color=(60, 160, 60))
+
+    criteria = [
+        AcceptanceCriterion(criterion_id="c_mug", label="Red mug", description="Red mug", category="subject", mandatory=True, locked=True),
+        AcceptanceCriterion(criterion_id="c_lamp", label="Brass lamp", description="Brass lamp", category="subject", mandatory=True, locked=True),
+        AcceptanceCriterion(criterion_id="c_spatial", label="Mug left of lamp", description="Mug left of lamp", category="spatial_relationships", mandatory=True, locked=False),
+        AcceptanceCriterion(criterion_id="c_light", label="Daylight", description="Natural daylight", category="lighting", mandatory=True, locked=True),
+    ]
+    record = GenerationVerificationRecord(
+        job_id="job-f09",
+        original_prompt="A red mug to the left of a brass lamp in natural daylight",
+        detected_intent="photo",
+        compiled_prompt="A red mug to the left of a brass lamp in natural daylight",
+        selected_model_id="flux2_9b",
+        selected_workflow="builtin:flux2_txt2img",
+        expected_output=ExpectedOutputCharacteristics(task="photo", media_kind="image", width=1024, height=1024, frames=1),
+        mandatory_acceptance_criteria=criteria,
+    )
+    req_hash = compute_requirement_set_hash(record)
+
+    def _assess(cid: str, status: str, cat: str) -> CriterionAssessment:
+        return CriterionAssessment(
+            criterion_id=cid,
+            label=cid,
+            category=cat,
+            mandatory=True,
+            status=status,
+            confidence=0.9 if status != "uncertain" else 0.4,
+            observed_evidence="Observed evidence" if status != "uncertain" else "",
+            assessor="local_vlm",
+            inspection_method="local_vlm",
+            verification_eligibility=get_verification_eligibility(cat),
+        )
+
+    def _make_insp(path: Path, statuses: dict[str, str], *, metrics: dict | None = None, sha_override: str | None = None, req_override: str | None = None) -> VisualInspectionResult:
+        cats = {"c_mug": "subject", "c_lamp": "subject", "c_spatial": "spatial_relationships", "c_light": "lighting"}
+        assessments = [_assess(cid, st, cats[cid]) for cid, st in statuses.items()]
+        return VisualInspectionResult(
+            output_path=str(path),
+            output_sha256=sha_override if sha_override is not None else (sha256_file(path) or ""),
+            requirement_set_hash=req_override if req_override is not None else req_hash,
+            overall_decision="needs_correction" if any(s == "failed" for s in statuses.values()) else "pass",
+            criterion_assessments=assessments,
+            deterministic_metrics=metrics if metrics is not None else {},
+        )
+
+    orig_insp = _make_insp(
+        orig_img,
+        {"c_mug": "passed", "c_lamp": "failed", "c_spatial": "failed", "c_light": "passed"},
+        metrics={"width": 1024, "height": 1024, "readable": True},
+    )
+    all_pass = {"c_mug": "passed", "c_lamp": "passed", "c_spatial": "passed", "c_light": "passed"}
+
+    ineligible_cases = [
+        # 1. 768x768 square (same 1:1 aspect ratio, wrong frozen dimensions!)
+        ("smaller_square_768", small_sq, _make_insp(small_sq, all_pass, metrics={"width": 768, "height": 768, "readable": True})),
+        # 2. Portrait image with deterministic_metrics omitted
+        ("portrait_missing_metrics", portrait_img, _make_insp(portrait_img, all_pass, metrics={})),
+        # 3. Wrong media kind (video returned for still image contract)
+        ("wrong_media_kind_video", video_cand, _make_insp(video_cand, all_pass, metrics={})),
+        # 4. Omitted mandatory criterion (c_lamp missing)
+        ("omitted_mandatory_lamp", valid_img, _make_insp(valid_img, {"c_mug": "passed", "c_spatial": "passed", "c_light": "passed"}, metrics={"width": 1024, "height": 1024, "readable": True})),
+        # 5. One uncertain mandatory criterion alongside gains (c_lamp uncertain)
+        ("one_uncertain_mandatory", valid_img, _make_insp(valid_img, {"c_mug": "passed", "c_lamp": "uncertain", "c_spatial": "passed", "c_light": "passed"}, metrics={"width": 1024, "height": 1024, "readable": True})),
+        # 6. Stale output digest (doesn't match live file bytes)
+        ("stale_output_digest", valid_img, _make_insp(valid_img, all_pass, metrics={"width": 1024, "height": 1024, "readable": True}, sha_override="0" * 64)),
+        # 7. Stale requirement fingerprint
+        ("stale_requirement_hash", valid_img, _make_insp(valid_img, all_pass, metrics={"width": 1024, "height": 1024, "readable": True}, req_override="stale-req-hash")),
+    ]
+
+    orig_sha = sha256_file(orig_img)
+    for case_name, cand_path, cand_insp in ineligible_cases:
+        rec_copy = GenerationVerificationRecord.model_validate(record.model_dump())
+        rec_copy.correction_budget.max_image_retries = 1
+        coord = CorrectionCoordinator()
+        session = coord.run_bounded_correction(
+            record=rec_copy,
+            original_output_id="orig-1",
+            original_output_path=str(orig_img),
+            initial_inspection=orig_insp,
+            generate_fn=lambda _step, p=str(cand_path): (p, 10.0),
+            inspect_fn=lambda _p, _r, ins=cand_insp: ins,
+        )
+        assert session.best_candidate_path == str(orig_img), f"F09 failed: ineligible case {case_name!r} was promoted!"
+        assert str(orig_img) in session.all_candidate_paths
+        assert str(cand_path) in session.all_candidate_paths
+        assert sha256_file(orig_img) == orig_sha
+
+    # Positive control: valid 1024x1024 improvement with all 4 mandatory passed + current fingerprints IS selected!
+    rec_ok = GenerationVerificationRecord.model_validate(record.model_dump())
+    rec_ok.correction_budget.max_image_retries = 1
+    good_insp = _make_insp(valid_img, all_pass, metrics={"width": 1024, "height": 1024, "readable": True})
+    session_ok = CorrectionCoordinator().run_bounded_correction(
+        record=rec_ok,
+        original_output_id="orig-1",
+        original_output_path=str(orig_img),
+        initial_inspection=orig_insp,
+        generate_fn=lambda _step: (str(valid_img), 10.0),
+        inspect_fn=lambda _p, _r: good_insp,
+    )
+    assert session_ok.best_candidate_path == str(valid_img)
+    assert str(orig_img) in session_ok.all_candidate_paths
+    assert sha256_file(orig_img) == orig_sha
+
+
+# =============================================================================
+# F14 — GPU warm-residency admission requires live renderer identity & evidence
+# =============================================================================
+
+def test_f14_warm_reuse_requires_live_renderer_identity_and_residency_evidence(tmp_path, monkeypatch):
+    """Prior job metadata + retention policy alone must NEVER qualify an evicted/restarted renderer for warm 1,280 MiB floor."""
+    from avatar_v2 import resource_monitor
+    from avatar_v2.resource_monitor import GPUTelemetry
+
+    q = RenderQueue(work_dir=tmp_path / "q", history_dir=tmp_path / "h")
+    q._stop.set()
+
+    item_9b = QueuedRender(
+        job=_make_job("portrait of an adult"),
+        workflow="builtin:flux2_txt2img",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="balanced",
+        runtime={"engine": "flux2_txt2img", "model_id": "flux2_9b", "photo_model": "9b"},
+    )
+    # Simulate that Job 1 previously completed flux2_9b on the same URL & workflow with retention enabled:
+    q._last_local_model_id = "flux2_9b"
+    q._last_local_workflow = "builtin:flux2_txt2img"
+    q._last_local_endpoint = "http://127.0.0.1:8188"
+    q._last_local_failed = False
+    q._last_local_instance_id = "pid:12345:start:999"
+    q._last_local_torch_vram_mb = 5200
+
+    # 1. Evicted renderer (torch_vram_total dropped to 0 MiB!) at 2,000 MiB free -> MUST use cold_load (5,632 MiB) & REFUSE!
+    class _EvictedProvider:
+        def system_stats(self):
+            return {
+                "system": {"comfyui_version": "0.46.0"},
+                "devices": [{"type": "cuda", "index": 0, "vram_total": 8188 * 1024 * 1024, "vram_free": 2000 * 1024 * 1024, "torch_vram_total": 0, "torch_vram_free": 0}],
+            }
+
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_EvictedProvider()) is False
+    monkeypatch.setattr(resource_monitor, "query_gpu_telemetry", lambda: [GPUTelemetry(0, "RTX 4070", 6188, 8188, 2000)])
+    with pytest.raises(RuntimeError, match="Insufficient local GPU headroom"):
+        q._verify_local_gpu_headroom(item_9b, model_id="flux2_9b", admission_mode="cold_load")
+
+    # 2. Restarted renderer (instance identity changed even if torch_vram is nonzero!) -> MUST return False (cold_load)!
+    q._last_local_model_id = "flux2_9b"
+    q._last_local_workflow = "builtin:flux2_txt2img"
+    q._last_local_endpoint = "http://127.0.0.1:8188"
+    q._last_local_instance_id = "pid:12345:start:999"
+    q._last_local_torch_vram_mb = 5200
+    q._renderer_instance_identity = lambda _url, _stats=None: "pid:99999:start:2000"
+
+    class _WarmStatsProvider:
+        def system_stats(self):
+            return {
+                "system": {"comfyui_version": "0.46.0"},
+                "devices": [{"type": "cuda", "index": 0, "vram_total": 8188 * 1024 * 1024, "vram_free": 2000 * 1024 * 1024, "torch_vram_total": 5200 * 1024 * 1024, "torch_vram_free": 200 * 1024 * 1024}],
+            }
+
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_WarmStatsProvider()) is False
+
+    # 3. Uncertain / unreachable /system_stats -> MUST return False (cold_load)!
+    q._last_local_model_id = "flux2_9b"
+    q._last_local_workflow = "builtin:flux2_txt2img"
+    q._last_local_endpoint = "http://127.0.0.1:8188"
+    q._last_local_instance_id = "pid:12345:start:999"
+    q._renderer_instance_identity = lambda _url, _stats=None: "pid:12345:start:999"
+
+    class _NoStatsProvider:
+        def system_stats(self):
+            raise RuntimeError("unreachable")
+
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_NoStatsProvider()) is False
+
+    # 4. Model switch (flux2_9b -> wan22_a14b) -> MUST return False (cold_load 5,632 MiB)!
+    item_wan = QueuedRender(
+        job=_make_job("slow push"),
+        workflow="workflows/wan22_i2v_14b_gguf_api.json",
+        provider_config=ProviderConfig(provider="comfyui", base_url="http://127.0.0.1:8188"),
+        profile="low_memory",
+        runtime={"engine": "wan22_i2v_14b_gguf", "studio_action": "forge_scene"},
+    )
+    assert q._is_verified_warm_same_model(item_wan, "wan22_a14b", provider=_WarmStatsProvider()) is False
+
+    # 5. Positive control: SAME renderer instance + live torch VRAM resident (~5,000 MiB) + same model/workflow -> True!
+    q._last_local_model_id = "flux2_9b"
+    q._last_local_workflow = "builtin:flux2_txt2img"
+    q._last_local_endpoint = "http://127.0.0.1:8188"
+    q._last_local_instance_id = "pid:12345:start:999"
+    q._last_local_torch_vram_mb = 5200
+    assert q._is_verified_warm_same_model(item_9b, "flux2_9b", provider=_WarmStatsProvider()) is True
+

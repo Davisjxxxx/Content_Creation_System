@@ -661,9 +661,16 @@ def test_ws3_hard_eligibility_gate_blocks_failed_lamp_and_square_to_portrait_and
         correction_budget=CorrectionBudget(max_retries=1),
     )
 
+    from avatar_v2.inspection_contract import compute_requirement_set_hash
+    from avatar_v2.integrity import sha256_file
+
+    req_h = compute_requirement_set_hash(rec)
+
     def mk_ins(path: Path, q_st: str, l_st: str, *, w: int = 1024, h: int = 1024, defects: list[str] | None = None):
         return VisualInspectionResult(
             output_path=str(path),
+            output_sha256=sha256_file(path) or "",
+            requirement_set_hash=req_h,
             overall_decision="needs_correction" if ("failed" in (q_st, l_st) or defects) else "pass",
             criterion_assessments=[
                 CriterionAssessment(criterion_id="quantity", original_requirement="Two mugs", category="object_quantities", mandatory=True, status=q_st, assessor="local_vlm", inspection_method="local_vlm", observed_evidence="obs"),
@@ -809,12 +816,32 @@ def test_ws4_gpu_admission_matrix_cold_warm_partial_missing_and_transition(tmp_p
             ev_cold = q._ensure_ollama_vram_released_before_comfy(item)
             assert ev_cold["admitted"] is True and ev_cold["admission_mode"] == "cold_load"
 
-            # 7. Verified warm same-model reuse (2,200 MiB free >= 1,280 MiB) -> ADMITTED; 1 MiB warm -> REJECTED!
+            # 7. Verified warm same-model reuse requires live /system_stats residency evidence (F14)!
             q._last_local_model_id = "flux2_4b"
             q._last_local_workflow = item.workflow
             q._last_local_endpoint = srv.url.rstrip("/")
             q._last_local_failed = False
+            q._last_local_torch_vram_mb = 3500
             monkeypatch.setattr(resource_monitor, "query_gpu_telemetry", lambda: [GPUTelemetry(0, "RTX 4070", 5988, 8188, 2200)])
+            # Without live residency evidence, warm reuse is refused and cold floor (5,120 MiB) rejects 2,200 MiB!
+            with pytest.raises(RuntimeError, match="Insufficient local GPU headroom"):
+                q._ensure_ollama_vram_released_before_comfy(item)
+            # With live renderer /system_stats proving resident torch VRAM -> warm reuse admitted at 2,200 MiB!
+            q._last_local_model_id = "flux2_4b"
+            q._last_local_workflow = item.workflow
+            q._last_local_endpoint = srv.url.rstrip("/")
+            q._last_local_failed = False
+            q._last_local_torch_vram_mb = 3500
+            monkeypatch.setattr(
+                q,
+                "_make_provider",
+                lambda _cfg: SimpleNamespace(
+                    system_stats=lambda: {
+                        "system": {"comfyui_version": "0.46.0"},
+                        "devices": [{"type": "cuda", "index": 0, "vram_total": 8188 * 1024 * 1024, "vram_free": 2200 * 1024 * 1024, "torch_vram_total": 3600 * 1024 * 1024, "torch_vram_free": 100 * 1024 * 1024}],
+                    }
+                ),
+            )
             ev_warm = q._ensure_ollama_vram_released_before_comfy(item)
             assert ev_warm["admitted"] is True and ev_warm["admission_mode"] == "verified_warm_reuse"
 

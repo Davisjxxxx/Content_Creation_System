@@ -1112,9 +1112,7 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 )
                 item.memory_events.append(ev)
                 if _cleanup_verified_released(ev, required_free_mb=vlm_req_mb):
-                    self.queue._last_local_model_id = None
-                    self.queue._last_local_workflow = None
-                    self.queue._last_local_endpoint = None
+                    self.queue._clear_warm_residency()
                     comfy_warm = False
             except Exception as exc:
                 item.memory_events.append({"reason": "pre-vlm-unload-exception", "error": f"{type(exc).__name__}: {exc}"})
@@ -1233,9 +1231,7 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                         )
                         item.memory_events.append(ev)
                         if _cleanup_verified_released(ev, required_free_mb=vlm_req_mb):
-                            self.queue._last_local_model_id = None
-                            self.queue._last_local_workflow = None
-                            self.queue._last_local_endpoint = None
+                            self.queue._clear_warm_residency()
                             reinspect_comfy_warm = False
                     except Exception as exc:
                         item.memory_events.append(
@@ -1325,7 +1321,7 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                         **cand_sum,
                         "output_path": att.candidate_output_path,
                         "output_sha256": att.actual_inspection_result.output_sha256,
-                        "requirement_set_hash": req_set_hash,
+                        "requirement_set_hash": att.actual_inspection_result.requirement_set_hash,
                         "inspected": True,
                         "candidate_role": f"correction_attempt_{att.attempt_number}",
                         "disposition": att.final_disposition,
