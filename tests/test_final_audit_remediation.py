@@ -521,3 +521,68 @@ def test_a05_f16_narration_remux_preserves_full_video_frames_and_validates_contr
     assert res["ok"] is False
     assert "contract" in res["voiceover"]
     assert it.outputs == [str(vid)]
+
+
+# =============================================================================
+# Phase 5 — A-08 "Fill in a full video" shot planner subject/removal/negation
+# =============================================================================
+
+def test_a08_shot_planner_preserves_subjects_across_camera_clauses_removals_and_negations():
+    """Audit A-08 exact reproductions from fillvideo.py:
+    1. Camera push/pull sentence after scene sentence MUST preserve ALL subjects (vase + lamp + table).
+    2. 'No people, no hands.' normalizes to ['people', 'hands'] (never 'no hands').
+    3. 'Don't include any people or hands.' maps to ['people', 'hands'] and propagates to every shot.
+    4. Removal continuation ('He removes the hat, revealing short dark hair.') drops 'in a grey hat'
+       while keeping 'A man stands by a door.', 'short dark hair', and 'No other people.'.
+    5. Negated removal ('Do not remove the scarf.') preserves the scarf in continuations.
+    6. Manual 2nd shot edits are preserved untouched.
+    """
+    from avatar_v2.scene_planner import exclusions, plan_shots
+
+    # 1 & 2. Objects + push + 'No people, no hands.'
+    p1 = "A red vase and a blue lamp stand on a wooden table. The camera pushes in toward the vase. No people, no hands."
+    r1 = plan_shots([p1])
+    assert r1["shots"][0] == p1
+    assert r1["explicit_prohibitions"] == ["people", "hands"]
+    inv1 = " ".join(r1["subject_inventory"]).lower()
+    assert "red vase" in inv1 and "blue lamp" in inv1 and "wooden table" in inv1
+    for g in r1["shots"][1:]:
+        gl = g.lower()
+        assert "red vase" in gl and "blue lamp" in gl and "wooden table" in gl
+        assert "people" in gl and "hands" in gl
+
+    # 1b. Pull away preserves both subjects
+    p2 = "Two ceramic mugs sit beside a brass lamp. The camera pulls back away from the mugs. Without text or logos."
+    r2 = plan_shots([p2])
+    assert r2["explicit_prohibitions"] == ["text", "logos"]
+    for g in r2["shots"][1:]:
+        gl = g.lower()
+        assert "two ceramic mugs" in gl and "brass lamp" in gl
+
+    # 3. Contraction negation: "Don't include any people or hands."
+    p3 = "A chess board with two kings. Don't include any people or hands."
+    assert exclusions(p3) == ["people", "hands"]
+    r3 = plan_shots([p3])
+    assert r3["explicit_prohibitions"] == ["people", "hands"]
+    for g in r3["shots"][1:]:
+        assert "chess board" in g.lower()
+        assert "people" in g.lower() and "hands" in g.lower()
+
+    # 4. Removal continuation drops the removed hat descriptor instead of re-asserting it!
+    p4 = "A man in a grey hat stands by a door. He removes the hat, revealing short dark hair. No other people."
+    r4 = plan_shots([p4])
+    assert len(r4["shots"]) == 2
+    cont4 = r4["shots"][1].lower()
+    assert "hat" not in cont4, f"A-08 removal bug: removed 'hat' re-asserted in continuation: {r4['shots'][1]!r}"
+    assert "short dark hair" in cont4
+    assert "door" in cont4
+    assert "no other people" in cont4
+
+    # 5. Negated removal preserves scarf
+    p5 = "A woman in a red scarf walks forward. Do not remove the scarf."
+    r5 = plan_shots([p5])
+    assert all("red scarf" in g.lower() for g in r5["shots"][1:])
+
+    # 6. Manual edits preserved
+    manual = ["A red vase on a table.", "My own second shot."]
+    assert plan_shots(manual)["shots"] == manual

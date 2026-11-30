@@ -16,16 +16,92 @@ from .ollama_client import (
 
 
 def exclusions(instruction: str) -> list[str]:
-    terms = []
+    terms: list[str] = []
     for match in re.finditer(
-        r"\b(?:no|without|avoid|exclude|never add|do not (?:add|include|introduce))\s+([^.!?;\n]+)",
+        r"\b(?:no|without|avoid|exclude|never(?:\s+(?:add|include|introduce|show))?|"
+        r"(?:do\s+not|don['’]t|must\s+not)\s+(?:add|include|introduce|show))\s+([^.!?;\n]+)",
         instruction,
         re.I,
     ):
         for word in re.split(r",\s*(?:(?:and|or)\s+)?|\s+(?:and|or)\s+", match[1]):
-            if word.strip():
-                terms.append(word.strip())
+            cleaned = re.sub(r"^(?:no|without|not|any)\s+", "", word.strip(), flags=re.I).strip()
+            if cleaned:
+                terms.append(cleaned)
     return list(dict.fromkeys(terms))
+
+
+_CAMERA_DIRECTIVE_ONLY = re.compile(
+    r"^\s*(?:static|fixed|locked[- ]off)\s+camera\.?\s*$",
+    re.I,
+)
+_CAMERA_MOTION_START = re.compile(
+    r"^\s*(?:(?:a|the)\s+(?:(?:slow|gentle|smooth|steady|subtle|gradual)\s+)*camera\s+"
+    r"(?:(?:slowly|gently|smoothly|steadily)\s+)*"
+    r"(?:push(?:es|ing)?|pull(?:s|ing)?|zoom(?:s|ing)?|doll(?:y|ies|ying)|pan(?:s|ning)?|tilt(?:s|ing)?|track(?:s|ing)?)"
+    r"|(?:push(?:es)?|pull(?:s)?|zoom(?:s)?|dolly)\s+(?:in|out|back|forward))\b",
+    re.I,
+)
+_CAMERA_TARGET = re.compile(r"\b(?:toward(?:s)?|away\s+from|onto|on)\s+(.+)", re.I)
+_REMOVED_OBJECT = re.compile(
+    r"\b(?:remov(?:e[s]?|ing)|tak(?:e[s]?|ing)\s+off|strip[s]?\s+(?:down|off))\s+"
+    r"(?:(?:the|his|her|their|its|a|an)\s+)?([a-z][a-z0-9\-]*(?:\s+[a-z][a-z0-9\-]*){0,2})",
+    re.I,
+)
+
+
+def _strip_removed_descriptors(line: str, removed_nouns: list[str]) -> str:
+    """Drop prepositional wearing/holding descriptors referencing an already-removed item (A-08)."""
+    out = line
+    for noun in removed_nouns:
+        pat = re.compile(
+            r"\s*\b(?:in|wearing|with|holding|carrying)\s+"
+            r"(?:(?:a|an|the|his|her|their|its)\s+)?"
+            r"(?:[a-z0-9\-]+\s+){0,3}"
+            + re.escape(noun)
+            + r"\b",
+            re.I,
+        )
+        out = pat.sub("", out)
+    out = re.sub(r"\s{2,}", " ", out)
+    out = re.sub(r"\s+([.,!?;])", r"\1", out)
+    return out.strip()
+
+
+def _extract_subject_inventory(inventory: list[str]) -> list[str]:
+    """Keep all scene-establishing sentences intact while dropping redundant camera-motion clauses (A-08)."""
+    non_camera: list[str] = []
+    camera_candidates: list[tuple[int, str]] = []
+    for idx, sentence in enumerate(inventory):
+        if _CAMERA_DIRECTIVE_ONLY.match(sentence):
+            continue
+        if _CAMERA_MOTION_START.match(sentence):
+            target_match = _CAMERA_TARGET.search(sentence)
+            if target_match:
+                camera_candidates.append((idx, target_match[1].strip()))
+        else:
+            non_camera.append(sentence)
+
+    established_text = " ".join(non_camera).lower()
+    ordered: list[tuple[int, str]] = []
+    for idx, sentence in enumerate(inventory):
+        if _CAMERA_DIRECTIVE_ONLY.match(sentence):
+            continue
+        if _CAMERA_MOTION_START.match(sentence):
+            target_match = _CAMERA_TARGET.search(sentence)
+            if not target_match:
+                continue
+            target = target_match[1].strip()
+            # Keep the camera target ONLY if it introduces subjects not already described
+            # in non-camera sentences (e.g. "A slow camera push toward three red mugs on a wooden table.").
+            target_words = [
+                w for w in re.findall(r"[a-z]{3,}", target.lower())
+                if w not in {"the", "this", "that", "these", "those", "them", "its", "her", "his", "their"}
+            ]
+            if not non_camera or not target_words or not all(w in established_text for w in target_words):
+                ordered.append((idx, target))
+        else:
+            ordered.append((idx, sentence))
+    return [text for _i, text in ordered if text]
 
 
 _REMOVAL = re.compile(
@@ -97,7 +173,7 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
         for s in sentences
         if exclusions(s)
         or re.search(
-            r"\b(?:keep|must|never|do not|stationary|unchanged|locked)\b", s, re.I
+            r"\b(?:keep|must|never|do\s+not|don['’]t|stationary|unchanged|locked)\b", s, re.I
         )
     ]
     inventory = [s for s in sentences if s not in restrictions]
@@ -130,11 +206,10 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
                 else "Continue from the preceding frame with the same camera direction and subject motion."
             )
         }
-    # Remove the initial camera instruction from the subject anchor when its target is explicit.
-    anchor = " ".join(inventory)
-    match = re.match(r".*?\b(?:toward(?:s)?|away from)\s+(.+)", anchor, re.I)
-    if match and (push or pull):
-        anchor = match[1]
+    # A-08: Preserve every established subject sentence across camera-motion clauses instead of
+    # discarding sentences that precede "toward / away from".
+    anchor_sentences = _extract_subject_inventory(inventory)
+    anchor = " ".join(anchor_sentences)
     context = " ".join(
         filter(
             None,
@@ -144,11 +219,19 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
             ],
         )
     )
-    # A removal is a transition with an end state. Replaying its imperative from a
-    # chained final frame invites the renderer to reconstruct the removed object.
+    # A removal is a transition with an end state. Replaying its imperative or wearing descriptor
+    # from a chained final frame invites the renderer to reconstruct the removed object.
     removal_clauses = [line for line in sentences if removal_instruction(line)]
     final_appearance = []
     if removal_clauses:
+        removed_nouns: list[str] = []
+        for line in removal_clauses:
+            for m in _REMOVED_OBJECT.finditer(line):
+                phrase = m[1].strip().rstrip(".,!?;")
+                words = [w for w in phrase.split() if w.lower() not in {"from", "off", "of", "and", "then", "revealing"}]
+                if words:
+                    removed_nouns.append(words[-1])
+        removed_nouns = list(dict.fromkeys(removed_nouns))
         for line in sentences:
             target = re.search(
                 r"\b(?:reveal(?:s|ing)?|replac(?:e|es|ing) (?:it|them|[^.!?;]+?) with)\s+([^.!?;]+)",
@@ -157,12 +240,13 @@ def plan_shots(shots, *, locked_attributes=None, choose=None):
             )
             if target and not _NEGATED_REMOVAL.search(line[: target.start()]):
                 final_appearance.append(target[1].strip())
-        persistent = [
-            line
-            for line in sentences
-            if line not in removal_clauses
-            and not re.search(r"\b(?:reveals?|revealing)\b", line, re.I)
-        ]
+        persistent = []
+        for line in sentences:
+            if line in removal_clauses or re.search(r"\b(?:reveals?|revealing)\b", line, re.I):
+                continue
+            cleaned_line = _strip_removed_descriptors(line, removed_nouns) if (removed_nouns and line not in restrictions) else line
+            if cleaned_line:
+                persistent.append(cleaned_line)
         # A prohibition embedded in the same sentence as the action still applies.
         embedded = [term for line in removal_clauses for term in exclusions(line)]
         if embedded:
