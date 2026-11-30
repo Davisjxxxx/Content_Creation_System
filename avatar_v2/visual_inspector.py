@@ -1136,6 +1136,10 @@ class VisualInspector:
                 execution_mode = "cpu_deterministic_only"
             else:
                 inspector_model = chosen.name
+                if preferred_model and chosen.name != preferred_model:
+                    limitations.append(
+                        f"Configured vision model '{preferred_model}' was unavailable or deferred; ran '{chosen.name}' instead."
+                    )
                 ollama_sched = LLMExecutionSchedule(
                     mode="sequential_gpu" if execution_mode == "sequential_gpu_vlm" else "cpu_only",
                     num_gpu=int(sched_plan["num_gpu"]),

@@ -538,7 +538,7 @@ class ResourcePlanner:
             return {
                 "execution_mode": "sequential_gpu_vlm",
                 "num_gpu": -1,
-                "prefer_lightweight_model": gpu_free_mb < 6200,
+                "prefer_lightweight_model": gpu_free_mb < 5600,
                 "verify_vram_release": True,
                 "evict_comfy_models": False,
                 "reason": (

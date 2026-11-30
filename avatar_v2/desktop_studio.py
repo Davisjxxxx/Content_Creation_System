@@ -496,36 +496,39 @@ class StudioMixin:
                     height=checked.height,
                 )
             items: list[SubjectReferenceItem] = []
-            for entry in raw_refs:
-                if not isinstance(entry, dict) or not str(entry.get("path") or "").strip():
-                    continue
-                checked = mgr.authorize_existing(str(entry["path"]), workflow="multi_reference")
-                if not checked.ok:
-                    return {"ok": False, "error": checked.error}
-                items.append(
-                    SubjectReferenceItem(
-                        role=str(entry.get("role") or "front_body"),  # type: ignore[arg-type]
-                        subject_id=str(entry.get("subject_id") or "primary"),
-                        path=checked.path,
-                        source_provenance="my_stuff" if checked.source == "my_stuff" else "local",
-                        asset_fingerprint=checked.sha256,
-                        width=checked.width,
-                        height=checked.height,
-                        preserve_identity=bool(entry.get("preserve_identity", True)),
-                        preserve_appearance=bool(entry.get("preserve_appearance", True)),
-                        preserve_wardrobe=bool(entry.get("preserve_wardrobe", True)),
-                        locked=bool(entry.get("locked", False)),
+            try:
+                for entry in raw_refs:
+                    if not isinstance(entry, dict) or not str(entry.get("path") or "").strip():
+                        continue
+                    checked = mgr.authorize_existing(str(entry["path"]), workflow="multi_reference")
+                    if not checked.ok:
+                        return {"ok": False, "error": checked.error}
+                    items.append(
+                        SubjectReferenceItem(
+                            role=str(entry.get("role") or "front_body"),  # type: ignore[arg-type]
+                            subject_id=str(entry.get("subject_id") or "primary"),
+                            path=checked.path,
+                            source_provenance="my_stuff" if checked.source == "my_stuff" else "local",
+                            asset_fingerprint=checked.sha256,
+                            width=checked.width,
+                            height=checked.height,
+                            preserve_identity=bool(entry.get("preserve_identity", True)),
+                            preserve_appearance=bool(entry.get("preserve_appearance", True)),
+                            preserve_wardrobe=bool(entry.get("preserve_wardrobe", True)),
+                            locked=bool(entry.get("locked", False)),
+                        )
                     )
+                if not items and starter_item is None:
+                    return {"ok": False, "error": "Add at least one reference image before saving a Character Profile."}
+                ref_set = SubjectReferenceSet(
+                    starter_image=starter_item,
+                    references=items,
+                    preserve_identity=bool(opts.get("preserve_identity", True)),
+                    preserve_appearance=bool(opts.get("preserve_appearance", True)),
+                    preserve_wardrobe=bool(opts.get("preserve_wardrobe", True)),
                 )
-            if not items and starter_item is None:
-                return {"ok": False, "error": "Add at least one reference image before saving a Character Profile."}
-            ref_set = SubjectReferenceSet(
-                starter_image=starter_item,
-                references=items,
-                preserve_identity=bool(opts.get("preserve_identity", True)),
-                preserve_appearance=bool(opts.get("preserve_appearance", True)),
-                preserve_wardrobe=bool(opts.get("preserve_wardrobe", True)),
-            )
+            except Exception as exc:
+                return {"ok": False, "error": f"Invalid reference profile option: {exc}"}
             profile_kwargs: dict[str, Any] = {
                 "name": name,
                 "reference_set": ref_set,

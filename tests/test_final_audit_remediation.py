@@ -586,3 +586,224 @@ def test_a08_shot_planner_preserves_subjects_across_camera_clauses_removals_and_
     # 6. Manual edits preserved
     manual = ["A red vase on a table.", "My own second shot."]
     assert plan_shots(manual)["shots"] == manual
+
+
+# =============================================================================
+# Phase 6 — A-04, A-07, A-13, A-16 regression checks
+# =============================================================================
+
+def test_a04_canonical_graph_strictness_and_64hex_provenance_validation(tmp_path):
+    """Audit A-04: Canonical graph preserves [int,int] vs [str,int] and exact non-integer floats,
+    and present_job rejects non-64-hex or mismatched resolved_graph_sha256."""
+    from avatar_v2.inspection_contract import (
+        AcceptanceCriterion,
+        CriterionAssessment,
+        ExpectedOutputCharacteristics,
+        GenerationVerificationRecord,
+        VisualInspectionResult,
+        compute_requirement_set_hash,
+        get_verification_eligibility,
+        present_job,
+    )
+    from avatar_v2.integrity import sha256_file
+    from avatar_v2.providers.comfyui import comfy_graph_sha256, comfy_graphs_equivalent
+
+    g_int_pair = {"1": {"class_type": "Node", "inputs": {"size": [512, 512], "weight": 0.5000001}}}
+    g_str_link = {"1": {"class_type": "Node", "inputs": {"size": ["512", 512], "weight": 0.5000001}}}
+    g_flt_diff = {"1": {"class_type": "Node", "inputs": {"size": [512, 512], "weight": 0.5000004}}}
+    assert comfy_graphs_equivalent(g_int_pair, g_str_link) is False
+    assert comfy_graph_sha256(g_int_pair) != comfy_graph_sha256(g_str_link)
+    assert comfy_graphs_equivalent(g_int_pair, g_flt_diff) is False
+    assert comfy_graph_sha256(g_int_pair) != comfy_graph_sha256(g_flt_diff)
+
+    # Non-64-hex placeholder digest ("abc") MUST NOT verify a local ComfyUI receipt!
+    img = tmp_path / "a04.png"
+    Image.new("RGB", (512, 512), (20, 40, 60)).save(img)
+    digest = sha256_file(img)
+    crit = AcceptanceCriterion(criterion_id="c1", label="Mug", description="Mug", category="subject", mandatory=True, locked=True)
+    rec = GenerationVerificationRecord(
+        job_id="a04-job", original_prompt="Mug", detected_intent="photo", compiled_prompt="Mug",
+        selected_model_id="flux2_9b", selected_workflow="builtin:flux2_txt2img",
+        expected_output=ExpectedOutputCharacteristics(task="photo", media_kind="image", width=512, height=512, frames=1),
+        mandatory_acceptance_criteria=[crit],
+    )
+    rh = compute_requirement_set_hash(rec)
+    insp = VisualInspectionResult(
+        output_path=str(img), output_sha256=digest, requirement_set_hash=rh,
+        overall_decision="pass", ui_status="requirements_verified", ui_status_label="Requirements verified",
+        criterion_assessments=[
+            CriterionAssessment(
+                criterion_id="c1", label="Mug", category="subject", mandatory=True, status="passed",
+                confidence=0.95, observed_evidence="Mug present", assessor="human", inspection_method="human",
+                verification_eligibility=get_verification_eligibility("subject"), independent_corroboration=True,
+            )
+        ],
+    )
+    rec.inspection_result = insp
+    entry = {
+        "id": "a04-job", "provider": "comfyui", "status": "done", "phase": "complete",
+        "prompt_id": "p1", "outputs": [str(img)],
+        "submitted_params": {"resolved_graph_sha256": "a" * 64},
+        "renderer_finality": {
+            "prompt_id": "p1", "endpoint": "http://127.0.0.1:8188", "client_id": "c1",
+            "final_outputs": [str(img)], "files": {str(img): digest},
+            "echoed_graph_verified": True, "submitted_graph_sha256": "not-64-hex", "echoed_graph_sha256": "not-64-hex",
+        },
+        "verification_record": rec.model_dump(),
+        "candidate_qa": {
+            "output_inspections": {
+                str(img): {
+                    "output_path": str(img), "output_sha256": digest, "requirement_set_hash": rh,
+                    "inspected": True, "is_best": True, "decision": "pass",
+                    "ui_status": "requirements_verified", "ui_status_label": "Requirements verified",
+                }
+            }
+        },
+    }
+    presented = present_job(entry)
+    assert presented["candidate_qa"]["output_inspections"][str(img)]["ui_status_label"] == "Not inspected"
+
+
+def test_a07_missing_reference_asset_marks_candidate_ineligible(tmp_path):
+    """Audit A-07: Missing bound reference asset on disk must NOT silently skip fingerprint validation."""
+    from avatar_v2.correction_engine import score_candidate
+    from avatar_v2.inspection_contract import (
+        AcceptanceCriterion,
+        CriterionAssessment,
+        ExpectedOutputCharacteristics,
+        GenerationVerificationRecord,
+        ReferenceProvenanceRecord,
+        VisualInspectionResult,
+        compute_requirement_set_hash,
+        get_verification_eligibility,
+    )
+    from avatar_v2.integrity import sha256_file
+
+    img = tmp_path / "cand.png"
+    Image.new("RGB", (512, 512), (50, 90, 130)).save(img)
+    missing_ref = tmp_path / "deleted_ref.png"
+    crit = AcceptanceCriterion(criterion_id="c1", label="Face", description="Face", category="subject", mandatory=True, locked=True)
+    rec = GenerationVerificationRecord(
+        job_id="a07-job", original_prompt="Face", detected_intent="photo", compiled_prompt="Face",
+        selected_model_id="flux2_9b", selected_workflow="builtin:flux2_txt2img",
+        expected_output=ExpectedOutputCharacteristics(task="photo", media_kind="image", width=512, height=512, frames=1),
+        mandatory_acceptance_criteria=[crit],
+        reference_requirements=[
+            ReferenceProvenanceRecord(role="front_face", asset_id="ref1", path=str(missing_ref), asset_fingerprint="b" * 64)
+        ],
+    )
+    insp = VisualInspectionResult(
+        output_path=str(img), output_sha256=sha256_file(img) or "",
+        requirement_set_hash=compute_requirement_set_hash(rec),
+        overall_decision="pass",
+        criterion_assessments=[
+            CriterionAssessment(
+                criterion_id="c1", label="Face", category="subject", mandatory=True, status="passed",
+                confidence=0.95, observed_evidence="Present", assessor="local_vlm", inspection_method="local_vlm",
+                verification_eligibility=get_verification_eligibility("subject"),
+            )
+        ],
+        deterministic_metrics={"width": 512, "height": 512, "readable": True},
+        reference_fingerprints={"ref1": "b" * 64},
+    )
+    scored = score_candidate(insp, rec, candidate_path=str(img))
+    assert scored["hard_eligible"] is False
+    assert any("missing on disk" in i.lower() for i in scored["hard_contract_defects"])
+
+
+def test_a13_character_profiles_invalid_role_returns_ok_false(tmp_path, monkeypatch):
+    """Audit A-13: character_profiles(action='save') with invalid role returns {ok: False} cleanly."""
+    from avatar_v2 import desktop as desktop_mod
+
+    ref_img = tmp_path / "face.png"
+    Image.new("RGB", (512, 512), (80, 80, 80)).save(ref_img)
+    monkeypatch.setattr(desktop_mod, "APP_HOME", tmp_path / "home")
+    api = desktop_mod.DesktopAPI.__new__(desktop_mod.DesktopAPI)
+    api._settings = lambda: dict(desktop_mod.DEFAULT_SETTINGS)
+    mgr = api._reference_manager()
+    mgr.register_selected([str(ref_img)], workflow="multi_reference")
+    res = api.character_profiles({
+        "action": "save",
+        "name": "Bad Role Test",
+        "references": [{"path": str(ref_img), "role": "invalid_bogus_role"}],
+    })
+    assert res["ok"] is False
+    assert "error" in res and res["error"]
+
+
+def test_a16_guided_inspection_honors_configured_8b_model_and_discloses_fallback(tmp_path, monkeypatch):
+    """Audit A-16: DesktopAPI._run_visual_inspection passes configured vision_classifier_model
+    (qwen3-vl:8b-instruct), ResourcePlanner does not downgrade at 6,000 MiB free VRAM, and
+    VisualInspector appends an explicit limitation when a fallback model substitutes for preferred."""
+    from avatar_v2 import desktop as desktop_mod
+    from avatar_v2.inspection_contract import (
+        AcceptanceCriterion,
+        ExpectedOutputCharacteristics,
+        GenerationVerificationRecord,
+    )
+    from avatar_v2.ollama_client import LLMCallResult, LocalLLMInfo
+    from avatar_v2.resource_monitor import GPUTelemetry, HostMemoryStats, ResourceSnapshot, StorageStatus
+    from avatar_v2.resource_planner import ResourcePlanner
+    from avatar_v2.visual_inspector import VisualInspector
+
+    # 1. Planner at 6,000 MiB free VRAM on 8 GiB RTX 4070 keeps prefer_lightweight_model=False
+    import time as _time
+    snap = ResourceSnapshot(
+        timestamp=_time.monotonic(),
+        host=HostMemoryStats(64000, 48000, 16000, 25.0, 8000, 1000, 12.5, 0, 0),
+        gpus=[GPUTelemetry(0, "RTX 4070", 2188, 8188, 6000, temp_c=52)],
+        storage=StorageStatus("/", 200.0, 100.0, "normal"),
+        ram_severity="normal",
+        swap_severity="normal",
+        temp_severity="normal",
+        storage_severity="normal",
+        active_memory_pressure=False,
+    )
+    plan = ResourcePlanner().plan_visual_inspection(requires_vlm=True, allow_sequential_gpu=True, snapshot=snap)
+    assert plan["execution_mode"] == "sequential_gpu_vlm"
+    assert plan["prefer_lightweight_model"] is False
+
+    # 2. DesktopAPI._run_visual_inspection passes settings['vision_classifier_model'] to VisualInspector
+    img = tmp_path / "a16.png"
+    Image.new("RGB", (512, 512), (200, 60, 60)).save(img)
+    crit = AcceptanceCriterion(criterion_id="c1", label="Vase", description="Red vase", category="subject", mandatory=True, locked=True)
+    rec = GenerationVerificationRecord(
+        job_id="a16-job", original_prompt="Red vase", detected_intent="photo", compiled_prompt="Red vase",
+        selected_model_id="flux2_9b", selected_workflow="builtin:flux2_txt2img",
+        expected_output=ExpectedOutputCharacteristics(task="photo", media_kind="image", width=512, height=512, frames=1),
+        mandatory_acceptance_criteria=[crit],
+    )
+    seen_pref: list[str | None] = []
+
+    def _capture_inspect(self, path, record, *, preferred_model=None, **_kw):
+        seen_pref.append(preferred_model)
+        from avatar_v2.inspection_contract import VisualInspectionResult
+        return VisualInspectionResult(output_path=str(path), overall_decision="warn", inspector_model=str(preferred_model or ""))
+
+    monkeypatch.setattr(VisualInspector, "inspect_image", _capture_inspect)
+    api = desktop_mod.DesktopAPI.__new__(desktop_mod.DesktopAPI)
+    api._settings = lambda: {**desktop_mod.DEFAULT_SETTINGS, "vision_classifier_model": "qwen3-vl:8b-instruct"}
+    q = RenderQueue(work_dir=tmp_path / "q_a16", history_dir=tmp_path / "h_a16")
+    q.shutdown()
+    api.queue = q
+    it = _item("a16-item")
+    it.outputs = [str(img)]
+    it.runtime["verification_record"] = rec.model_dump()
+    it.runtime["visual_inspection_vlm"] = True
+    api._run_visual_inspection(it)
+    assert seen_pref == ["qwen3-vl:8b-instruct"]
+
+    # 3. VisualInspector explicitly discloses when a fallback model substitutes for unavailable preferred_model
+    monkeypatch.undo()
+    vi = VisualInspector()
+    monkeypatch.setattr(
+        vi.client, "list_models",
+        lambda: [LocalLLMInfo("qwen3-vl:4b-instruct", 3_000_000_000, 2.8, "qwen3vl", "4B", "Q4_K_M", ("vision_qa", "lightweight_vision"))],
+    )
+    monkeypatch.setattr(
+        vi.client, "complete_vision_json",
+        lambda **kw: LLMCallResult(ok=True, model=kw["model"], mode="sequential_gpu", latency_ms=100.0, data={"criteria": [], "detected_defects": []}),
+    )
+    res = vi.inspect_image(img, rec, use_vlm=True, preferred_model="qwen3-vl:8b-instruct", allow_sequential_gpu=True, snapshot=snap)
+    assert res.inspector_model == "qwen3-vl:4b-instruct"
+    assert any("qwen3-vl:8b-instruct" in lim and "qwen3-vl:4b-instruct" in lim for lim in res.limitations)

@@ -595,17 +595,22 @@ def _collect_hard_contract_defects(
         issues.append("Stale or missing requirement_set_hash does not match frozen verification record.")
 
     if record.reference_requirements:
-        live_refs: dict[str, str] = {}
-        refs_checkable = False
+        expected_refs: dict[str, str] = {}
         for ref in record.reference_requirements:
-            ref_fp = sha256_file(ref.path) if ref.path and Path(ref.path).is_file() else None
-            if ref_fp:
-                refs_checkable = True
-                if ref.asset_fingerprint and ref_fp != ref.asset_fingerprint:
-                    issues.append(f"Reference asset changed on disk ({ref.asset_id or ref.role}).")
-                live_refs[ref.asset_id or ref.role] = ref_fp
-        if refs_checkable and (decoded_facts is not None or inspection.reference_fingerprints):
-            if dict(inspection.reference_fingerprints or {}) != live_refs:
+            ref_key = ref.asset_id or ref.role
+            if ref.path and Path(ref.path).is_file():
+                ref_fp = sha256_file(ref.path)
+                if ref_fp:
+                    if ref.asset_fingerprint and ref_fp != ref.asset_fingerprint:
+                        issues.append(f"Reference asset changed on disk ({ref_key}).")
+                    expected_refs[ref_key] = ref_fp
+            elif ref.path or ref.asset_fingerprint:
+                # A-07: Never skip reference verification when a bound reference asset is missing on disk.
+                issues.append(f"Reference asset missing on disk ({ref_key}).")
+                if ref.asset_fingerprint:
+                    expected_refs[ref_key] = ref.asset_fingerprint
+        if expected_refs and (decoded_facts is not None or inspection.reference_fingerprints):
+            if dict(inspection.reference_fingerprints or {}) != expected_refs:
                 issues.append("Stale or mismatched reference_fingerprints in inspection evidence.")
 
     if det.get("readable") is False:

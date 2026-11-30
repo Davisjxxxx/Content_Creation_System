@@ -1077,7 +1077,11 @@ class DesktopAPI(StudioMixin, PresenterMixin):
 
         settings = self._settings()
         ollama_url = str(settings.get("vision_classifier_url") or DEFAULT_SETTINGS["vision_classifier_url"])
-        preferred_model = str(item.runtime.get("visual_inspection_model") or "") or None
+        preferred_model = (
+            str(item.runtime.get("visual_inspection_model") or "").strip()
+            or str(settings.get("vision_classifier_model") or "").strip()
+            or None
+        )
         use_vlm = bool(item.runtime.get("visual_inspection_vlm", False))
         planner = getattr(self.queue, "resource_planner", None)
         comfy_warm = bool(getattr(self.queue, "_last_local_model_id", None))

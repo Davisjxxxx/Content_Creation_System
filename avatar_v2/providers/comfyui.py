@@ -28,16 +28,8 @@ def _canonicalize_comfy_value(value: Any) -> Any:
     if isinstance(value, float):
         if value.is_integer():
             return int(value)
-        return round(value, 6)
+        return value
     if isinstance(value, (list, tuple)):
-        if (
-            len(value) == 2
-            and isinstance(value[0], (str, int))
-            and not isinstance(value[0], bool)
-            and isinstance(value[1], int)
-            and not isinstance(value[1], bool)
-        ):
-            return [str(value[0]), int(value[1])]
         return [_canonicalize_comfy_value(item) for item in value]
     if isinstance(value, dict):
         return {

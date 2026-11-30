@@ -99,6 +99,7 @@ def _isolate_desktop(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[P
     monkeypatch.setattr(desktop, "COMFY_LOG_PATH", app_home / "logs" / "comfyui.log")
     monkeypatch.setattr(desktop, "RUNWAY_AVATARS_PATH", app_home / "runway_avatars.json")
     monkeypatch.setattr(desktop, "CLOUD_LEDGER_PATH", app_home / "cloud_ledger.jsonl")
+    monkeypatch.setattr(desktop, "MANAGED_ASSETS_PATH", app_home / "managed_assets.json")
     monkeypatch.setattr(desktop, "VOICEOVER_DIR", app_home / "voiceover")
     monkeypatch.setattr(desktop, "IMPORTS_DIR", app_home / "library" / "imports")
     monkeypatch.setattr(desktop, "LESSONS_PATH", app_home / "lessons.json")

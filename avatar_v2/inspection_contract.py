@@ -646,7 +646,11 @@ def revalidate_item_inspections(
                 return _stale_entry(path_str, "graph_provenance_missing")
             sub_sha = str(finality.get("submitted_graph_sha256") or (item.get("submitted_params") or {}).get("resolved_graph_sha256") or "").strip()
             echo_sha = str(finality.get("echoed_graph_sha256") or "").strip()
-            if not sub_sha or not echo_sha or sub_sha != echo_sha:
+            resolved_sha = str((item.get("submitted_params") or {}).get("resolved_graph_sha256") or "").strip()
+            hex64 = lambda s: len(s) == 64 and all(c in "0123456789abcdef" for c in s)
+            if not hex64(sub_sha) or not hex64(echo_sha) or sub_sha != echo_sha:
+                return _stale_entry(path_str, "graph_provenance_mismatch")
+            if resolved_sha and (not hex64(resolved_sha) or sub_sha != resolved_sha):
                 return _stale_entry(path_str, "graph_provenance_mismatch")
         if (not result or entry.get("inspected") is False
                 or (entry.get("output_path") or path_str) != path_str
