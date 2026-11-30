@@ -401,9 +401,21 @@ def test_journey_d_video_starter_never_replaced_and_flf2v_wired(
             return {"ok": True}
 
         def render(self, workflow: str, job: RenderJob) -> dict[str, Any]:
+            import subprocess
+
             captured_jobs.append(job)
             vid = out_dir / "wan_out.mp4"
-            vid.write_bytes((Path(__file__).parent / "fixtures/rc5/clip.mp4").read_bytes())
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-v", "error",
+                    "-f", "lavfi", "-i", "testsrc2=s=480x832:r=16",
+                    "-frames:v", "81",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    str(vid),
+                ],
+                check=True,
+                timeout=60,
+            )
             return {"prompt_id": "p-vid-1", "outputs": [str(vid)]}
 
     monkeypatch.setattr(desktop, "ComfyUIProvider", StubComfy)
@@ -664,7 +676,13 @@ def test_journey_f_production_desktop_correction_coordinator_end_to_end(
             )
             for cid in cids
         ]
+        from avatar_v2.inspection_contract import compute_requirement_set_hash
+        from avatar_v2.integrity import sha256_file
+
         return VisualInspectionResult(
+            output_path=str(path),
+            output_sha256=sha256_file(path) or "",
+            requirement_set_hash=compute_requirement_set_hash(record),
             inspector_model="qwen3-vl:8b-instruct",
             execution_mode="hybrid",
             overall_decision="pass" if is_fixed else "needs_correction",

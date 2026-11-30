@@ -1417,7 +1417,8 @@ class StudioMixin:
     def _shot_contract(self, queue_id: str, current: Any) -> dict[str, Any]:
         if current is not None and current.id == queue_id:
             rt = getattr(current, "runtime", None) or {}
-            return dict(rt.get("effective_contract") or rt.get("submitted_params") or {})
+            ver = rt.get("verification_record") if isinstance(rt.get("verification_record"), dict) else {}
+            return dict(rt.get("effective_contract") or ver.get("expected_output") or {})
         rec = next((i for i in self.queue.list() if i.get("id") == queue_id), None)
         if rec is None:
             try:
@@ -1426,7 +1427,8 @@ class StudioMixin:
                 rec = {}
         if not isinstance(rec, dict):
             return {}
-        return dict(rec.get("effective_contract") or rec.get("submitted_params") or {})
+        ver = rec.get("verification_record") if isinstance(rec.get("verification_record"), dict) else {}
+        return dict(rec.get("effective_contract") or ver.get("expected_output") or {})
 
     def _studio_finish_scene(self, item: Any) -> dict[str, Any]:
         """After a scene's last shot renders, validate every clip against its contract and join into one video."""

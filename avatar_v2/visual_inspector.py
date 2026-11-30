@@ -926,7 +926,7 @@ class VisualInspector:
         ollama_url: str = DEFAULT_OLLAMA_URL,
         planner: ResourcePlanner | None = None,
         client: LocalOllamaClient | None = None,
-        timeout_s: float = 45.0,
+        timeout_s: float = 90.0,
     ) -> None:
         self.ollama_url = ollama_url
         self.planner = planner or ResourcePlanner()

@@ -2738,11 +2738,11 @@ class RenderQueue:
             item.outputs = []
             raise ComfyUIExecutionError(f"Renderer returned no valid {expected} output", partial_outputs=rejected)
         # F16: Validate decoded media dimensions and per-render frame count against the frozen effective contract.
-        if _uses_local_gpu(provider):
+        if _uses_local_gpu(provider) and (effective or exp_out):
             exp_kind = expected or ("image" if _is_still_image_item(item) else "video")
-            exp_w = effective.get("width") or exp_out.get("width") or item.submitted_params.get("width")
-            exp_h = effective.get("height") or exp_out.get("height") or item.submitted_params.get("height")
-            exp_frames = effective.get("frames") or exp_out.get("frames") or item.submitted_params.get("frames")
+            exp_w = effective.get("width") or exp_out.get("width")
+            exp_h = effective.get("height") or exp_out.get("height")
+            exp_frames = effective.get("frames") or exp_out.get("frames")
             matching_kind = [m for m in item.observed_media if m.get("kind") == exp_kind]
             if not matching_kind:
                 rejected = list(item.outputs)
