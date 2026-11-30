@@ -706,9 +706,13 @@ def test_f10_late_checkpoint_seal_with_failed_revocation_never_splits_indetermin
     )
 
     try:
-        # Must NOT lie with AdmissionIndeterminate when both grants & seals are already executable!
-        accepted_ids = q_a.add_many([it1, it2])
-        assert accepted_ids == ["f10a_job1", "f10a_job2"]
+        # With the single authoritative SQLite batch seal (Step 3 dispatch_sealed_batches),
+        # a Step 2 checkpoint-seal error happens BEFORE batch activation: even when revocation
+        # fails due to lock contention AND items/ is read-only, caller gets AdmissionIndeterminate
+        # AND restart MUST hold both jobs (0 queued / 0 POSTs), keeping caller & restart truth identical!
+        with pytest.raises(AdmissionIndeterminate) as exc_a:
+            q_a.add_many([it1, it2])
+        assert set(exc_a.value.job_ids) == {"f10a_job1", "f10a_job2"}
     finally:
         (work_a / "items").chmod(0o755)
         monkeypatch.setattr(rq_mod.sqlite3, "connect", orig_connect)
@@ -716,6 +720,16 @@ def test_f10_late_checkpoint_seal_with_failed_revocation_never_splits_indetermin
             lock_conn_holder["conn"].rollback()
             lock_conn_holder["conn"].close()
         q_a.shutdown()
+
+    for _restart in range(2):
+        q_a_re = RenderQueue(work_dir=work_a, history_dir=hist_a)
+        q_a_re._stop.set()
+        by_id_a = {x["id"]: x for x in q_a_re.list()}
+        assert set(by_id_a) == {"f10a_job1", "f10a_job2"}
+        for jid in ("f10a_job1", "f10a_job2"):
+            assert by_id_a[jid]["status"] == "error"
+            assert by_id_a[jid]["phase"] == "recovery_required"
+        q_a_re.shutdown()
 
     # --- Case B: Last seal landed on disk, revocation SUCCEEDS -> AdmissionIndeterminate AND 0 queued on restart! ---
     monkeypatch.setattr(rq_mod, "write_durable", real_write_durable)

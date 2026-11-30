@@ -69,6 +69,7 @@ RECOVERY_HOLD_CATEGORIES = {
     "admission_indeterminate",
     "admission_unconfirmed",
     "checkpoint_corrupt",
+    "persistence_failed",
 }
 MEMORY_SENSITIVE_PROFILES = {"int8_12gb", "low_memory", "low_memory_quality"}
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
@@ -88,30 +89,37 @@ def _keeps_image_models_loaded(item: "QueuedRender") -> bool:
     return item.workflow == "builtin:flux2_txt2img"
 
 
+class PostReplaceSyncError(OSError):
+    """Raised when parent-directory fsync fails after ``os.replace`` already exposed the new file."""
+
+
 def write_durable(path: Path, text: str) -> None:
     """Atomically replace ``path`` via unique temp file + fsync, so crashes/concurrent writes never corrupt state."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    replaced = False
     try:
         with open(temporary, "w", encoding="utf-8") as handle:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        replaced = True
         try:
             directory = os.open(path.parent, os.O_RDONLY)
             try:
                 os.fsync(directory)
             finally:
                 os.close(directory)
-        except OSError:
+        except OSError as exc:
             if os.name == "posix":
-                raise
+                raise PostReplaceSyncError(exc.errno, exc.strerror, str(path.parent)) from exc
     except BaseException:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if not replaced:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
 
 
@@ -552,6 +560,12 @@ class RenderQueue:
         db.execute("CREATE TABLE IF NOT EXISTS admissions (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
         db.execute("CREATE TABLE IF NOT EXISTS dispatch_authorizations (job TEXT PRIMARY KEY, token TEXT NOT NULL)")
         db.execute(
+            "CREATE TABLE IF NOT EXISTS dispatch_sealed_batches ("
+            "token TEXT PRIMARY KEY, "
+            "member_count INTEGER NOT NULL, "
+            "sealed_at REAL NOT NULL DEFAULT 0)"
+        )
+        db.execute(
             "CREATE TABLE IF NOT EXISTS admission_records ("
             "job TEXT PRIMARY KEY, "
             "token TEXT NOT NULL, "
@@ -624,8 +638,13 @@ class RenderQueue:
                 if revoke_auth:
                     if token:
                         db.execute("DELETE FROM dispatch_authorizations WHERE token=?", (token,))
+                        db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (token,))
                     elif ids:
                         db.executemany("DELETE FROM dispatch_authorizations WHERE job=?", ((jid,) for jid in ids))
+                        for jid in ids:
+                            row = db.execute("SELECT token FROM admissions WHERE job=?", (jid,)).fetchone()
+                            if row is not None:
+                                db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (str(row[0]),))
                 if ids:
                     for job_id in ids:
                         row = db.execute("SELECT token, payload_json, prompt_id FROM admission_records WHERE job=?", (job_id,)).fetchone()
@@ -766,18 +785,46 @@ class RenderQueue:
         except (sqlite3.Error, OSError):
             pass
 
-    def _authorize_dispatch(self, token: str, ids: list[str], items: list[QueuedRender]) -> None:
-        """Persist explicit post-commit dispatch authorization in SQLite FIRST, then seal checkpoints.
+    def _is_batch_sealed(self, token: str, *, expected_count: int | None = None) -> bool:
+        """Read back whether Step 3 committed the single authoritative batch seal in SQLite."""
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return False
+        with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_sealed_batches'"
+            ).fetchone()
+            if not table:
+                return False
+            row = db.execute(
+                "SELECT member_count FROM dispatch_sealed_batches WHERE token=?",
+                (token,),
+            ).fetchone()
+            if row is None:
+                return False
+            sealed_count = int(row[0] or 0)
+            if sealed_count <= 0:
+                return False
+            if expected_count is not None and sealed_count != int(expected_count):
+                return False
+            return True
 
-        Ordering invariant (F10):
-        1. Commit dispatch authorization in SQLite while per-item checkpoints still have
-           ``dispatch_authorized=False``. If the SQLite commit raises AND cannot be read back,
-           the on-disk item checkpoint STILL refuses automatic execution even if ``items/`` is
-           unwritable and cannot record an explicit indeterminate marker.
-        2. Only after SQLite dispatch authorization is confirmed, seal each item checkpoint with
-           ``dispatch_authorized=True`` and ``admission_state='dispatch_authorized'``. If any
-           checkpoint write fails, revoke SQLite dispatch authorization and record a durable
-           ``recovery_hold=1`` for the entire batch.
+    def _authorize_dispatch(self, token: str, ids: list[str], items: list[QueuedRender]) -> None:
+        """Persist post-commit dispatch authorization using a single authoritative SQLite seal (F10 / A-01).
+
+        Three-step ordering invariant:
+        1. Commit per-job ``dispatch_authorizations`` in SQLite while per-item checkpoints still have
+           ``dispatch_authorized=False`` and ``dispatch_sealed_batches`` has NO row for ``token``.
+           If Step 1 fails, checkpoints on disk remain unsealed (RC7 ``LateAfterCommit`` invariant).
+        2. Seal every per-item checkpoint with ``dispatch_authorized=True`` via ``write_durable``.
+           If ANY error occurs here — including post-replace directory fsync ``EMFILE`` or transient
+           readback faults — ``dispatch_sealed_batches`` STILL has no row for ``token``. Even if
+           best-effort revocation also fails under FD exhaustion, restart will refuse execution (0 POSTs).
+        3. Commit ``dispatch_sealed_batches(token, len(ids))`` in a single atomic SQLite transaction.
+           This single SQLite commit is the SOLE activation point that makes the batch executable on
+           restart, eliminating split-brain between caller truth and restart truth.
         """
         now = time.time()
         try:
@@ -793,7 +840,7 @@ class RenderQueue:
                     ((now, job_id, token) for job_id in ids),
                 )
         except (sqlite3.Error, OSError, ValueError):
-            if self._dispatch_authorized_members(token) != set(ids):
+            if self._dispatch_authorized_members(token, require_batch_sealed=False) != set(ids):
                 raise
 
         items_dir = self.work_dir / "items"
@@ -805,25 +852,43 @@ class RenderQueue:
                 item.state_revision += 1
                 write_durable(items_dir / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
         except OSError:
-            revoked = self._set_recovery_hold(ids, token=token, reason="checkpoint_seal_failed", revoke_auth=True)
-            if not revoked and self._checkpoints_all_sealed_on_disk(token, ids):
-                # F10 authoritative readback: Step 1 already committed the SQLite dispatch grant,
-                # revocation failed (e.g. SQLite lock contention), AND every item checkpoint is
-                # already durably sealed on disk (late post-replace fsync error). Returning the
-                # verified accepted IDs keeps caller truth identical to durable restart truth.
-                for item in items:
-                    item.runtime["dispatch_authorized"] = True
-                    item.runtime["admission_state"] = "dispatch_authorized"
-                    item.runtime["recovery_hold"] = False
-                    item.runtime["admission_indeterminate"] = False
-                return
+            # Step 3 has NOT run, so ``dispatch_sealed_batches`` has no row for ``token``.
+            # Even if best-effort revocation fails (e.g. EMFILE or lock contention), restart
+            # cannot execute this batch (0 POSTs).
+            self._set_recovery_hold(ids, token=token, reason="checkpoint_seal_failed", revoke_auth=True)
             for item in items:
                 item.runtime["dispatch_authorized"] = False
                 item.runtime["admission_state"] = "dispatch_unresolved"
                 item.runtime["recovery_hold"] = True
             raise
 
-    def _dispatch_authorized_members(self, token: str) -> set[str]:
+        batch_sealed_committed = False
+        try:
+            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db:
+                self._ensure_admission_schema(db)
+                db.execute(
+                    "INSERT OR REPLACE INTO dispatch_sealed_batches (token, member_count, sealed_at) "
+                    "VALUES (?, ?, ?)",
+                    (token, len(ids), time.time()),
+                )
+                db.commit()
+                batch_sealed_committed = True
+        except (sqlite3.Error, OSError, ValueError):
+            if not batch_sealed_committed:
+                try:
+                    if self._is_batch_sealed(token, expected_count=len(ids)):
+                        batch_sealed_committed = True
+                except (sqlite3.Error, OSError, ValueError):
+                    pass
+            if not batch_sealed_committed:
+                self._set_recovery_hold(ids, token=token, reason="batch_seal_commit_failed", revoke_auth=True)
+                for item in items:
+                    item.runtime["dispatch_authorized"] = False
+                    item.runtime["admission_state"] = "dispatch_unresolved"
+                    item.runtime["recovery_hold"] = True
+                raise
+
+    def _dispatch_authorized_members(self, token: str, *, require_batch_sealed: bool = True) -> set[str]:
         database = self.work_dir / "admissions.sqlite3"
         try:
             database.stat()
@@ -833,6 +898,25 @@ class RenderQueue:
             table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_authorizations'").fetchone()
             if not table:
                 return set()
+            if require_batch_sealed:
+                has_sealed = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_sealed_batches'"
+                ).fetchone()
+                if has_sealed:
+                    sealed_row = db.execute(
+                        "SELECT member_count FROM dispatch_sealed_batches WHERE token=?",
+                        (token,),
+                    ).fetchone()
+                    if sealed_row is None:
+                        return set()
+                    sealed_count = int(sealed_row[0] or 0)
+                    admitted_row = db.execute(
+                        "SELECT COUNT(*) FROM admissions WHERE token=?",
+                        (token,),
+                    ).fetchone()
+                    admitted_count = int(admitted_row[0] or 0) if admitted_row is not None else 0
+                    if sealed_count <= 0 or sealed_count != admitted_count:
+                        return set()
             has_records = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admission_records'").fetchone()
             if has_records:
                 return {
@@ -1374,6 +1458,8 @@ class RenderQueue:
                 pending.status, pending.phase = "error", "recovery_required"
                 pending.error_category = "persistence_failed"
                 pending.error = pending.error_message = "Existing history could not be verified. Review before retrying."
+                pending.runtime["recovery_hold"] = True
+                pending.runtime["dispatch_authorized"] = False
                 self._items.append(pending)
                 reconciled_ids.add(item_id)
                 continue
@@ -1569,7 +1655,13 @@ class RenderQueue:
         if existing is None:
             path = self.history_dir / f"{item.id}.json"
             if path.exists():
-                raise OSError("An existing history record could not be verified")
+                if item.status == "cancelled" and item.error_category == "cancelled_during_recovery":
+                    # A-06: Preserve the damaged/unverifiable history bytes beside the file
+                    # so an explicit operator cancellation can retire the recovery hold cleanly.
+                    quarantine = path.with_name(f"{path.stem}.corrupt.{int(time.time())}.{uuid.uuid4().hex[:6]}.json")
+                    os.replace(path, quarantine)
+                else:
+                    raise OSError("An existing history record could not be verified")
             if item.phase == "recovery_required" or item.candidate_qa.get("recovery_required"):
                 self._finish_execution(item, False, False)
             if item.status not in {"done", "error", "cancelled"}:
