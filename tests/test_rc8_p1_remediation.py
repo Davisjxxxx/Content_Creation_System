@@ -831,13 +831,14 @@ def test_ws4_gpu_admission_matrix_cold_warm_partial_missing_and_transition(tmp_p
             q._last_local_workflow = item.workflow
             q._last_local_endpoint = srv.url.rstrip("/")
             q._last_local_failed = False
+            q._last_local_instance_id = "pid:1234"
             q._last_local_torch_vram_mb = 3500
             monkeypatch.setattr(
                 q,
                 "_make_provider",
                 lambda _cfg: SimpleNamespace(
                     system_stats=lambda: {
-                        "system": {"comfyui_version": "0.46.0"},
+                        "system": {"comfyui_version": "0.46.0", "pid": 1234},
                         "devices": [{"type": "cuda", "index": 0, "vram_total": 8188 * 1024 * 1024, "vram_free": 2200 * 1024 * 1024, "torch_vram_total": 3600 * 1024 * 1024, "torch_vram_free": 100 * 1024 * 1024}],
                     }
                 ),
