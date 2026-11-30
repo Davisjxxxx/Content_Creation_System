@@ -1368,7 +1368,11 @@ def strip_audio_track(source: Path, staging_dir: Path) -> Path:
 
 
 def replace_audio_track(video: Path, mode: str, voiceover: Path | None = None, *, admit=None) -> Path:
-    """Write a muted copy, or a copy whose audio is the approved voiceover. The original is kept."""
+    """Write a muted copy, or a copy whose audio is the approved voiceover. The original is kept.
+
+    F16 / A-05: Shorter voiceover audio is padded with trailing silence (``apad``) so ``-shortest``
+    always terminates at the exact video stream end and NEVER truncates video frames.
+    """
     if not shutil.which("ffmpeg"):
         raise RunwayValidationError("ffmpeg is required to mute or replace output audio.")
     target = video.with_name(f"{video.stem}_{'voiceover' if mode == 'voiceover' else 'muted'}{video.suffix}")
@@ -1376,8 +1380,16 @@ def replace_audio_track(video: Path, mode: str, voiceover: Path | None = None, *
     if mode == "voiceover":
         if voiceover is None or not voiceover.is_file():
             raise RunwayValidationError("The approved voiceover file is missing.")
-        command += ["-i", str(voiceover), "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
-                    "-b:a", "192k", "-shortest"]
+        command += [
+            "-i", str(voiceover),
+            "-filter_complex", "[1:a:0]apad[a_padded]",
+            "-map", "0:v:0",
+            "-map", "[a_padded]",
+            "-c:v", "copy",
+            "-c:a", "aac",
+            "-b:a", "192k",
+            "-shortest",
+        ]
     else:
         command += ["-map", "0:v:0", "-c:v", "copy", "-an"]
     try:

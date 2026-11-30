@@ -447,3 +447,77 @@ def test_a15_queue_ollama_handoff_uses_configured_vision_classifier_url(tmp_path
     it = _item("a15-job")
     q._ensure_ollama_vram_released_before_comfy(it, check_headroom=False)
     assert seen_urls == ["http://127.0.0.1:22434"]
+
+
+# =============================================================================
+# Phase 4 — F16 / A-05 Narration remux preserves full 81-frame video & validates
+# =============================================================================
+
+def test_a05_f16_narration_remux_preserves_full_video_frames_and_validates_contract(tmp_path):
+    """Audit A-05 exact reproduction (wan-voice):
+    Attaching a 1.0 s WAV voiceover to an 81-frame (5.0625 s @ 16 fps) video MUST preserve
+    all 81 frames and exact dimensions (never truncating to ~14 frames via bare -shortest).
+    Also tests longer audio (8.0 s) preserving exact 81 frames, and verifies _studio_mux_voiceover
+    rejects a truncated post-remux artifact instead of placing it in outputs[0].
+    """
+    from avatar_v2.media_validation import validate_media
+    from avatar_v2.providers import runway as runway_api
+
+    vid = tmp_path / "wan_81f.mp4"
+    wav_short = tmp_path / "narr_1s.wav"
+    wav_long = tmp_path / "narr_8s.wav"
+
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=navy:s=512x512:r=16:d=5.0625",
+         "-frames:v", "81", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vid)],
+        check=True,
+    )
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=1.0",
+         "-ar", "44100", "-ac", "1", str(wav_short)],
+        check=True,
+    )
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=8.0",
+         "-ar", "44100", "-ac", "1", str(wav_long)],
+        check=True,
+    )
+
+    orig_facts = validate_media(vid)
+    assert orig_facts["frames"] == 81
+    assert (orig_facts["width"], orig_facts["height"]) == (512, 512)
+
+    # 1. Shorter narration (1.0 s) attached to 81-frame video MUST preserve all 81 frames!
+    voiced_short = runway_api.replace_audio_track(vid, "voiceover", wav_short)
+    short_facts = validate_media(voiced_short)
+    assert short_facts["frames"] == 81, f"A-05 truncation bug: 81f video truncated to {short_facts['frames']}f!"
+    assert (short_facts["width"], short_facts["height"]) == (512, 512)
+    assert short_facts["duration_s"] >= 4.9
+
+    # 2. Longer narration (8.0 s) attached to 81-frame video MUST preserve exact 81 frames!
+    vid2 = tmp_path / "wan_81f_long.mp4"
+    vid2.write_bytes(vid.read_bytes())
+    voiced_long = runway_api.replace_audio_track(vid2, "voiceover", wav_long)
+    long_facts = validate_media(voiced_long)
+    assert long_facts["frames"] == 81
+    assert (long_facts["width"], long_facts["height"]) == (512, 512)
+
+    # 3. _studio_mux_voiceover refuses to promote a truncated post-remux artifact to outputs[0]
+    from avatar_v2 import desktop as desktop_mod
+
+    trunc = tmp_path / "truncated_14f.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=512x512:r=16:d=0.875",
+         "-frames:v", "14", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(trunc)],
+        check=True,
+    )
+    api = desktop_mod.DesktopAPI.__new__(desktop_mod.DesktopAPI)
+    it = _item("a05-mux-guard")
+    it.outputs = [str(vid)]
+    it.runtime["studio_voiceover"] = str(wav_short)
+    it.runtime["effective_contract"] = {"media_kind": "video", "width": 512, "height": 512, "frames": 81}
+    with patch.object(runway_api, "replace_audio_track", return_value=trunc):
+        res = api._studio_mux_voiceover(it)
+    assert res["ok"] is False
+    assert "contract" in res["voiceover"]
+    assert it.outputs == [str(vid)]

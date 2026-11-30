@@ -1385,10 +1385,16 @@ class StudioMixin:
 
     def _studio_mux_voiceover(self, item: Any) -> dict[str, Any]:
         """After a local clip renders, add her voiceover as its sound track (the silent original is kept)."""
+        from .media_validation import validate_media
+
         voiceover = Path(str(item.runtime.get("studio_voiceover") or ""))
         video = next((Path(o) for o in item.outputs if Path(o).suffix.lower() in VIDEO_SUFFIXES and Path(o).is_file()), None)
         if video is None or not voiceover.is_file():
             return {"ok": False, "voiceover": "skipped: video or voiceover file missing"}
+        try:
+            orig_facts = validate_media(video)
+        except Exception as exc:
+            return {"ok": False, "voiceover": f"not added: source clip failed media validation ({exc})"}
         try:
             voiced = runway_api.replace_audio_track(
                 video, "voiceover", voiceover,
@@ -1397,9 +1403,33 @@ class StudioMixin:
             )
         except runway_api.RunwayError as exc:
             return {"ok": False, "voiceover": f"not added: {exc}"}
+        # F16 / A-05: Validate the remuxed artifact against original & frozen contract BEFORE setting outputs[0]!
+        try:
+            voiced_facts = validate_media(voiced)
+        except Exception as exc:
+            return {"ok": False, "voiceover": f"not added: remuxed clip failed media validation ({exc})"}
+        contract = self._shot_contract(item.id, item)
+        exp_w = contract.get("width") or orig_facts.get("width")
+        exp_h = contract.get("height") or orig_facts.get("height")
+        exp_frames = contract.get("frames") or orig_facts.get("frames")
+        if (
+            voiced_facts.get("kind") != "video"
+            or (exp_w and voiced_facts.get("width") != int(exp_w))
+            or (exp_h and voiced_facts.get("height") != int(exp_h))
+            or (exp_frames and int(exp_frames) > 0 and voiced_facts.get("frames") != int(exp_frames))
+            or voiced_facts.get("frames") != orig_facts.get("frames")
+        ):
+            return {
+                "ok": False,
+                "voiceover": (
+                    "not added: remuxed clip violated frozen media contract "
+                    f"({voiced_facts.get('width')}x{voiced_facts.get('height')} {voiced_facts.get('frames')}f != "
+                    f"{exp_w}x{exp_h} {exp_frames}f)"
+                ),
+            }
         item.outputs.insert(0, str(voiced))
         item.output_hashes[str(voiced)] = sha256_file(voiced)
-        return {"ok": True, "voiceover": "added", "file": voiced.name}
+        return {"ok": True, "voiceover": "added", "file": voiced.name, "frames": voiced_facts.get("frames")}
 
     def _shot_video(self, queue_id: str, current: Any) -> Path | None:
         if current is not None and current.id == queue_id:
@@ -1507,8 +1537,18 @@ class StudioMixin:
         voiceover = Path(str(item.runtime.get("studio_voiceover") or ""))
         if item.runtime.get("studio_voiceover") and voiceover.is_file():
             try:
-                final = runway_api.replace_audio_track(target, "voiceover", voiceover, admit=admit)
-            except runway_api.RunwayError:
+                voiced_final = runway_api.replace_audio_track(target, "voiceover", voiceover, admit=admit)
+                vf = validate_media(voiced_final)
+                if (
+                    vf.get("kind") == "video"
+                    and vf.get("width") == joined_facts.get("width")
+                    and vf.get("height") == joined_facts.get("height")
+                    and vf.get("frames") == expected_joined_frames
+                ):
+                    final = voiced_final
+                else:
+                    final = target
+            except (runway_api.RunwayError, Exception):
                 final = target
         item.outputs.insert(0, str(final))
         if final != target:
