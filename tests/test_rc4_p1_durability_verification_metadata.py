@@ -6,6 +6,8 @@ of shipped ui/index.html, storage fault injection, live HTTP/process fixtures, a
 
 from __future__ import annotations
 
+import uuid
+
 import hashlib
 import json
 import os
@@ -145,12 +147,14 @@ def test_f03_photo_first_scene_stages_end_image_at_submit_and_refuses_unselected
         bridge = JsBridge(api)
 
         # 1. Unselected external end_image rejected through JsBridge at submit time!
+        # Page submissions carry the window's submission identity (F10 two-phase admission, R-1 fix).
         res_unauth = bridge.forge_go(
             {
                 "action": "scene",
                 "prompt": "She walks across the sunlit studio.",
                 "end_image": str(unselected_end),
-            }
+            },
+            {"__submission__": uuid.uuid4().hex},
         )
         assert res_unauth["ok"] is False
         assert "not selected" in res_unauth["error"].lower() or "browse" in res_unauth["error"].lower()
@@ -166,7 +170,8 @@ def test_f03_photo_first_scene_stages_end_image_at_submit_and_refuses_unselected
                 "action": "scene",
                 "prompt": "She walks across the sunlit studio.",
                 "end_image": str(auth_end),
-            }
+            },
+            {"__submission__": uuid.uuid4().hex},
         )
         assert res_ok["ok"] is True, res_ok
         photo_item = captured_items[0]

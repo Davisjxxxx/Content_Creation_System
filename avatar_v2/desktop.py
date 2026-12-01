@@ -846,7 +846,21 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         return {"ok": True, "items": self.queue.list()}
 
     def cancel_queue_item(self, item_id: str) -> dict[str, Any]:
-        return {"ok": self.queue.cancel(item_id)}
+        if self.queue.cancel(item_id):
+            return {"ok": True}
+        return {"ok": False, "error": "Could not cancel it. It may already be running or finished, "
+                                      "or its cancellation could not be saved; it stays where it is."}
+
+    # F10 two-phase page submissions (see js_bridge): the window confirms it received each accepted
+    # result before that work can start, and reconciles what it was waiting on after a reload.
+    def confirm_submission(self, submission_id: str, receipt: str | None = None) -> dict[str, Any]:
+        return self.queue.confirm_submission(submission_id, receipt)
+
+    def submission_status(self, submission_id: str) -> dict[str, Any]:
+        return {"ok": True, **self.queue.submission_status(submission_id, finalize=True)}
+
+    def reconcile_submissions(self, claimed: list[str] | None = None) -> dict[str, Any]:
+        return self.queue.reconcile_submissions(claimed or [])
 
     def clear_finished(self) -> dict[str, Any]:
         return {"ok": True, "removed": self.queue.clear_finished()}

@@ -4,6 +4,8 @@ import copy
 import inspect
 import json
 import os
+import re
+import secrets
 import shutil
 import sqlite3
 from contextlib import closing, contextmanager
@@ -70,7 +72,18 @@ RECOVERY_HOLD_CATEGORIES = {
     "admission_unconfirmed",
     "checkpoint_corrupt",
     "persistence_failed",
+    "receipt_unconfirmed",
 }
+# A page submission identity (uuid4 hex) chosen by the app window before it sends a request.
+SUBMISSION_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+NOT_ACTIVATED_ON_RESTORE = (
+    "Not started: the app closed before this request was confirmed, so it will not run automatically. "
+    "Cancel it, then make it again if you still want it."
+)
+RECEIPT_UNCONFIRMED = (
+    "Not started: the app window never confirmed it received this request, so it will not run automatically. "
+    "Cancel it, then make it again if you still want it."
+)
 MEMORY_SENSITIVE_PROFILES = {"int8_12gb", "low_memory", "low_memory_quality"}
 VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv"}
 
@@ -454,6 +467,15 @@ class RenderQueue:
         self._last_local_prompt_id: str | None = None
         self._last_local_failed: bool = False
         self.resource_planner = ResourcePlanner()
+        # Two-phase page admission (F10 / R-1). A batch submitted from the app window is accepted and
+        # sealed, but it is not executable (now or after a restart) until the window confirms it
+        # received the accepted result. token -> {"submission_id", "ids", "receipt", "accepted_at"}.
+        self._awaiting_receipt: dict[str, dict[str, Any]] = {}
+        # submission_id -> {"tokens": {token: {"ids": [...], "state": ...}}}: idempotent replay this session.
+        self._submissions: dict[str, dict[str, Any]] = {}
+        self._inflight_submissions: set[str] = set()
+        self._abandoned_submissions: set[str] = set()
+        self._submission_ctx = threading.local()
         self._restore()
         self._thread = threading.Thread(target=self._worker, daemon=True, name="avatar-v2-render-queue")
         self._thread.start()
@@ -493,6 +515,7 @@ class RenderQueue:
             return []
         ids = [item.id for item in items]
         token = uuid.uuid4().hex
+        submission_id = self._current_submission()
         with self._admission_writer():
             if len(set(ids)) != len(ids) or any(
                 item.id in ids for item in self._items
@@ -510,12 +533,14 @@ class RenderQueue:
                 item.runtime["dispatch_authorized"] = False
                 item.runtime["recovery_hold"] = False
                 item.state_revision += 1
+            self._note_submission(submission_id, token, ids, "admitting")
             try:
                 self._admitting = items
                 self._admitting_by_id = {item.id: item for item in items}
                 self._persist()
             except Exception as exc:
                 self._discard_provisional(items)
+                self._note_submission(submission_id, token, ids, "rejected")
                 raise AdmissionRejected(str(exc)) from exc
             finally:
                 self._admitting = None
@@ -531,13 +556,16 @@ class RenderQueue:
                     except (sqlite3.Error, OSError, ValueError) as read_error:
                         self._set_recovery_hold(ids, token=token, reason="admission_commit_unreadable")
                         self._show_indeterminate_admission(items)
+                        self._note_submission(submission_id, token, ids, "held")
                         raise AdmissionIndeterminate(ids) from read_error
                     if not committed:
                         self._discard_provisional(items)
+                        self._note_submission(submission_id, token, ids, "rejected")
                         raise AdmissionRejected(str(exc)) from exc
                     if committed != set(ids):
                         self._set_recovery_hold(ids, token=token, reason="admission_partial_commit")
                         self._show_indeterminate_admission(items)
+                        self._note_submission(submission_id, token, ids, "held")
                         raise AdmissionIndeterminate(ids) from exc
 
                 # Phase 2: Authorize dispatch in SQLite FIRST, then seal each per-item checkpoint.
@@ -549,17 +577,311 @@ class RenderQueue:
                 except (sqlite3.Error, OSError, ValueError) as auth_exc:
                     self._set_recovery_hold(ids, token=token, reason="dispatch_authorization_unresolved", revoke_auth=True)
                     self._show_indeterminate_admission(items)
+                    self._note_submission(submission_id, token, ids, "held")
                     raise AdmissionIndeterminate(ids) from auth_exc
             finally:
                 self._admitting_by_id = {}
 
+            # The caller result is now fixed as ACCEPTED. No branch above that raised
+            # AdmissionIndeterminate or AdmissionRejected reaches this point.
+            if submission_id:
+                # F10 two-phase acknowledgement: the app window must confirm it received this result
+                # (confirm_submission) before the batch is activated. Until then the worker skips it,
+                # and a restart holds it, because the activation row does not exist.
+                record = self._submissions.setdefault(submission_id, {"tokens": {}})
+                self._awaiting_receipt[token] = {
+                    "submission_id": submission_id,
+                    "ids": list(ids),
+                    # One receipt per submission: a request that queues several batches is confirmed once.
+                    "receipt": record.setdefault("receipt", secrets.token_hex(16)),
+                    "accepted_at": time.time(),
+                }
+                self._note_submission(submission_id, token, ids, "awaiting_receipt")
             self._items.extend(items)
+            if not submission_id:
+                # F10 activation fence for in-process producers (scene continuation, script broker, CLI):
+                # they receive this result directly, so activation follows acceptance. If this write
+                # fails, the accepted batch still runs in this session but waits for the owner after a
+                # restart; it can never make a held or indeterminate batch executable.
+                self._activate_batch(token, source="producer")
             try:
                 self._persist_index()
             except OSError:
                 pass  # Derived display index. Restore uses the committed job records.
         self._wake.set()
         return ids
+
+    # ------------------------------------------------------------------ page submissions (two-phase)
+
+    @staticmethod
+    def valid_submission_id(submission_id: Any) -> str | None:
+        value = submission_id if isinstance(submission_id, str) else ""
+        return value if SUBMISSION_ID_PATTERN.fullmatch(value) else None
+
+    def _current_submission(self) -> str | None:
+        ctx = getattr(self, "_submission_ctx", None)
+        return getattr(ctx, "submission_id", None) if ctx is not None else None
+
+    @contextmanager
+    def client_submission(self, submission_id: str):
+        """Run one page request under its submission identity.
+
+        Yields ``None`` when the request is new; every ``add_many`` in this thread is then recorded
+        under ``submission_id`` and waits for ``confirm_submission``. Yields the existing status
+        instead when the identity was already used, is still in flight, or was abandoned, so a
+        retried or duplicated request can never create a second batch.
+        """
+        sid = self.valid_submission_id(submission_id)
+        if sid is None:
+            raise ValueError("Invalid submission ID")
+        with self._lock:
+            prior = None
+            if sid in self._inflight_submissions:
+                prior = {"submission_id": sid, "state": "in_progress"}
+            elif sid in self._abandoned_submissions:
+                prior = {"submission_id": sid, "state": "abandoned"}
+            elif sid in self._submissions:
+                prior = self._submission_summary(sid)
+            else:
+                durable = self._durable_submission_tokens(sid)
+                if durable is None:
+                    prior = {"submission_id": sid, "state": "indeterminate"}
+                elif durable:
+                    prior = self.submission_status(sid)
+            if prior is None:
+                self._inflight_submissions.add(sid)
+        if prior is not None:
+            yield prior
+            return
+        ctx = self._submission_ctx
+        previous = getattr(ctx, "submission_id", None)
+        ctx.submission_id = sid
+        try:
+            yield None
+        finally:
+            ctx.submission_id = previous
+            with self._lock:
+                self._inflight_submissions.discard(sid)
+                self._submissions.setdefault(sid, {"tokens": {}})
+
+    def _note_submission(self, submission_id: str | None, token: str, ids: list[str], state: str) -> None:
+        if not submission_id:
+            return
+        record = self._submissions.setdefault(submission_id, {"tokens": {}})
+        record["tokens"][token] = {"ids": list(ids), "state": state}
+
+    def _durable_submission_tokens(self, submission_id: str) -> list[str] | None:
+        """Tokens durably admitted under ``submission_id``; ``None`` when the database cannot be read."""
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return []
+        except OSError:
+            return None
+        try:
+            with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                table = db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='client_submissions'"
+                ).fetchone()
+                if not table:
+                    return []
+                return [str(row[0]) for row in db.execute(
+                    "SELECT token FROM client_submissions WHERE submission_id=? ORDER BY created_at", (submission_id,)
+                )]
+        except (sqlite3.Error, OSError, ValueError):
+            return None
+
+    def _is_hold(self, item: QueuedRender) -> bool:
+        return item.status == "error" and item.phase == "recovery_required" and (
+            item.error_category in RECOVERY_HOLD_CATEGORIES or bool(item.runtime.get("recovery_hold"))
+        )
+
+    def _token_state(self, token: str, ids: list[str], noted: str) -> str:
+        if token in (getattr(self, "_awaiting_receipt", None) or {}):
+            return "awaiting_receipt"
+        if noted in {"rejected", "admitting"}:
+            return noted
+        by_id = {item.id: item for item in self._items}
+        members = [by_id[job_id] for job_id in ids if job_id in by_id]
+        if noted == "held" or any(self._is_hold(item) for item in members):
+            return "held"
+        if members and len(members) == len(ids):
+            return "cancelled" if all(item.status == "cancelled" for item in members) else "accepted"
+        return self._durable_token_state(token, ids)
+
+    def _durable_token_state(self, token: str, ids: list[str]) -> str:
+        """State of a batch that is no longer (fully) in memory, from SQLite: what the owner can rely on."""
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+                rows = {str(job): (str(state), int(hold or 0)) for job, state, hold in db.execute(
+                    "SELECT job, state, recovery_hold FROM admission_records WHERE token=?", (token,))}
+        except (sqlite3.Error, OSError, ValueError):
+            return "indeterminate"
+        states = [rows.get(job_id, ("", 0)) for job_id in ids]
+        if any(state == "terminal_completed" for state, _hold in states):
+            return "accepted"
+        if states and all(state == "terminal_cancelled" for state, _hold in states):
+            return "cancelled"
+        if any(hold or state != "dispatch_authorized" for state, hold in states):
+            return "held"
+        try:
+            return "accepted" if self._is_batch_activated(token) else "held"
+        except (sqlite3.Error, OSError, ValueError):
+            return "indeterminate"
+
+    def _submission_summary(self, submission_id: str) -> dict[str, Any]:
+        record = self._submissions.get(submission_id) or {"tokens": {}}
+        accepted: list[str] = []
+        awaiting: list[str] = []
+        held: list[str] = []
+        states: list[str] = []
+        receipt = None
+        for token, entry in record["tokens"].items():
+            state = self._token_state(token, entry["ids"], entry["state"])
+            states.append(state)
+            if state == "awaiting_receipt":
+                awaiting.extend(entry["ids"])
+                receipt = self._awaiting_receipt[token]["receipt"]
+            elif state == "accepted":
+                accepted.extend(entry["ids"])
+            elif state == "held":
+                held.extend(entry["ids"])
+        if "awaiting_receipt" in states:
+            overall = "awaiting_receipt"
+        elif "accepted" in states:
+            overall = "accepted"
+        elif "held" in states:
+            overall = "held"
+        elif "admitting" in states or "indeterminate" in states:
+            overall = "indeterminate"  # an admission that never reported back (process fault mid-call)
+        elif "cancelled" in states:
+            overall = "cancelled"
+        elif states:
+            overall = "rejected"
+        else:
+            overall = "unknown"  # the request ran but queued nothing
+        summary: dict[str, Any] = {
+            "submission_id": submission_id,
+            "state": overall,
+            "job_ids": accepted + awaiting,
+            "held_ids": held,
+        }
+        if receipt:
+            summary["receipt"] = receipt
+        return summary
+
+    def submission_status(self, submission_id: Any, *, finalize: bool = False) -> dict[str, Any]:
+        """Authoritative state of one page submission.
+
+        ``unknown`` means nothing was admitted under this identity and no request with it is running.
+        With ``finalize`` an unknown identity is also fenced, so a request still in transit with it is
+        refused later instead of creating work the window has already given up on.
+        """
+        sid = self.valid_submission_id(submission_id)
+        if sid is None:
+            return {"submission_id": None, "state": "invalid"}
+        with self._lock:
+            if sid in self._inflight_submissions:
+                return {"submission_id": sid, "state": "in_progress"}
+            if sid in self._submissions:
+                return self._submission_summary(sid)
+            if sid in self._abandoned_submissions:
+                return {"submission_id": sid, "state": "abandoned", "job_ids": [], "held_ids": []}
+            tokens = self._durable_submission_tokens(sid)
+            if tokens is None:
+                return {"submission_id": sid, "state": "indeterminate", "job_ids": [], "held_ids": []}
+            if not tokens:
+                if finalize:
+                    self._abandoned_submissions.add(sid)
+                    return {"submission_id": sid, "state": "abandoned", "job_ids": [], "held_ids": []}
+                return {"submission_id": sid, "state": "unknown", "job_ids": [], "held_ids": []}
+            # Admitted by an earlier process: restart already decided (held unless it was activated).
+            record = {"tokens": {}}
+            for token in tokens:
+                try:
+                    members = sorted(self._admission_members(token))
+                except (sqlite3.Error, OSError, ValueError):
+                    return {"submission_id": sid, "state": "indeterminate", "job_ids": [], "held_ids": []}
+                record["tokens"][token] = {"ids": members, "state": "restored"}
+            self._submissions[sid] = record
+            return self._submission_summary(sid)
+
+    def confirm_submission(self, submission_id: Any, receipt: Any = None) -> dict[str, Any]:
+        """The app window received the accepted result: activate those batches (F10 two-phase).
+
+        The window proves receipt by echoing the one-time ``receipt`` that only the accepted result
+        (or a later status read) carried. Held, rejected or unknown submissions are never activated.
+        """
+        sid = self.valid_submission_id(submission_id)
+        if sid is None:
+            return {"ok": False, "error": "Invalid submission ID", "submission_id": None, "state": "invalid"}
+        with self._admission_writer():
+            tokens = [t for t, rec in self._awaiting_receipt.items() if rec["submission_id"] == sid]
+            if tokens and any(not secrets.compare_digest(str(receipt or ""), self._awaiting_receipt[t]["receipt"])
+                              for t in tokens):
+                return {"ok": False, "error": "This confirmation does not match the accepted result.",
+                        **self._submission_summary(sid)}
+            recorded = []
+            for token in tokens:
+                recorded.append(self._activate_batch(token, source="client_receipt"))
+                self._awaiting_receipt.pop(token, None)
+                entry = (self._submissions.get(sid) or {"tokens": {}})["tokens"].get(token)
+                if entry is not None:
+                    entry["state"] = "accepted"
+            status = self.submission_status(sid)
+        if tokens:
+            self._wake.set()
+        result = {"ok": True, **status}
+        if tokens:
+            result["activation_recorded"] = all(recorded)
+        return result
+
+    def reconcile_submissions(self, claimed: Any) -> dict[str, Any]:
+        """Called when the app window (re)loads with the submission identities it is still waiting on.
+
+        Returns the authoritative state of each claimed identity (fencing unknown ones). Every other
+        accepted batch still waiting for a confirmation has no window left to confirm it: it becomes a
+        durable, visible, cancellable hold and will not run automatically.
+        """
+        wanted = [sid for sid in (claimed or []) if self.valid_submission_id(sid)] if isinstance(claimed, list) else []
+        statuses = {sid: self.submission_status(sid, finalize=True) for sid in wanted}
+        orphaned: list[str] = []
+        with self._admission_writer():
+            for token, rec in list(self._awaiting_receipt.items()):
+                if rec["submission_id"] in wanted or rec["submission_id"] in self._inflight_submissions:
+                    continue
+                members = [item for item in self._items if item.runtime.get("admission_token") == token
+                           and item.status == "queued"]
+                self._hold_unconfirmed(token, members)
+                self._awaiting_receipt.pop(token, None)
+                entry = (self._submissions.get(rec["submission_id"]) or {"tokens": {}})["tokens"].get(token)
+                if entry is not None:
+                    entry["state"] = "held"
+                orphaned.extend(item.id for item in members)
+        return {"ok": True, "submissions": statuses, "held_unclaimed": orphaned}
+
+    def _hold_unconfirmed(self, token: str, items: list[QueuedRender]) -> None:
+        ids = [item.id for item in items]
+        if ids:
+            self._set_recovery_hold(ids, token=token, reason="receipt_unconfirmed", revoke_auth=True)
+        for item in items:
+            item.status, item.phase = "error", "recovery_required"
+            item.error_category = "receipt_unconfirmed"
+            item.error = item.error_message = RECEIPT_UNCONFIRMED
+            item.runtime["dispatch_authorized"] = False
+            item.runtime["recovery_hold"] = True
+            item.runtime["admission_state"] = "dispatch_unresolved"
+            item.state_revision += 1
+            try:
+                write_durable(self.work_dir / "items" / f"{item.id}.json", json.dumps(self._item_to_dict(item), indent=2))
+            except OSError:
+                pass  # No activation row exists for this batch, so a restart holds it regardless.
+        try:
+            self._persist_index()
+        except OSError:
+            pass
 
     @staticmethod
     def _ensure_admission_schema(db: sqlite3.Connection) -> None:
@@ -571,6 +893,23 @@ class RenderQueue:
             "token TEXT PRIMARY KEY, "
             "member_count INTEGER NOT NULL, "
             "sealed_at REAL NOT NULL DEFAULT 0)"
+        )
+        # F10 activation fence: restart dispatch also requires this row. It is written only after the
+        # caller-visible result is fixed as accepted (page submissions: after the window confirms it
+        # received that result), so no held, indeterminate or rejected outcome can ever create it.
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS dispatch_activations ("
+            "token TEXT PRIMARY KEY, "
+            "activated_at REAL NOT NULL DEFAULT 0, "
+            "source TEXT NOT NULL DEFAULT '')"
+        )
+        # Idempotent page submission identity, committed atomically with the admission itself.
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS client_submissions ("
+            "submission_id TEXT NOT NULL, "
+            "token TEXT NOT NULL, "
+            "created_at REAL NOT NULL DEFAULT 0, "
+            "PRIMARY KEY (submission_id, token))"
         )
         db.execute(
             "CREATE TABLE IF NOT EXISTS admission_records ("
@@ -614,9 +953,15 @@ class RenderQueue:
                 snap["runtime"]["dispatch_authorized"] = False
                 payload_json = json.dumps(snap)
             record_rows.append((job_id, token, "committed", 0, "", payload_json, "", now))
+        submission_id = self._current_submission()
         with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
             self._ensure_admission_schema(db)
             db.executemany("INSERT INTO admissions VALUES (?, ?)", ((job_id, token) for job_id in ids))
+            if submission_id:
+                db.execute(
+                    "INSERT OR IGNORE INTO client_submissions (submission_id, token, created_at) VALUES (?, ?, ?)",
+                    (submission_id, token, now),
+                )
             db.executemany(
                 "INSERT OR REPLACE INTO admission_records "
                 "(job, token, state, recovery_hold, hold_reason, payload_json, prompt_id, updated_at) "
@@ -646,12 +991,14 @@ class RenderQueue:
                     if token:
                         db.execute("DELETE FROM dispatch_authorizations WHERE token=?", (token,))
                         db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (token,))
+                        db.execute("DELETE FROM dispatch_activations WHERE token=?", (token,))
                     elif ids:
                         db.executemany("DELETE FROM dispatch_authorizations WHERE job=?", ((jid,) for jid in ids))
                         for jid in ids:
                             row = db.execute("SELECT token FROM admissions WHERE job=?", (jid,)).fetchone()
                             if row is not None:
                                 db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (str(row[0]),))
+                                db.execute("DELETE FROM dispatch_activations WHERE token=?", (str(row[0]),))
                 if ids:
                     for job_id in ids:
                         row = db.execute("SELECT token, payload_json, prompt_id FROM admission_records WHERE job=?", (job_id,)).fetchone()
@@ -895,6 +1242,41 @@ class RenderQueue:
                     item.runtime["recovery_hold"] = True
                 raise
 
+    def _activate_batch(self, token: str, *, source: str) -> bool:
+        """F10 activation fence: the only write that lets a restart auto-dispatch an accepted batch.
+
+        Callers reach this only after the caller-visible result is fixed as accepted. A failure can
+        only make that accepted batch wait for the owner after a restart (visible, cancellable); it can
+        never make a held or indeterminate batch executable. Returns whether the row is known durable.
+        """
+        try:
+            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
+                self._ensure_admission_schema(db)
+                db.execute(
+                    "INSERT OR IGNORE INTO dispatch_activations (token, activated_at, source) VALUES (?, ?, ?)",
+                    (token, time.time(), source),
+                )
+            return True
+        except (sqlite3.Error, OSError):
+            try:  # the commit may have become durable before it reported an error
+                return self._is_batch_activated(token)
+            except (sqlite3.Error, OSError, ValueError):
+                return False
+
+    def _is_batch_activated(self, token: str) -> bool:
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return False
+        with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_activations'"
+            ).fetchone()
+            if not table:
+                return False
+            return db.execute("SELECT 1 FROM dispatch_activations WHERE token=?", (token,)).fetchone() is not None
+
     def _dispatch_authorized_members(self, token: str, *, require_batch_sealed: bool = True) -> set[str]:
         database = self.work_dir / "admissions.sqlite3"
         try:
@@ -923,6 +1305,16 @@ class RenderQueue:
                     ).fetchone()
                     admitted_count = int(admitted_row[0] or 0) if admitted_row is not None else 0
                     if sealed_count <= 0 or sealed_count != admitted_count:
+                        return set()
+                    # F10 / R-1: a sealed batch is executable on restart only once activated. The seal
+                    # commit's acknowledgement can be lost; activation is never attempted on any path
+                    # that reported the batch as held, indeterminate or rejected.
+                    has_activations = db.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_activations'"
+                    ).fetchone()
+                    if not has_activations or db.execute(
+                        "SELECT 1 FROM dispatch_activations WHERE token=?", (token,)
+                    ).fetchone() is None:
                         return set()
             has_records = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admission_records'").fetchone()
             if has_records:
@@ -992,9 +1384,87 @@ class RenderQueue:
 
     def list(self) -> list[dict[str, Any]]:
         with self._lock:
-            entries = [self._item_view(item) for item in self._items]
+            awaiting = getattr(self, "_awaiting_receipt", None) or {}
+            entries = []
+            for item in self._items:
+                view = self._item_view(item)
+                if item.status == "queued" and item.runtime.get("admission_token") in awaiting:
+                    view = {**view, "awaiting_confirmation": True}
+                entries.append(view)
         from .inspection_contract import present_job
         return [present_job(entry) for entry in entries]
+
+    def held(self) -> list[dict[str, Any]]:
+        """Every nonterminal recovery hold, with whether "it will not run automatically" is durably true.
+
+        ``durable_hold`` is computed from what is on disk now (the checkpoint and SQLite), modelling
+        what the next launch would do. When it is not yet true, the hold marker is written again: a
+        hold write is the only retry here, never a retry of the work itself.
+        """
+        with self._lock:
+            candidates = [item for item in self._items
+                          if self._is_hold(item) and self._has_committed_terminal_history(item.id) is None]
+        views: list[dict[str, Any]] = []
+        for item in candidates:
+            durable = self._hold_survives_restart(item)
+            if durable is not True:
+                try:
+                    with self._admission_writer():
+                        if self._is_hold(item):
+                            write_durable(self.work_dir / "items" / f"{item.id}.json",
+                                          json.dumps(self._item_to_dict(item), indent=2))
+                except OSError:
+                    pass
+                durable = self._hold_survives_restart(item)
+            views.append({
+                "id": item.id,
+                "label": item.label or item.job.shot.shot_id,
+                "category": item.error_category or "recovery_required",
+                "reason": item.error_message or item.error,
+                "action": item.runtime.get("studio_action"),
+                "provider": item.provider_config.provider,
+                "queued_at": item.queued_at,
+                "durable_hold": durable is True,
+            })
+        return views
+
+    def _hold_survives_restart(self, item: QueuedRender) -> bool | None:
+        """Would the next launch hold this job again (never dispatch it)? ``None`` if storage is unreadable.
+
+        Mirrors ``_restore``: hold markers in the checkpoint always hold; a missing or damaged
+        checkpoint becomes a reconstructed hold; a queued checkpoint is dispatched only when SQLite
+        has its grant, an unheld record, the batch seal and the activation row; a running checkpoint
+        that never reached the renderer is requeued, so it does not count as held.
+        """
+        path = self.work_dir / "items" / f"{item.id}.json"
+        try:
+            path.stat()
+        except FileNotFoundError:
+            return True
+        except OSError:
+            return None
+        data = read_json_safe(path, None, quarantine=False, expected_type=dict)
+        if not isinstance(data, dict) or str(data.get("id") or "") != item.id:
+            return True
+        runtime = data.get("runtime") if isinstance(data.get("runtime"), dict) else {}
+        if (data.get("error_category") in RECOVERY_HOLD_CATEGORIES
+                or runtime.get("recovery_hold") or runtime.get("admission_indeterminate")):
+            return True
+        status = data.get("status")
+        if status == "running":
+            return bool(data.get("prompt_id") or runtime.get("submission_token")
+                        or data.get("phase") in POST_SUBMIT_PHASES)
+        if status != "queued":
+            return True
+        token = runtime.get("admission_token")
+        if not token or runtime.get("dispatch_authorized") is not True:
+            return True
+        try:
+            if item.id not in self._dispatch_authorized_members(str(token)):
+                return True
+        except (sqlite3.Error, OSError, ValueError):
+            return None
+        return False
 
     def memory_status(self) -> dict[str, Any]:
         return self.memory_manager.status()
@@ -1086,6 +1556,13 @@ class RenderQueue:
                     return committed
                 return False
         if cancelled_queued_item is not None:
+            with self._lock:
+                token = cancelled_queued_item.runtime.get("admission_token")
+                awaiting = getattr(self, "_awaiting_receipt", None) or {}
+                if token in awaiting and not any(
+                    it.runtime.get("admission_token") == token and it.status == "queued" for it in self._items
+                ):
+                    awaiting.pop(token, None)
             # F13 / RC-19: Release staged reference pins on queued cancellation as well as worker finish!
             on_finished = getattr(self, "_on_job_finished", None)
             if callable(on_finished):
@@ -1555,15 +2032,19 @@ class RenderQueue:
                     except (KeyError, OSError, ValueError, TypeError):
                         damaged_checkpoint_ids.add(item_id)
                         continue
+                    try:
+                        never_activated = not db_unreadable and not self._is_batch_activated(token)
+                    except (sqlite3.Error, OSError, ValueError):
+                        never_activated = False
                     self._hold_item_for_recovery(
                         pending,
                         error_category="admission_indeterminate",
-                        message=(
+                        message=NOT_ACTIVATED_ON_RESTORE if never_activated else (
                             "Admission lacked verified dispatch authorization prior to restart. "
                             "Cancel or reconcile this job ID explicitly."
                         ),
                         token=token,
-                        hold_reason="dispatch_unverified_on_restore",
+                        hold_reason="not_activated_on_restore" if never_activated else "dispatch_unverified_on_restore",
                     )
                     self._items.append(pending)
                     reconciled_ids.add(item_id)
@@ -1723,10 +2204,13 @@ class RenderQueue:
         broken: set[str] = set()
         with self._lock:
             now = time.time()
+            awaiting = getattr(self, "_awaiting_receipt", None) or {}
             statuses = {item.id: item.status for item in self._items}
             for item in self._items:
                 if item.status != "queued":
                     continue
+                if item.runtime.get("admission_token") in awaiting:
+                    continue  # F10 two-phase: not executable until the app window confirms receipt
                 if float(item.runtime.get("retry_after") or 0) > now:
                     continue  # a shot awaiting its engine-restart retry
                 chain = str(item.runtime.get("chain_from_id") or "")
@@ -3078,7 +3562,9 @@ class RenderQueue:
 
             cancel_event = self.get_cancel_event(item.id)
             with self._lock:
-                if item.status == "cancelled" or cancel_event.is_set():
+                if item.status != "queued" or cancel_event.is_set():
+                    continue
+                if item.runtime.get("admission_token") in (getattr(self, "_awaiting_receipt", None) or {}):
                     continue
                 item.status = "running"
                 item.phase = "preparing"

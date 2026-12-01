@@ -6,6 +6,8 @@ owner processes, live ~/.avatar_v2, or production bundles.
 
 from __future__ import annotations
 
+import uuid
+
 from conftest import register_owned_fixture
 
 import hashlib
@@ -484,7 +486,9 @@ def test_rc03_js_bridge_enforces_settings_allowlist_and_file_authorization(
 
         # Forge staging via JsBridge refuses unselected external image!
         monkeypatch.setattr(api, "engine_status", lambda: {"ok": True, "state": "ready", "message": "ready"})
-        bad_forge = bridge.forge_go({"action": "photo", "prompt": "Portrait", "image": str(secret_img)})
+        # Page submissions carry the window's submission identity (F10 two-phase admission, R-1 fix).
+        bad_forge = bridge.forge_go({"action": "photo", "prompt": "Portrait", "image": str(secret_img)},
+                                    {"__submission__": uuid.uuid4().hex})
         assert bad_forge["ok"] is False
         assert "not selected" in bad_forge["error"].lower() or "installed" in bad_forge["error"].lower()
 

@@ -113,6 +113,17 @@ h2{font-size:28px;margin:0;letter-spacing:-.03em}
 .job{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.02);font-size:13px;color:#d6d6de}
 .job span{flex:1}
 .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,45,125,.25);border-top-color:var(--pink);animation:spin 1s linear infinite;flex:none}
+.attn{border:1px solid rgba(255,198,92,.35);background:rgba(255,198,92,.05);border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.attn h3{margin:0 0 4px;font-size:16px;color:#ffd98f}
+.attn .lead{margin:0 0 10px;font-size:13px}
+.job.held{align-items:flex-start;border-color:rgba(255,198,92,.28)}
+.job.held .hold{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(255,198,92,.18);color:var(--amber);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.job.held .what{flex:1;min-width:0;display:grid;gap:3px}
+.job.held .what b{color:#f3f3f7;font-weight:600}
+.job.held code{font-size:11px;color:#9a9aa6}
+.job.held .state{color:var(--amber);font-size:12px}
+.job.held .state.soft{color:#ff9b96}
+.job.held .why{color:#a9a9b5;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 @keyframes spin{to{transform:rotate(360deg)}}
 .list{display:grid;gap:6px}
 .list .item{display:flex;gap:8px;align-items:center;font-size:13px;color:#d2d2dc;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
@@ -174,6 +185,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
 <main class="main">
 <!-- ============================== MAKE ============================== -->
 <div id="view-make" class="view active">
+  <div class="attn" id="makeAttention" style="display:none"><h3>Needs attention</h3><p class="lead">These jobs are on hold and need your decision. Nothing here starts again on its own: cancel what you no longer want, then make it again if you still want it.</p><div class="jobs" id="makeHeld"></div><div class="note" id="makeHeldNote"></div></div>
   <div id="makeHome">
     <div class="top"><div><div class="eyebrow">Avatar V2</div><h2>What do you want to make?</h2><p class="lead">Pick a recipe. Each one walks you through a few steps, and the pink button shows the price before you click.</p></div></div>
     <div class="banner" id="startBanner" style="display:none"><span><b>Start here:</b> design your presenter. Every recipe uses her face.</span><button class="btn primary" onclick="openRecipe('look')">Design her →</button></div>
@@ -287,6 +299,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
 <!-- ============================== FREE BUILDER ============================== -->
 <div id="view-forge" class="view">
   <div class="top"><div><div class="eyebrow">Your GPU · free, no credits</div><h2>Build with your GPU</h2><p class="lead">Type what you want and it happens offline on this computer. A long scene prompt is split into shots and stitched into one video. Runway stays in Make as the final polish gate.</p></div></div>
+  <div class="attn" id="forgeAttention" style="display:none"><h3>Needs attention</h3><p class="lead">These jobs are on hold and need your decision. Nothing here starts again on its own: cancel what you no longer want, then make it again if you still want it.</p><div class="jobs" id="forgeHeld"></div><div class="note" id="forgeHeldNote"></div></div>
   <div class="chips" data-chips="forgeInputMode" id="forgeModeBar" style="margin-bottom:14px">
     <button data-v="automatic" class="on">Automatic<small>natural-language prompt</small></button>
     <button data-v="guided">Guided<small>optional structured attributes</small></button>
@@ -487,6 +500,80 @@ function log(x){const el=$('log');if(!el)return;el.textContent=`[${new Date().to
 function say(text,kind){log((kind==='err'?'✕ ':'')+text)}
 function openLocalPath(path){window.pywebview.api.open_path(path).then(r=>{if(r&&!r.ok)log('Open: '+r.error)})}
 
+/* ---------- sending work: every request that can queue work is confirmed by this window ----------
+   The app only starts queued work after this window confirms it received the "accepted" reply, so a
+   reply lost to a reload or a crash leaves the work held and visible (Needs attention), never running
+   unseen. Each click gets one submission ID; asking again with the same ID never queues a second copy. */
+const PENDING_KEY='avatarV2PendingSubmissions',liveSubmissions=new Set();
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function pendingLoad(){try{const raw=window.sessionStorage&&window.sessionStorage.getItem(PENDING_KEY);const p=raw?JSON.parse(raw):{};return p&&typeof p==='object'?p:{}}catch(e){return {}}}
+function pendingSave(p){try{if(window.sessionStorage)window.sessionStorage.setItem(PENDING_KEY,JSON.stringify(p))}catch(e){}}
+function pendingSet(sid,patch){const p=pendingLoad();if(patch===null)delete p[sid];else p[sid]={...(p[sid]||{}),...patch};pendingSave(p)}
+function newSubmissionId(){const a=new Uint8Array(16);window.crypto.getRandomValues(a);return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('')}
+const SETTLED=['accepted','held','rejected','unknown','abandoned','cancelled'];
+async function settleSubmission(sid,s){
+  for(let i=0;i<240&&(!s||s.state==='in_progress');i++){if(s)await pause(500);try{s=await window.pywebview.api.submission_status(sid)}catch(e){s=null;await pause(500)}}
+  if(s&&s.state==='awaiting_receipt'){
+    pendingSet(sid,{receipt:s.receipt});let c=null;
+    for(let i=0;i<4&&!c;i++){try{c=await window.pywebview.api.confirm_submission(sid,s.receipt)}catch(e){await pause(400)}}
+    if(c&&c.state)s=c;
+  }
+  if(s&&SETTLED.includes(s.state))pendingSet(sid,null);
+  return s||{submission_id:sid,state:'indeterminate',job_ids:[],held_ids:[]};
+}
+async function submitWork(send,payload,label){
+  const sid=newSubmissionId();pendingSet(sid,{label:label||'request',at:Date.now()});liveSubmissions.add(sid);
+  let r;
+  try{r=await send(payload,{__submission__:sid})}catch(e){r={ok:false,error:String((e&&e.message)||e),lost:true}}
+  if(!r||typeof r!=='object')r={ok:false,error:'No reply from the app.',lost:true};
+  try{r.submission=await settleSubmission(sid,r.submission)}finally{liveSubmissions.delete(sid)}
+  return r;
+}
+function submissionQueued(r){return ((r&&r.submission&&r.submission.job_ids)||[]).length}
+function submissionHeldText(r){const s=(r&&r.submission)||{},n=(s.held_ids||[]).length;
+  if(s.state==='indeterminate')return 'The app could not confirm what happened to this request. It will not run on its own; check Needs attention.';
+  if(r&&r.replayed&&s.state==='abandoned')return 'This request never reached the app, so nothing was queued. Try again.';
+  return n?`Held — will not run automatically (${n} job${n===1?'':'s'}). See Needs attention to cancel ${n===1?'it':'them'}.`:''}
+async function retryConfirms(){const p=pendingLoad();for(const [sid,rec] of Object.entries(p)){if(liveSubmissions.has(sid)||!rec||!rec.receipt)continue;
+  try{const c=await window.pywebview.api.confirm_submission(sid,rec.receipt);if(c&&SETTLED.includes(c.state))pendingSet(sid,null)}catch(e){}}}
+async function reconcileSubmissions(){
+  const p=pendingLoad(),claimed=Object.keys(p);let r;
+  try{r=await window.pywebview.api.reconcile_submissions(claimed)}catch(e){return}
+  if(!r||!r.ok)return;
+  const notes=[];
+  for(const [sid,s0] of Object.entries(r.submissions||{})){
+    const s=await settleSubmission(sid,s0),label=(p[sid]&&p[sid].label)||'a request';
+    if(s.state==='accepted')notes.push(`Your ${label} from before the reload is queued.`);
+    else if(s.state==='abandoned'||s.state==='unknown'||s.state==='rejected')notes.push(`Your ${label} from before the reload never reached the app, so nothing was queued.`);
+  }
+  if((r.held_unclaimed||[]).length)notes.push(`${r.held_unclaimed.length} job${r.held_unclaimed.length===1?' was':'s were'} never confirmed by this window and ${r.held_unclaimed.length===1?'is':'are'} held below.`);
+  if(notes.length)heldNote(notes.join(' '),'warn');
+}
+
+/* ---------- Needs attention: held jobs never run on their own; Cancel uses cancel_queue_item ---------- */
+const HOLD_WHY={admission_indeterminate:'The app could not confirm this request was accepted.',receipt_unconfirmed:'This window never confirmed it received the request.',checkpoint_corrupt:'Its saved queue entry was damaged.',persistence_failed:'Its record could not be saved or verified.',admission_unconfirmed:'It was left over from an older version of the app.'};
+const ACTION_NAME={presenter:'Her look',angles:'Photos of her',voiceover:'Voiceover',sample:'Voice sample',talk:'Talking video',act:'Act it out',move:'Moving clip',scene:'Video scene',sharpen:'Sharpen',forge_photo:'Free builder photo',forge_scene:'Free builder scene',script_photo:'Script photo',script_video:'Script video'};
+let heldNoteUntil=0;
+function heldNote(text,kind){heldNoteUntil=Date.now()+12000;['makeHeldNote','forgeHeldNote'].forEach(id=>{const el=$(id);if(el){el.className='note'+(kind?' '+kind:'');el.textContent=text||''}});heldShowSections()}
+function heldShowSections(){const n=((st.data&&st.data.held)||[]).length,noted=heldNoteUntil>Date.now();['makeAttention','forgeAttention'].forEach(id=>{const el=$(id);if(el)el.style.display=(n||noted)?'block':'none'})}
+function heldRow(h){
+  const kind=ACTION_NAME[h.action]||(h.provider==='runway'?'Runway job':'Job');
+  const state=h.durable_hold?'Held — will not run automatically':'Held for now — it could start again after the app restarts. Cancel it to stop it for good.';
+  const why=[HOLD_WHY[h.category]||'It needs your decision before anything else happens.',h.reason||''].filter(Boolean).join(' ');
+  return `<div class="job held" data-held-id="${esc(h.id)}"><span class="hold">!</span><div class="what"><b>${esc(h.label||kind)}</b><code>${esc(kind)} · ID ${esc(h.id)}</code><span class="state${h.durable_hold?'':' soft'}">${esc(state)}</span><span class="why">${esc(why)}</span></div><button class="mini" data-cancel-held="${esc(h.id)}" title="Cancel this held job so it never runs">Cancel</button></div>`}
+function heldRender(){const list=(st.data&&st.data.held)||[],html=list.map(heldRow).join('');
+  ['makeHeld','forgeHeld'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=html;el.querySelectorAll('[data-cancel-held]').forEach(b=>b.onclick=()=>heldCancel(b.dataset.cancelHeld,b))});
+  heldShowSections()}
+async function heldCancel(id,btn){
+  const sel=`[data-cancel-held="${window.CSS&&CSS.escape?CSS.escape(id):id}"]`;
+  document.querySelectorAll(sel).forEach(b=>{b.disabled=true;b.textContent='Cancelling…'});
+  let r;try{r=await window.pywebview.api.cancel_queue_item(id)}catch(e){r={ok:false,error:String((e&&e.message)||e)}}
+  if(r&&r.ok)heldNote(`Cancelled ${id}. It will not run.`,'ok');
+  else heldNote(`Could not cancel ${id}: ${(r&&r.error)||'no reason given'} It is still held and will not run on its own.`,'err');
+  await stLoad();
+  document.querySelectorAll(sel).forEach(b=>{b.disabled=false;b.textContent='Cancel'});
+}
+
 const RECIPES=[
   {id:'look',ic:'👤',title:'Her look',text:'Design or change her face. Make a few options and pick your favourite.',price:'8 credits per option',master:false},
   {id:'photos',ic:'📸',title:'Photos of her',text:'The same face from new angles and with new expressions — from her photo or any picture.',price:'8 credits per photo',master:false},
@@ -590,12 +677,17 @@ async function stGo(action,extra){
   const btn=$(ST_BTN[action]);if(btn){btn.disabled=true;btn.dataset.busy='1'}
   const say=(text,kind)=>{if(ST_NOTE[action])stNote(action,text,kind);else log(text)};
   say(o.engine==='local'?'Sending to your GPU…':'Sending to Runway…','');
-  let r;try{r=await window.pywebview.api.studio_go(o)}catch(e){r={ok:false,error:String(e)}}
+  const r=await submitWork((p,m)=>window.pywebview.api.studio_go(p,m),o,ACTION_NAME[action]||action);
   if(btn)btn.dataset.busy='0';
-  if(r.ok){
+  const held=submissionHeldText(r);
+  if(r.replayed&&submissionQueued(r)){st.noteUntil[action]=Date.now()+12000;say('Already sent — it is in the queue.','ok')}
+  else if(!submissionQueued(r)&&held){st.noteUntil[action]=Date.now()+15000;say(held,'warn')}
+  else if(r.ok||submissionQueued(r)){
     const n=(r.queued||[]).length;st.noteUntil[action]=Date.now()+12000;
-    if(r.local)say(`Started on your GPU · free · about ${r.minutes} minutes${r.shots>1?` for ${r.shots} shots`:''}. It shows up below when it's done.`,'ok');
-    else say(`Started${n>1?' '+n+' jobs':''} · about ${stCredits(r.total_credits)}. ${action==='sample'?'The sample appears in the list below in a few seconds.':'It shows up below when it\'s done.'}`,'ok');
+    const started=!r.ok&&!(r.queued||[]).length?'Queued.':r.local?`Started on your GPU · free · about ${r.minutes} minutes${r.shots>1?` for ${r.shots} shots`:''}. It shows up below when it's done.`
+      :`Started${n>1?' '+n+' jobs':''} · about ${stCredits(r.total_credits)}. ${action==='sample'?'The sample appears in the list below in a few seconds.':'It shows up below when it\'s done.'}`;
+    const extra=[!r.ok&&r.error?r.error:'',held].filter(Boolean).join(' ');
+    say(extra?started+' '+extra:started,extra?'warn':'ok');
     log(`${action} started${r.local?' on your GPU':' · about '+r.total_credits+' credits'}`);
   }else if(r.setup_started){st.noteUntil[action]=Date.now()+600000;say(r.message,'ok');stWaitForTalker(o)}
   else{st.noteUntil[action]=Date.now()+15000;say(r.error||'Something went wrong.','err');log(action+': '+(r.error||'error'))}
@@ -902,8 +994,9 @@ function stRenderNarrations(){const d=st.data,list=$('voiceList'),items=d.narrat
 function stRenderTalker(){const d=st.data;stFillSelect('stTalkerVoice',(d.talker_voices||[]).map(v=>({value:v,label:v[0].toUpperCase()+v.slice(1)})),d.default_talker_voice);
   $('talkVoiceStep').style.display=d.talker?'none':'grid';
   $('talkerInfo').textContent=d.talker?`Her talking avatar is set up (voice: ${d.talker.voice||'chosen earlier'}). For her voiceover voice instead, choose "Use a voiceover".`:''}
+function jobStateText(j){const p=typeof j.progress==='number'?` · ${Math.round(j.progress*100)}%`:'';return j.status==='running'?'making it'+p:j.awaiting_confirmation?'waiting for this window to confirm':'waiting in line'}
 function stRenderJobs(){const jobs=st.data.jobs||[];
-  const row=j=>{const p=typeof j.progress==='number'?` · ${Math.round(j.progress*100)}%`:'';return `<div class="job"><div class="spin"></div><span>${esc(j.label||'Job')}</span><b class="tiny">${j.status==='running'?'making it'+p:'waiting in line'}</b></div>`};
+  const row=j=>`<div class="job"><div class="spin"></div><span>${esc(j.label||'Job')}</span><b class="tiny">${jobStateText(j)}</b></div>`;
   $('homeWorking').style.display=jobs.length?'block':'none';$('homeJobs').innerHTML=jobs.map(row).join('');
   document.querySelectorAll('[data-jobs]').forEach(el=>{const mine=jobs.filter(j=>j.action===el.dataset.jobs||(el.dataset.jobs==='voiceover'&&j.action==='sample'));el.innerHTML=mine.map(row).join('');const wrap=document.querySelector(`[data-jobs-wrap="${el.dataset.jobs}"]`);if(wrap)wrap.style.display=mine.length?'block':'none'})}
 function stRenderResults(){renderResultTiles($('homeLatest'),resultItems(null),12);document.querySelectorAll('[data-results]').forEach(el=>renderResultTiles(el,resultItems(el.dataset.results).filter(x=>el.dataset.results!=='scene'||x.name.startsWith('scene_')),24))}
@@ -923,11 +1016,12 @@ function stRender(first){
   if(stSig('narrations',d.narrations))stRenderNarrations();
   if(stSig('talker',[d.talker,d.talker_voices]))stRenderTalker();
   if(stSig('jobs',d.jobs))stRenderJobs();
+  if(stSig('held',d.held||[]))heldRender();else heldShowSections();
   if(stSig('results',d.results))stRenderResults();
   if($('view-forge').classList.contains('active'))forgeRender();
   if(first||stSig('price_inputs',[d.master,d.talker,d.narrations.length]))stPriceSoon();
 }
-async function stLoad(){let d;try{d=await window.pywebview.api.studio_state()}catch(e){return}if(!d||!d.ok)return;
+async function stLoad(){retryConfirms();let d;try{d=await window.pywebview.api.studio_state()}catch(e){return}if(!d||!d.ok)return;
   const first=!st.data;st.data=d;if(first){st.look=d.look||'natural';$('stExtra').value=d.extra||''}
   stRender(first);st.lastJobs=(d.jobs||[]).length}
 
@@ -1093,16 +1187,20 @@ async function submitScene(editor){
   const btn=$(editor==='make'?'goScene':'goForge');if(btn.dataset.busy==='1')return;btn.disabled=true;btn.dataset.busy='1';
   try{
     const operation=frame&&!frame.sha256?'review':'submit';
-    const r=await window.pywebview.api.video_scene({...o,operation,photo_model:frame?.photoModel||o.photo_model,keyframe_id:frame?.id,approved_sha256:frame?.sha256});
-    if(!r.ok){videoNotice(editor,r.error,'err');return}
+    const req={...o,operation,photo_model:frame?.photoModel||o.photo_model,keyframe_id:frame?.id,approved_sha256:frame?.sha256};
+    const r=operation==='submit'?await submitWork((p,m)=>window.pywebview.api.video_scene(p,m),req,'Video scene'):await window.pywebview.api.video_scene(req);
+    const held=operation==='submit'?submissionHeldText(r):'';
+    if(operation==='submit'&&r.replayed&&submissionQueued(r)){videoNotice(editor,'Already sent — it is in the queue.','ok');return}
+    if(operation==='submit'&&!submissionQueued(r)&&held){videoNotice(editor,held,'warn');return}
+    if(!r.ok&&!(operation==='submit'&&submissionQueued(r))){videoNotice(editor,r.error,'err');return}
     if(JSON.stringify(sceneOptions(editor))!==key){videoNotice(editor,'Draft changed. Check the queue for the submitted job.','warn');return}
-    if(r.prepared_only){d.keyframe={id:r.queue_id};videoNotice(editor,'Starter queued. Review it when preparation finishes.','ok')}
+    if(r.prepared_only){d.keyframe={id:r.queue_id};videoNotice(editor,'Starter queued. Review it when preparation finishes.'+(held?' '+held:''),held?'warn':'ok')}
     else if(operation==='review'){
       const img=document.createElement('img');img.src=r.preview;img.alt='Prepared starting keyframe';img.style.maxWidth='100%';
       await img.decode();if(JSON.stringify(sceneOptions(editor))!==key)return;
       const caption=document.createElement('p');caption.textContent=r.conditioned.length?'FLUX used '+r.conditioned.map(x=>x.slot+' · '+x.role+' · '+base(x.path)).join(', '):'FLUX generated this starter from Shot 1.';
       $(editor+'Keyframe').replaceChildren(img,caption);d.keyframe={...frame,sha256:r.sha256};
-    }else{d.keyframe=null;$(editor+'Keyframe').replaceChildren();videoNotice(editor,'Video queued on your GPU.','ok')}
+    }else{d.keyframe=null;$(editor+'Keyframe').replaceChildren();videoNotice(editor,'Video queued on your GPU.'+(held?' '+held:''),held?'warn':'ok')}
   }catch(e){videoNotice(editor,String(e),'err')}finally{btn.dataset.busy='0';refreshVideoPrice()}
 }
 function forgeSubjectRefsPayload(editor=refEditor){
@@ -1276,12 +1374,16 @@ async function forgeGo(){
   if(st.opts.forgeAction==='scene')return submitScene('forge');
   const btn=$('goForge');btn.disabled=true;btn.dataset.busy='1';
   const o=forgeOptions();forgeNote('Sending to your GPU…','');
-  let r;try{r=await window.pywebview.api.forge_go(o)}catch(e){r={ok:false,error:String(e)}}
+  const r=await submitWork((p,m)=>window.pywebview.api.forge_go(p,m),o,o.action==='photo'?'Free builder photo':'Free builder scene');
   btn.dataset.busy='0';
-  if(r.ok){
+  const held=submissionHeldText(r);
+  if(r.replayed&&submissionQueued(r)){st.forge.noteUntil=Date.now()+12000;forgeNote('Already sent — it is in the queue.','ok')}
+  else if(!submissionQueued(r)&&held){st.forge.noteUntil=Date.now()+15000;forgeNote(held,'warn')}
+  else if(r.ok||submissionQueued(r)){
     st.forge.noteUntil=Date.now()+12000;
     const extra=r.photo_first?' (the start photo is made first, then the scene follows automatically)':'';
-    forgeNote(`Started on your GPU · free · about ${forgeMinutes(r.minutes)}${extra}. It shows up below when it's done.`,'ok');
+    const msg=r.ok?`Started on your GPU · free · about ${forgeMinutes(r.minutes)}${extra}. It shows up below when it's done.`:`Queued on your GPU. ${r.error||''}`;
+    forgeNote([msg,held].filter(Boolean).join(' '),r.ok&&!held?'ok':'warn');
     log('free builder started: '+o.action+' · about '+r.minutes+' min');
   }else{st.forge.noteUntil=Date.now()+15000;forgeNote(r.error||'Something went wrong.','err');log('free builder: '+(r.error||'error'))}
   await stLoad();forgePriceSoon();
@@ -1292,7 +1394,7 @@ function forgeRender(){
   const jobs=(st.data&&st.data.jobs)||[];
   const mine=jobs.filter(j=>['forge_photo','forge_scene','script_photo','script_video'].indexOf(j.action)>=0);
   $('forgeJobsWrap').style.display=mine.length?'block':'none';
-  $('forgeJobs').innerHTML=mine.map(j=>{const p=typeof j.progress==='number'?` · ${Math.round(j.progress*100)}%`:'';return `<div class="job"><div class="spin"></div><span>${esc(j.label||'Job')}</span><b class="tiny">${j.status==='running'?'making it'+p:'waiting in line'}</b>${j.status==='queued'?`<button class="mini" onclick="forgeCancel('${j.id}')" title="Stop this before it starts">✕</button>`:''}</div>`}).join('');
+  $('forgeJobs').innerHTML=mine.map(j=>`<div class="job"><div class="spin"></div><span>${esc(j.label||'Job')}</span><b class="tiny">${jobStateText(j)}</b>${j.status==='queued'?`<button class="mini" onclick="forgeCancel('${j.id}')" title="Stop this before it starts">✕</button>`:''}</div>`).join('');
   renderResultTiles($('forgeResults'),forgeResultItems(),24);
   if(st.opts.forgeInputMode==='script')scriptRefreshStatus();
 }
@@ -1556,9 +1658,28 @@ function stInit(){
   setInterval(()=>{if($('view-make').classList.contains('active')||$('view-forge').classList.contains('active'))stLoad()},4000);
   setInterval(()=>{const e=st.engine;if(!e||e.state!=='ready'||$('view-settings').classList.contains('active'))engLoad()},5000);
 }
-window.addEventListener('pywebviewready',()=>{try{stInit();log('App ready.');if(location.search.indexOf('uitest')>=0)setTimeout(runUiTest,2500)}catch(e){log('Start error: '+e)}});
+window.addEventListener('pywebviewready',()=>{try{reconcileSubmissions().finally(()=>stLoad());stInit();log('App ready.');if(location.search.indexOf('uitest')>=0)setTimeout(runUiTest,2500)}catch(e){log('Start error: '+e)}});
 
 /* ---------- in-app self-test (AVATAR_V2_UITEST=1): local calls only, nothing is sent ---------- */
+async function heldUiProbe(){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const rows=id=>Array.from($(id).querySelectorAll('.job.held'),el=>({id:el.dataset.heldId,label:el.querySelector('b').textContent,kind:el.querySelector('code').textContent,state:el.querySelector('.state').textContent,why:el.querySelector('.why').textContent,cancel:!!el.querySelector('[data-cancel-held]')}));
+  view('make');openRecipe(null);await stLoad();await wait(300);
+  const out={api_held:((st.data&&st.data.held)||[]).map(h=>({id:h.id,category:h.category,durable_hold:h.durable_hold,action:h.action,provider:h.provider})),make:rows('makeHeld'),make_visible:$('makeAttention').offsetWidth>0};
+  openRecipe('look');await wait(200);out.make_visible_in_recipe=$('makeAttention').offsetWidth>0;openRecipe(null);
+  view('forge');await wait(400);out.forge=rows('forgeHeld');out.forge_visible=$('forgeAttention').offsetWidth>0;
+  const heldIds=new Set(out.api_held.map(h=>h.id)),labels=new Set(out.make.map(r=>r.label));
+  out.held_in_active_jobs=((st.data&&st.data.jobs)||[]).filter(j=>heldIds.has(j.id)).map(j=>j.id);
+  out.held_label_in_active_rows=Array.from(document.querySelectorAll('#homeJobs .job,#forgeJobs .job,[data-jobs] .job'),e=>e.textContent).filter(t=>[...labels].some(l=>l&&t.includes(l)));
+  view('make');openRecipe(null);await wait(200);
+  if(out.make.length){
+    const target=out.make[0].id,btn=$('makeHeld').querySelector(`[data-cancel-held="${target}"]`);$('makeHeldNote').textContent='';
+    btn.click();for(let i=0;i<60;i++){await wait(250);if($('makeHeldNote').textContent)break}
+    await wait(1200);
+    out.cancel={target,note:$('makeHeldNote').textContent,note_class:$('makeHeldNote').className,still_listed:!!$('makeHeld').querySelector(`[data-held-id="${target}"]`),after:rows('makeHeld').map(r=>r.id),forge_after:rows('forgeHeld').map(r=>r.id)};
+  }
+  return out;
+}
 const uiErrors=[];
 window.addEventListener('error',ev=>uiErrors.push(String(ev.message||ev.error||'error')));
 window.addEventListener('unhandledrejection',ev=>uiErrors.push('rejection: '+String(ev.reason||'?')));
@@ -1610,6 +1731,7 @@ async function runUiTest(){
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(150);report.checks.viewer_escape=!$('viewer').classList.contains('open');
     const sel=getComputedStyle($('stVoice'));report.checks.select_black_on_white=sel.color==='rgb(17, 17, 17)'&&sel.backgroundColor==='rgb(255, 255, 255)';
     view('settings');await wait(400);report.checks.settings_limits=!!$('limJob')&&!!$('limMonth');view('make');
+    report.held_ui=await heldUiProbe();
   }catch(e){report.fatal=String(e)}
   report.js_errors=uiErrors.slice();
   try{await api.ui_test_report(report)}catch(_){}

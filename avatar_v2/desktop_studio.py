@@ -2756,10 +2756,14 @@ class StudioMixin:
                 "action": item.get("studio_action"),
                 "progress": (item.get("cloud_receipt") or {}).get("progress"),
                 "credits": item.get("cloud_estimate"),
+                "awaiting_confirmation": bool(item.get("awaiting_confirmation")),
             }
             for item in self.queue.list()
             if item.get("status") in {"queued", "running"}
         ]
+        # N-1: recovery holds were invisible in the app. They never appear in "jobs" (never shown as
+        # an active render); "held" lists every one with its reason and whether it is durably held.
+        held = self.queue.held() if callable(getattr(self.queue, "held", None)) else []
         spend = cloud_ledger.spend_summary(_desktop().CLOUD_LEDGER_PATH)
         return {
             "ok": True,
@@ -2779,6 +2783,7 @@ class StudioMixin:
             "default_talker_voice": runway_api.DEFAULT_AVATAR_VOICE,
             "narrations": narrations,
             "jobs": jobs,
+            "held": held,
             "results": self._studio_results(),
             "spend": {
                 "today": round(spend["today_total"], 2),
