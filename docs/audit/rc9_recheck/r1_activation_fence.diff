@@ -1,0 +1,72 @@
+diff --git a/avatar_v2/render_queue.py b/avatar_v2/render_queue.py
+index 51a81d9..b52eb55 100644
+--- a/avatar_v2/render_queue.py
++++ b/avatar_v2/render_queue.py
+@@ -550,6 +550,10 @@ class RenderQueue:
+                     self._set_recovery_hold(ids, token=token, reason="dispatch_authorization_unresolved", revoke_auth=True)
+                     self._show_indeterminate_admission(items)
+                     raise AdmissionIndeterminate(ids) from auth_exc
++                # F10 activation fence: the caller result is now fixed as ACCEPTED. Only from here may a
++                # restart auto-dispatch this batch. No path that raises AdmissionIndeterminate or
++                # AdmissionRejected reaches this line. If this write fails, restart holds the batch.
++                self._activate_batch(token)
+             finally:
+                 self._admitting_by_id = {}
+ 
+@@ -572,6 +576,11 @@ class RenderQueue:
+             "member_count INTEGER NOT NULL, "
+             "sealed_at REAL NOT NULL DEFAULT 0)"
+         )
++        db.execute(
++            "CREATE TABLE IF NOT EXISTS dispatch_activations ("
++            "token TEXT PRIMARY KEY, "
++            "activated_at REAL NOT NULL DEFAULT 0)"
++        )
+         db.execute(
+             "CREATE TABLE IF NOT EXISTS admission_records ("
+             "job TEXT PRIMARY KEY, "
+@@ -646,12 +655,14 @@ class RenderQueue:
+                     if token:
+                         db.execute("DELETE FROM dispatch_authorizations WHERE token=?", (token,))
+                         db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (token,))
++                        db.execute("DELETE FROM dispatch_activations WHERE token=?", (token,))
+                     elif ids:
+                         db.executemany("DELETE FROM dispatch_authorizations WHERE job=?", ((jid,) for jid in ids))
+                         for jid in ids:
+                             row = db.execute("SELECT token FROM admissions WHERE job=?", (jid,)).fetchone()
+                             if row is not None:
+                                 db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (str(row[0]),))
++                                db.execute("DELETE FROM dispatch_activations WHERE token=?", (str(row[0]),))
+                 if ids:
+                     for job_id in ids:
+                         row = db.execute("SELECT token, payload_json, prompt_id FROM admission_records WHERE job=?", (job_id,)).fetchone()
+@@ -895,6 +906,15 @@ class RenderQueue:
+                     item.runtime["recovery_hold"] = True
+                 raise
+ 
++    def _activate_batch(self, token: str) -> bool:
++        try:
++            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
++                self._ensure_admission_schema(db)
++                db.execute("INSERT OR IGNORE INTO dispatch_activations (token, activated_at) VALUES (?, ?)", (token, time.time()))
++            return True
++        except (sqlite3.Error, OSError):
++            return False
++
+     def _dispatch_authorized_members(self, token: str, *, require_batch_sealed: bool = True) -> set[str]:
+         database = self.work_dir / "admissions.sqlite3"
+         try:
+@@ -924,6 +944,13 @@ class RenderQueue:
+                     admitted_count = int(admitted_row[0] or 0) if admitted_row is not None else 0
+                     if sealed_count <= 0 or sealed_count != admitted_count:
+                         return set()
++                    has_activations = db.execute(
++                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_activations'"
++                    ).fetchone()
++                    if not has_activations or db.execute(
++                        "SELECT 1 FROM dispatch_activations WHERE token=?", (token,)
++                    ).fetchone() is None:
++                        return set()
+             has_records = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='admission_records'").fetchone()
+             if has_records:
+                 return {

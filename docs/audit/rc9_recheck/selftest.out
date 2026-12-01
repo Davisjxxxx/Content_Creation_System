@@ -1,0 +1,16 @@
+[shim stderr lines from the run are shown first]
+[dirsync_eio] journal unlinked (commit point passed): /tmp/dirsync-selftest-imynv49k/admissions.sqlite3-journal
+[dirsync_eio] directory fsync after journal unlink: real rc=0, reporting EIO
+{
+  "sqlite_version": "3.46.1",
+  "journal_mode": "delete",
+  "commit": "raised OperationalError: disk I/O error (sqlite_errorname=SQLITE_IOERR_DIR_FSYNC)",
+  "shim_fired": 1,
+  "journal_left_behind": false,
+  "row_after_reopen": [
+    [
+      "t1",
+      2
+    ]
+  ]
+}
