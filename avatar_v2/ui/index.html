@@ -531,9 +531,9 @@ async function submitWork(send,payload,label){
 }
 function submissionQueued(r){return ((r&&r.submission&&r.submission.job_ids)||[]).length}
 function submissionHeldText(r){const s=(r&&r.submission)||{},n=(s.held_ids||[]).length;
-  if(s.state==='indeterminate')return 'The app could not confirm what happened to this request. It will not run on its own; check Needs attention.';
+  if(s.state==='indeterminate')return 'The app could not confirm what happened to this request. It may already be running; check the queue and Needs attention before retrying.';
   if(r&&r.replayed&&s.state==='abandoned')return 'This request never reached the app, so nothing was queued. Try again.';
-  return n?`Held — will not run automatically (${n} job${n===1?'':'s'}). See Needs attention to cancel ${n===1?'it':'them'}.`:''}
+  return n?`${n} job${n===1?' needs':'s need'} attention. See Needs attention for status and cancellation.`:''}
 async function retryConfirms(){const p=pendingLoad();for(const [sid,rec] of Object.entries(p)){if(liveSubmissions.has(sid)||!rec||!rec.receipt)continue;
   try{const c=await window.pywebview.api.confirm_submission(sid,rec.receipt);if(c&&SETTLED.includes(c.state))pendingSet(sid,null)}catch(e){}}}
 async function reconcileSubmissions(){
@@ -569,7 +569,7 @@ async function heldCancel(id,btn){
   document.querySelectorAll(sel).forEach(b=>{b.disabled=true;b.textContent='Cancelling…'});
   let r;try{r=await window.pywebview.api.cancel_queue_item(id)}catch(e){r={ok:false,error:String((e&&e.message)||e)}}
   if(r&&r.ok)heldNote(`Cancelled ${id}. It will not run.`,'ok');
-  else heldNote(`Could not cancel ${id}: ${(r&&r.error)||'no reason given'} It is still held and will not run on its own.`,'err');
+  else heldNote(`Could not cancel ${id}: ${(r&&r.error)||'no reason given'} Check its current status before retrying.`,'err');
   await stLoad();
   document.querySelectorAll(sel).forEach(b=>{b.disabled=false;b.textContent='Cancel'});
 }
