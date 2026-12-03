@@ -1,0 +1,2153 @@
+{
+  "disposition": "READY_FOR_INDEPENDENT_RECHECK",
+  "frozen_source_commit": "f600cb80ff7206a8f89d19dd0a29cae6d3334693",
+  "source_branch": "fix/r1-activation-fence-20261201",
+  "candidate": {
+    "bundle_dir": "/home/jd/avatar_r1_final_candidate/dist/AvatarV2.r1_f600cb8",
+    "executable_path": "/home/jd/avatar_r1_final_candidate/dist/AvatarV2.r1_f600cb8/AvatarV2",
+    "executable_bytes": 11835384,
+    "executable_sha256": "f2d1b7a2e427e2c4092efdc0a4c2a8416c3970d6f9129fd4a9ac4e1190a680f9",
+    "bundle_sha256": "7f4a04e9de001061c3634b6a8efdeb3afefcefb96af8fee5b9453e55d59017d7",
+    "tree_entries": 42720,
+    "application_code_objects": 63,
+    "mismatches": [],
+    "required_modules_missing": [],
+    "assets": {
+      "avatar_v2/ui/index.html": "8a7f341a11c789aa4bea9a76d32628df212c431eae0ccaa8c2bc44fb50c8a298",
+      "avatar_v2/data/prompt_libraries.json": "f5d07ab5a7364ff7e8c5771752f74135b36fb9203db6d993733d0b64c0dc3caa",
+      "avatar_v2/sdk_client.py": "da8336fecea387b358d53e39b619052c779df82b7de0d56ca12790b66d8f2427",
+      "workflows/animatediff_sd15_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/animatediff_sdxl_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/wan22_i2v_14b_gguf_api.json": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+      "workflows/wan22_i2v_5b_turbo_gguf_api.json": "7f1cd4d5b8dd192e37ce9e62233ee30a4792b97a1e8ee021dc211fe4de00c1d4",
+      "assets/icons/avatar_v2_16.png": "ed9f1b2ccc330ed88e8ca34026f0283be0f3a28edd76f9a6112db2b834cc112f",
+      "assets/icons/avatar_v2_24.png": "d0b5c6ff6dcb9152d137a679306856e74e57f142d8215f8823ed66b019d39b9b",
+      "assets/icons/avatar_v2_32.png": "25a10ce5437369e78f577dc6a57fe6bb17561a32b976ba4b32a869288a82c1d5",
+      "assets/icons/avatar_v2_48.png": "e05a514103a7f24d8800bf0a82e8cedd0f9c4a38f41603c022e7102de08c5eb8",
+      "assets/icons/avatar_v2_64.png": "6cdcef7ac64957bbe415e262fd4ef3852e1b204a872038318e8d5cc7b9840315",
+      "assets/icons/avatar_v2_128.png": "b92c58ed5e1c52600f8d369e646e85d3516eef4e2f602a6f21774125836acee6",
+      "assets/icons/avatar_v2_256.png": "51ea42f8291dd1cf90c063064509374374430abcf780c87ca348a2bee4981a7a",
+      "assets/icons/avatar_v2_512.png": "fc51c0ce4162599afc1def5d033e010cabb25152677e261a9736a4977aef95b5"
+    }
+  },
+  "source_suite": {
+    "python": "/home/jd/avatar_project/.venv314/bin/python",
+    "python_version": "3.14.4",
+    "passed": 622,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "warnings": 1,
+    "elapsed_s": 87.78,
+    "exit_code": 0,
+    "gpu_free_pre_mb": 5810,
+    "gpu_free_post_mb": 5850
+  },
+  "exact_binary_rc9_af_scenarios": {
+    "r1-2fault": {
+      "receipt_dir": "run.9N05Izq4",
+      "caller": "indeterminate:['r1-2fault-a', 'r1-2fault-b']",
+      "shim_fired": 1,
+      "sealed_batches_rows": [
+        [
+          "d6a8ca03da0e4a09968de0031cbed34d",
+          2
+        ]
+      ],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        0,
+        0,
+        0
+      ],
+      "visible_before_cancel": {
+        "r1-2fault-a": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ],
+        "r1-2fault-b": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ]
+      },
+      "cancel_after_two_boots": {
+        "r1-2fault-a": true,
+        "r1-2fault-b": true
+      },
+      "final": {
+        "records": [
+          [
+            "r1-2fault-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "r1-2fault-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-2fault-a": "absent",
+          "r1-2fault-b": "absent"
+        }
+      }
+    },
+    "r1-2fault-cancel": {
+      "receipt_dir": "run.ZEGk8P2S",
+      "caller": "indeterminate:['r1-2fault-cancel-a', 'r1-2fault-cancel-b']",
+      "shim_fired": 1,
+      "sealed_batches_rows": [
+        [
+          "f3dea4ae80004f1688e137672284adea",
+          2
+        ]
+      ],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        0,
+        0,
+        0
+      ],
+      "visible_before_cancel": {},
+      "cancel_after_two_boots": {
+        "r1-2fault-cancel-a": false,
+        "r1-2fault-cancel-b": false
+      },
+      "final": {
+        "records": [
+          [
+            "r1-2fault-cancel-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "r1-2fault-cancel-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-2fault-cancel-a": "absent",
+          "r1-2fault-cancel-b": "absent"
+        }
+      }
+    },
+    "r1-eio-only": {
+      "receipt_dir": "run.kkDqYcE5",
+      "caller": [
+        "r1-eio-only-a",
+        "r1-eio-only-b"
+      ],
+      "shim_fired": 1,
+      "sealed_batches_rows": [
+        [
+          "4c64e4f490a2442dae93e48c526eaa23",
+          2
+        ]
+      ],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        2,
+        2,
+        2
+      ],
+      "visible_before_cancel": {},
+      "cancel_after_two_boots": {
+        "r1-eio-only-a": false,
+        "r1-eio-only-b": false
+      },
+      "final": {
+        "records": [
+          [
+            "r1-eio-only-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "r1-eio-only-b",
+            "terminal_completed",
+            0,
+            "",
+            "1"
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-eio-only-a": "absent",
+          "r1-eio-only-b": "absent"
+        }
+      }
+    },
+    "r1-emfile-preseal": {
+      "receipt_dir": "run.1p7ZdYTy",
+      "caller": "indeterminate:['r1-emfile-preseal-a', 'r1-emfile-preseal-b']",
+      "shim_fired": 0,
+      "sealed_batches_rows": [],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        0,
+        0,
+        0
+      ],
+      "visible_before_cancel": {
+        "r1-emfile-preseal-a": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ],
+        "r1-emfile-preseal-b": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ]
+      },
+      "cancel_after_two_boots": {
+        "r1-emfile-preseal-a": true,
+        "r1-emfile-preseal-b": true
+      },
+      "final": {
+        "records": [
+          [
+            "r1-emfile-preseal-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "r1-emfile-preseal-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-emfile-preseal-a": "absent",
+          "r1-emfile-preseal-b": "absent"
+        }
+      }
+    },
+    "step3-lostack": {
+      "receipt_dir": "run.qmGugp1Y",
+      "caller": "indeterminate:['step3-lostack-a', 'step3-lostack-b']",
+      "shim_fired": null,
+      "sealed_batches_rows": [
+        [
+          "ce2d68ab482540469ef04004867cbbe4",
+          2
+        ]
+      ],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        0,
+        0,
+        0
+      ],
+      "visible_before_cancel": {
+        "step3-lostack-a": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ],
+        "step3-lostack-b": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ]
+      },
+      "cancel_after_two_boots": {
+        "step3-lostack-a": true,
+        "step3-lostack-b": true
+      },
+      "final": {
+        "records": [
+          [
+            "step3-lostack-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "step3-lostack-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "step3-lostack-a": "absent",
+          "step3-lostack-b": "absent"
+        }
+      }
+    },
+    "step3-lostack-ro": {
+      "receipt_dir": "run.Mn2dniWN",
+      "caller": "indeterminate:['step3-lostack-ro-a', 'step3-lostack-ro-b']",
+      "shim_fired": null,
+      "sealed_batches_rows": [
+        [
+          "2b19247969e44ed5b7c37c258e28cd62",
+          2
+        ]
+      ],
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        0,
+        0,
+        0
+      ],
+      "visible_before_cancel": {
+        "step3-lostack-ro-a": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ],
+        "step3-lostack-ro-b": [
+          "error",
+          "recovery_required",
+          "admission_indeterminate"
+        ]
+      },
+      "cancel_after_two_boots": {
+        "step3-lostack-ro-a": true,
+        "step3-lostack-ro-b": true
+      },
+      "final": {
+        "records": [
+          [
+            "step3-lostack-ro-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "step3-lostack-ro-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "step3-lostack-ro-a": "absent",
+          "step3-lostack-ro-b": "absent"
+        }
+      }
+    },
+    "healthy2": {
+      "receipt_dir": "run.4vXteiVc",
+      "caller": [
+        "healthy2-a",
+        "healthy2-b"
+      ],
+      "shim_fired": null,
+      "sealed_batches_rows": null,
+      "proc_exes": [
+        "/rc/AvatarV2",
+        "/rc/AvatarV2",
+        "/rc/AvatarV2"
+      ],
+      "prompt_posts_per_boot": [
+        2,
+        2,
+        2
+      ],
+      "visible_before_cancel": {},
+      "cancel_after_two_boots": {
+        "healthy2-a": false,
+        "healthy2-b": false
+      },
+      "final": {
+        "records": [
+          [
+            "healthy2-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "healthy2-b",
+            "terminal_completed",
+            0,
+            "",
+            "1"
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "healthy2-a": "absent",
+          "healthy2-b": "absent"
+        }
+      }
+    }
+  },
+  "exact_binary_r1_controls": {
+    "activation-fail": {
+      "receipt_dir": "run.qFrCRPvB",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "actfail-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "sealed": [],
+        "activations": [],
+        "confirmations": []
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      },
+      "confirm_result": {
+        "ok": true,
+        "submission_id": "6e0f9823379f4c3fa0c7d0457a1ffbe6",
+        "state": "accepted",
+        "job_ids": [
+          "actfail-a"
+        ],
+        "held_ids": [],
+        "activation_recorded": false
+      }
+    },
+    "crash-after-confirm": {
+      "receipt_dir": "run.AfUQNRHD",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "crashpost-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "0a25b3b6a2564b64888c09cc3f318805",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "0a25b3b6a2564b64888c09cc3f318805",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "4d806d11a9304f4f81fd21d1c91c6bc8",
+            "confirmed",
+            "[\"crashpost-a\"]"
+          ]
+        ]
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          1,
+          1,
+          1
+        ],
+        "runway_posts": [
+          0,
+          0,
+          0
+        ]
+      },
+      "crash_exit_code": 45
+    },
+    "crash-before-confirm": {
+      "receipt_dir": "run.6cb7oFkJ",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "crashpre-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "sealed": [],
+        "activations": [],
+        "confirmations": []
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0,
+          0
+        ],
+        "runway_posts": [
+          0,
+          0,
+          0
+        ]
+      },
+      "crash_exit_code": 44
+    },
+    "duplicate-retry": {
+      "receipt_dir": "run.Y6VXq1TM",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "dedup-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "e1045d4d426042688e556bb3dbf15d1e",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "e1045d4d426042688e556bb3dbf15d1e",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "4eabfc9c90084f2e868264cf9bb48b36",
+            "confirmed",
+            "[\"dedup-a\"]"
+          ]
+        ]
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          1,
+          1,
+          1
+        ],
+        "runway_posts": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "held-cancel": {
+      "receipt_dir": "run.UPS7QkjH",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "hcancel-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "sealed": [],
+        "activations": [],
+        "confirmations": []
+      },
+      "boots_pre": {
+        "proc_exes": [
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0
+        ],
+        "runway_posts": [
+          0
+        ]
+      },
+      "boots_post": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      }
+    },
+    "lost-confirm-response": {
+      "receipt_dir": "run.qFtQtC9J",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "lostconf-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "lostsub-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "c9ec830c1eef420da38a6ab54e42a6a5",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "c9ec830c1eef420da38a6ab54e42a6a5",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "ae827c4ed58e40e79851088cf4c7d20c",
+            "confirmed",
+            "[\"lostconf-a\"]"
+          ]
+        ]
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          1,
+          1
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      }
+    },
+    "multibatch-partial": {
+      "receipt_dir": "run.hrB2AxHF",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "mpart-held",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "mpart-ok",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "d332f65125bf45b28af037cf53935801",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "d332f65125bf45b28af037cf53935801",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "6ca56a3be47f4a0aa01349638ccbb77e",
+            "confirmed",
+            "[\"mpart-ok\"]"
+          ]
+        ]
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          1,
+          1,
+          1
+        ],
+        "runway_posts": [
+          0,
+          0,
+          0
+        ]
+      },
+      "batch2_outcome": [
+        "indeterminate",
+        [
+          "mpart-held"
+        ],
+        1
+      ]
+    },
+    "receipt-adversarial": {
+      "receipt_dir": "run.VTAoZhcT",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "adv-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "adv-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "adv-c",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "adv-d",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "113b067990ff4ffda4b3618e38803856",
+            1
+          ],
+          [
+            "facf40f34eca4ef08659b657d688d893",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "113b067990ff4ffda4b3618e38803856",
+            "client_receipt"
+          ],
+          [
+            "facf40f34eca4ef08659b657d688d893",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "4ecd2036f0ed4ae19a6ef47f538c358c",
+            "confirmed",
+            "[\"adv-d\"]"
+          ],
+          [
+            "bc242b1ee8f34c778647898095e02e76",
+            "confirmed",
+            "[\"adv-c\"]"
+          ]
+        ]
+      },
+      "boots_unconfirmed": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      },
+      "boots_final": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          1,
+          1
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      },
+      "checks": {
+        "pre_malformed_str": {
+          "ok": false,
+          "code": "malformed_receipt",
+          "state": "awaiting_receipt"
+        },
+        "pre_empty": {
+          "ok": false,
+          "code": "malformed_receipt",
+          "state": "awaiting_receipt"
+        },
+        "pre_none": {
+          "ok": false,
+          "code": "malformed_receipt",
+          "state": "awaiting_receipt"
+        },
+        "pre_forged_nonce_mac": {
+          "ok": false,
+          "code": "receipt_mismatch",
+          "state": "awaiting_receipt"
+        },
+        "pre_wrong_batch_digest": {
+          "ok": false,
+          "code": "wrong_batch",
+          "state": "awaiting_receipt"
+        },
+        "pre_cross_submission": {
+          "ok": false,
+          "code": "wrong_submission",
+          "state": "awaiting_receipt"
+        },
+        "orphaned_sid2": {
+          "held_unclaimed": [
+            "adv-b"
+          ],
+          "confirm_ok": false,
+          "code": "confirmation_revoked"
+        },
+        "stale_after_restart": {
+          "ok": false,
+          "code": "confirmation_revoked"
+        },
+        "revoked_after_cancel": {
+          "ok": false,
+          "code": "confirmation_revoked"
+        },
+        "post_confirm_bad": {
+          "ok": false,
+          "code": "malformed_receipt",
+          "state": "invalid_receipt"
+        },
+        "post_confirm_cross": {
+          "ok": false,
+          "code": "wrong_submission",
+          "state": "invalid_receipt"
+        }
+      }
+    },
+    "receipt-valid-repeat": {
+      "receipt_dir": "run.kj74L4Po",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "valid-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "valid-b",
+            "terminal_completed",
+            0,
+            "",
+            "1"
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "f3a75273c32f4b6d99507b70eb1c0bd0",
+            2
+          ]
+        ],
+        "activations": [
+          [
+            "f3a75273c32f4b6d99507b70eb1c0bd0",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "d8730b928de14bd79c71848fae3532c5",
+            "confirmed",
+            "[\"valid-a\", \"valid-b\"]"
+          ]
+        ]
+      },
+      "boots": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          2,
+          2,
+          2
+        ],
+        "runway_posts": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "runway-loopback": {
+      "receipt_dir": "run.Yt3d95rI",
+      "pass": true,
+      "final_durable": {
+        "records": [
+          [
+            "b205079b0f",
+            "terminal_completed",
+            0,
+            "",
+            "rw-bin-1"
+          ],
+          [
+            "c5deab8e90",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "efb30d69a5",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "sealed": [
+          [
+            "17a6085d98f64dec870406b1b3f55024",
+            1
+          ]
+        ],
+        "activations": [
+          [
+            "17a6085d98f64dec870406b1b3f55024",
+            "client_receipt"
+          ]
+        ],
+        "confirmations": [
+          [
+            "79c03b99265e47ccae3adc2bd11b457e",
+            "confirmed",
+            "[\"b205079b0f\"]"
+          ]
+        ]
+      },
+      "boots_held": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0
+        ],
+        "runway_posts": [
+          0,
+          0
+        ]
+      },
+      "boots_confirmed": {
+        "proc_exes": [
+          "/rc/AvatarV2",
+          "/rc/AvatarV2"
+        ],
+        "comfy_prompt_posts": [
+          0,
+          0
+        ],
+        "runway_posts": [
+          1,
+          1
+        ]
+      },
+      "runway_held_view": [
+        {
+          "id": "c5deab8e90",
+          "provider": "runway"
+        },
+        {
+          "id": "efb30d69a5",
+          "provider": "runway"
+        }
+      ],
+      "runway_post_log": [
+        {
+          "path": "/v1/text_to_image",
+          "task_id": "rw-bin-1",
+          "model": "gen4_image"
+        }
+      ]
+    }
+  },
+  "packaged_gtk_webkit_ui": {
+    "full_and_restart": {
+      "receipt_dir": "run.qVRJZF66",
+      "pass": true,
+      "desktop_icon": {
+        "path": "/rc/_internal/assets/icons/avatar_v2_512.png",
+        "sha256": "fc51c0ce4162599afc1def5d033e010cabb25152677e261a9736a4977aef95b5"
+      },
+      "launch1_proc_exe": "/rc/AvatarV2",
+      "launch1_js_errors": [],
+      "launch1_views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      },
+      "launch1_held_ui": {
+        "api_held": [
+          {
+            "id": "ui-held-1",
+            "category": "admission_indeterminate",
+            "durable_hold": true,
+            "action": "forge_photo",
+            "provider": "comfyui"
+          },
+          {
+            "id": "ui-held-2",
+            "category": "admission_indeterminate",
+            "durable_hold": true,
+            "action": "forge_photo",
+            "provider": "comfyui"
+          }
+        ],
+        "make": [
+          {
+            "id": "ui-held-1",
+            "label": "Held photo one",
+            "kind": "Free builder photo \u00b7 ID ui-held-1",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          },
+          {
+            "id": "ui-held-2",
+            "label": "Held photo two",
+            "kind": "Free builder photo \u00b7 ID ui-held-2",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "make_visible": true,
+        "make_visible_in_recipe": true,
+        "forge": [
+          {
+            "id": "ui-held-1",
+            "label": "Held photo one",
+            "kind": "Free builder photo \u00b7 ID ui-held-1",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          },
+          {
+            "id": "ui-held-2",
+            "label": "Held photo two",
+            "kind": "Free builder photo \u00b7 ID ui-held-2",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "forge_visible": true,
+        "held_in_active_jobs": [],
+        "held_label_in_active_rows": [],
+        "cancel": {
+          "target": "ui-held-1",
+          "note": "Cancelled ui-held-1. It will not run.",
+          "note_class": "note ok",
+          "still_listed": false,
+          "after": [
+            "ui-held-2"
+          ],
+          "forge_after": [
+            "ui-held-2"
+          ]
+        }
+      },
+      "launch2_proc_exe": "/rc/AvatarV2",
+      "launch2_js_errors": [],
+      "launch2_held_ui": {
+        "api_held": [
+          {
+            "id": "ui-held-2",
+            "category": "admission_indeterminate",
+            "durable_hold": true,
+            "action": "forge_photo",
+            "provider": "comfyui"
+          }
+        ],
+        "make": [
+          {
+            "id": "ui-held-2",
+            "label": "Held photo two",
+            "kind": "Free builder photo \u00b7 ID ui-held-2",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "make_visible": true,
+        "make_visible_in_recipe": true,
+        "forge": [
+          {
+            "id": "ui-held-2",
+            "label": "Held photo two",
+            "kind": "Free builder photo \u00b7 ID ui-held-2",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "forge_visible": true,
+        "held_in_active_jobs": [],
+        "held_label_in_active_rows": [],
+        "cancel": {
+          "target": "ui-held-2",
+          "note": "Cancelled ui-held-2. It will not run.",
+          "note_class": "note ok",
+          "still_listed": false,
+          "after": [],
+          "forge_after": []
+        }
+      }
+    },
+    "cancel_failure": {
+      "receipt_dir": "run.MdVUFrmO",
+      "pass": true,
+      "proc_exe": "/rc/AvatarV2",
+      "js_errors": [],
+      "held_ui": {
+        "api_held": [
+          {
+            "id": "ui-failcancel-1",
+            "category": "admission_indeterminate",
+            "durable_hold": true,
+            "action": "forge_photo",
+            "provider": "comfyui"
+          }
+        ],
+        "make": [
+          {
+            "id": "ui-failcancel-1",
+            "label": "Protected held item",
+            "kind": "Free builder photo \u00b7 ID ui-failcancel-1",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "make_visible": true,
+        "make_visible_in_recipe": true,
+        "forge": [
+          {
+            "id": "ui-failcancel-1",
+            "label": "Protected held item",
+            "kind": "Free builder photo \u00b7 ID ui-failcancel-1",
+            "state": "Held \u2014 will not run automatically",
+            "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+            "cancel": true
+          }
+        ],
+        "forge_visible": true,
+        "held_in_active_jobs": [],
+        "held_label_in_active_rows": [],
+        "cancel": {
+          "target": "ui-failcancel-1",
+          "note": "Could not cancel ui-failcancel-1: Could not cancel it. It may already be running or finished, or its cancellation could not be saved; it stays where it is. Check its current status before retrying.",
+          "note_class": "note err",
+          "still_listed": true,
+          "after": [
+            "ui-failcancel-1"
+          ],
+          "forge_after": [
+            "ui-failcancel-1"
+          ]
+        }
+      }
+    },
+    "host_sandbox_check": {
+      "executable": "/home/jd/avatar_r1_final_candidate/dist/AvatarV2.r1_f600cb8/AvatarV2",
+      "js_errors": [],
+      "script_sandbox_available": true,
+      "character_profiles_ok": true,
+      "views": {
+        "make": true,
+        "forge": true,
+        "library": true,
+        "settings": true
+      }
+    }
+  },
+  "physical_gpu": {
+    "serial_suite": {
+      "receipt_dir": "gpu.6cz5oMgN",
+      "pre_gpu": {
+        "used_mb": 1904,
+        "free_mb": 5878,
+        "temp_c": 55,
+        "util": 3
+      },
+      "post_all_shutdown_gpu": {
+        "used_mb": 881,
+        "free_mb": 6901,
+        "temp_c": 66,
+        "util": 4
+      },
+      "final_comfy_alive": false,
+      "S1_serial": {
+        "history_len_before": 0,
+        "t_a_complete_detected": 1796339516.0182343,
+        "comfy_before": {
+          "torch_active_mb": 4346,
+          "torch_reserved_mb": 4352,
+          "raw_system_keys": [
+            "argv",
+            "comfy_package_versions",
+            "comfyui_version",
+            "deploy_environment",
+            "embedded_python",
+            "installed_templates_version",
+            "os",
+            "python_version",
+            "pytorch_version",
+            "ram_free",
+            "ram_total",
+            "required_frontend_version",
+            "required_templates_version"
+          ]
+        },
+        "smi_before": {
+          "used_mb": 5558,
+          "free_mb": 2223,
+          "temp_c": 78,
+          "util": 0
+        },
+        "free_http_status": 200,
+        "t_eviction_confirmed": 1796339518.0495217,
+        "comfy_after": {
+          "torch_active_mb": 227,
+          "torch_reserved_mb": 4352,
+          "raw_system_keys": [
+            "argv",
+            "comfy_package_versions",
+            "comfyui_version",
+            "deploy_environment",
+            "embedded_python",
+            "installed_templates_version",
+            "os",
+            "python_version",
+            "pytorch_version",
+            "ram_free",
+            "ram_total",
+            "required_frontend_version",
+            "required_templates_version"
+          ]
+        },
+        "smi_after": {
+          "used_mb": 5567,
+          "free_mb": 2215,
+          "temp_c": 75,
+          "util": 23
+        },
+        "b_first_admission_read_received": 1796339517.2356677,
+        "b_first_admission_read_released": 1796339518.0762272,
+        "eviction_confirmed_before_release": true,
+        "job_a_receipt_existed": true
+      },
+      "S2_warm_control": {
+        "proc_exe": "/rc/AvatarV2",
+        "sampler": {
+          "n": 189,
+          "peak_used_mb": 7430,
+          "min_free_mb": 351,
+          "peak_temp_c": 88,
+          "min_ram_avail_mb": 30170
+        },
+        "jobs": [
+          {
+            "id": "bce86b1772",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "error_category": "",
+            "seconds": 177.92418098449707,
+            "admission": [
+              {
+                "reason": "pre-comfy-headroom",
+                "admission_mode": "verified_warm_reuse",
+                "model_id": "flux2_9b",
+                "telemetry_status": "complete",
+                "free_mb": 2118,
+                "used_mb": 5663,
+                "total_mb": 8188,
+                "required_free_mb": 1280,
+                "workload_base_mb": 1024,
+                "safety_margin_mb": 256,
+                "ollama_status": "online",
+                "ollama_vram_mb": 0,
+                "renderer_warm_model": "flux2_9b",
+                "admitted": true,
+                "detail": "Verified 2118 MiB free VRAM >= 1280 MiB required for verified_warm_reuse (flux2_9b)."
+              }
+            ],
+            "memory_event_reasons": [
+              "pre-render:low_memory \u00b7 keep image models",
+              "pre-comfy-headroom",
+              "post-render:done \u00b7 keep image models"
+            ],
+            "vlm_events": [],
+            "graph": {
+              "echoed_graph_verified": true,
+              "submitted_graph_sha256": "48e2354e0a326f757b2f98168fd1c6b2b2f0ac7060b5beeb8a0c8b2ff7abeb83",
+              "echoed_graph_sha256": "48e2354e0a326f757b2f98168fd1c6b2b2f0ac7060b5beeb8a0c8b2ff7abeb83",
+              "prompt_id": "28647d65-8071-4c17-9743-72693d1ec68d",
+              "endpoint": "http://127.0.0.1:18189"
+            },
+            "resolved_graph_sha256": "48e2354e0a326f757b2f98168fd1c6b2b2f0ac7060b5beeb8a0c8b2ff7abeb83",
+            "effective_contract": {
+              "media_kind": "image",
+              "width": 1024,
+              "height": 1024,
+              "frames": 1,
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "steps": 28,
+              "cfg": 3.5,
+              "seed": 926561519
+            },
+            "observed_media": [
+              {
+                "kind": "image",
+                "width": 1024,
+                "height": 1024,
+                "frames": 1,
+                "format": "PNG",
+                "path": "/home/test/.avatar_v2/runs/outputs/bce86b1772/forge_studio-forge_00002_.png",
+                "exists": true,
+                "size_bytes": 1029833,
+                "sha256": "8969afcd2fb176506f97f51a44ae37f060caa4a1d938071d1c98a95ef88f065c"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "forge_studio-forge_00002_.png",
+                "exists": true,
+                "sha256": "8969afcd2fb176506f97f51a44ae37f060caa4a1d938071d1c98a95ef88f065c",
+                "bytes": 1029833,
+                "size": [
+                  1024,
+                  1024
+                ],
+                "frames": 1,
+                "fmt": "PNG"
+              }
+            ],
+            "inspection": {
+              "ui_status_label": "Some requirements uncertain",
+              "overall_decision": "warn",
+              "inspector_model": "",
+              "execution_mode": "cpu_deterministic_only",
+              "vram_released_verified": null,
+              "elapsed_ms": null,
+              "limitations": []
+            },
+            "criteria": [
+              [
+                "req_1_spatial_relationships",
+                "uncertain",
+                "deterministic"
+              ]
+            ]
+          },
+          {
+            "id": "28dbad45a3",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "error_category": "",
+            "seconds": 204.99685287475586,
+            "admission": [
+              {
+                "reason": "pre-comfy-headroom",
+                "admission_mode": "cold_load",
+                "model_id": "flux2_9b",
+                "telemetry_status": "complete",
+                "free_mb": 5868,
+                "used_mb": 1914,
+                "total_mb": 8188,
+                "required_free_mb": 5632,
+                "workload_base_mb": 5120,
+                "safety_margin_mb": 512,
+                "ollama_status": "online",
+                "ollama_vram_mb": 0,
+                "renderer_warm_model": null,
+                "admitted": true,
+                "detail": "Verified 5868 MiB free VRAM >= 5632 MiB required for cold_load (flux2_9b)."
+              }
+            ],
+            "memory_event_reasons": [
+              "pre-render:low_memory \u00b7 keep image models",
+              "pre-comfy-headroom",
+              "post-render:done \u00b7 keep image models"
+            ],
+            "vlm_events": [],
+            "graph": {
+              "echoed_graph_verified": true,
+              "submitted_graph_sha256": "2fa0fb2a77508f094fc87c4697c2b1020eeff1748f0e9a96b7a05a4c44638324",
+              "echoed_graph_sha256": "2fa0fb2a77508f094fc87c4697c2b1020eeff1748f0e9a96b7a05a4c44638324",
+              "prompt_id": "41871bd1-d51e-437d-8909-4d722cfc36ff",
+              "endpoint": "http://127.0.0.1:18189"
+            },
+            "resolved_graph_sha256": "2fa0fb2a77508f094fc87c4697c2b1020eeff1748f0e9a96b7a05a4c44638324",
+            "effective_contract": {
+              "media_kind": "image",
+              "width": 1024,
+              "height": 1024,
+              "frames": 1,
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "steps": 28,
+              "cfg": 3.5,
+              "seed": 1602615484
+            },
+            "observed_media": [
+              {
+                "kind": "image",
+                "width": 1024,
+                "height": 1024,
+                "frames": 1,
+                "format": "PNG",
+                "path": "/home/test/.avatar_v2/runs/outputs/28dbad45a3/forge_studio-forge_00001_.png",
+                "exists": true,
+                "size_bytes": 1003567,
+                "sha256": "523e369562cea7883475baf9e8ac1d3214dc9275cea48aa4484f078d3d9a3356"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "forge_studio-forge_00001_.png",
+                "exists": true,
+                "sha256": "523e369562cea7883475baf9e8ac1d3214dc9275cea48aa4484f078d3d9a3356",
+                "bytes": 1003567,
+                "size": [
+                  1024,
+                  1024
+                ],
+                "frames": 1,
+                "fmt": "PNG"
+              }
+            ],
+            "inspection": {
+              "ui_status_label": "Some requirements uncertain",
+              "overall_decision": "warn",
+              "inspector_model": "",
+              "execution_mode": "cpu_deterministic_only",
+              "vram_released_verified": null,
+              "elapsed_ms": null,
+              "limitations": []
+            },
+            "criteria": [
+              [
+                "req_1_spatial_relationships",
+                "uncertain",
+                "deterministic"
+              ]
+            ]
+          }
+        ]
+      },
+      "S1_serialized_eviction": {
+        "proc_exe": "/rc/AvatarV2",
+        "sampler": {
+          "n": 189,
+          "peak_used_mb": 7535,
+          "min_free_mb": 247,
+          "peak_temp_c": 89,
+          "min_ram_avail_mb": 26136
+        },
+        "jobs": [
+          {
+            "id": "33bce2d78d",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "error_category": "",
+            "seconds": 191.4753577709198,
+            "admission": [
+              {
+                "reason": "pre-comfy-headroom",
+                "admission_mode": "cold_load",
+                "model_id": "flux2_9b",
+                "telemetry_status": "complete",
+                "free_mb": 6729,
+                "used_mb": 1052,
+                "total_mb": 8188,
+                "required_free_mb": 5632,
+                "workload_base_mb": 5120,
+                "safety_margin_mb": 512,
+                "ollama_status": "online",
+                "ollama_vram_mb": 0,
+                "renderer_warm_model": null,
+                "admitted": true,
+                "detail": "Verified 6729 MiB free VRAM >= 5632 MiB required for cold_load (flux2_9b)."
+              }
+            ],
+            "memory_event_reasons": [
+              "pre-render:low_memory \u00b7 keep image models",
+              "pre-comfy-headroom",
+              "post-render:done \u00b7 keep image models"
+            ],
+            "vlm_events": [],
+            "graph": {
+              "echoed_graph_verified": true,
+              "submitted_graph_sha256": "c777b3a78624c4e36b5ce03663c5f4e2d5ece6fdc60f564866d9392608286dc7",
+              "echoed_graph_sha256": "c777b3a78624c4e36b5ce03663c5f4e2d5ece6fdc60f564866d9392608286dc7",
+              "prompt_id": "82a61f93-db46-4c26-9ffa-200dcce6b821",
+              "endpoint": "http://127.0.0.1:18189"
+            },
+            "resolved_graph_sha256": "c777b3a78624c4e36b5ce03663c5f4e2d5ece6fdc60f564866d9392608286dc7",
+            "effective_contract": {
+              "media_kind": "image",
+              "width": 1024,
+              "height": 1024,
+              "frames": 1,
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "steps": 28,
+              "cfg": 3.5,
+              "seed": 216338562
+            },
+            "observed_media": [
+              {
+                "kind": "image",
+                "width": 1024,
+                "height": 1024,
+                "frames": 1,
+                "format": "PNG",
+                "path": "/home/test/.avatar_v2/runs/outputs/33bce2d78d/forge_studio-forge_00003_.png",
+                "exists": true,
+                "size_bytes": 1206196,
+                "sha256": "ca1b3e74e8fd6c3703a35cb3b32fe2638cd4a334747fa38f627fb0c25f813809"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "forge_studio-forge_00003_.png",
+                "exists": true,
+                "sha256": "ca1b3e74e8fd6c3703a35cb3b32fe2638cd4a334747fa38f627fb0c25f813809",
+                "bytes": 1206196,
+                "size": [
+                  1024,
+                  1024
+                ],
+                "frames": 1,
+                "fmt": "PNG"
+              }
+            ],
+            "inspection": {
+              "ui_status_label": "Some requirements uncertain",
+              "overall_decision": "warn",
+              "inspector_model": "",
+              "execution_mode": "cpu_deterministic_only",
+              "vram_released_verified": null,
+              "elapsed_ms": null,
+              "limitations": []
+            },
+            "criteria": [
+              [
+                "req_1_spatial_relationships",
+                "uncertain",
+                "deterministic"
+              ]
+            ]
+          },
+          {
+            "id": "9877b4f7c3",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "error_category": "",
+            "seconds": 191.60341024398804,
+            "admission": [
+              {
+                "reason": "pre-comfy-headroom",
+                "admission_mode": "cold_load",
+                "model_id": "flux2_9b",
+                "telemetry_status": "complete",
+                "free_mb": 6535,
+                "used_mb": 1247,
+                "total_mb": 8188,
+                "required_free_mb": 5632,
+                "workload_base_mb": 5120,
+                "safety_margin_mb": 512,
+                "ollama_status": "online",
+                "ollama_vram_mb": 0,
+                "renderer_warm_model": null,
+                "admitted": true,
+                "detail": "Verified 6535 MiB free VRAM >= 5632 MiB required for cold_load (flux2_9b)."
+              }
+            ],
+            "memory_event_reasons": [
+              "pre-render:low_memory \u00b7 keep image models",
+              "pre-render:low_memory \u00b7 keep image models \u00b7 cold-load-reclaim",
+              "pre-comfy-headroom",
+              "post-render:done \u00b7 keep image models"
+            ],
+            "vlm_events": [],
+            "graph": {
+              "echoed_graph_verified": true,
+              "submitted_graph_sha256": "f6bb2db43e30415aedf09d77ed70a33cf89d16eef0a4e345bcacdc39a49b7071",
+              "echoed_graph_sha256": "f6bb2db43e30415aedf09d77ed70a33cf89d16eef0a4e345bcacdc39a49b7071",
+              "prompt_id": "868507e8-b092-4123-ada4-b1660f62dcf5",
+              "endpoint": "http://127.0.0.1:18189"
+            },
+            "resolved_graph_sha256": "f6bb2db43e30415aedf09d77ed70a33cf89d16eef0a4e345bcacdc39a49b7071",
+            "effective_contract": {
+              "media_kind": "image",
+              "width": 1024,
+              "height": 1024,
+              "frames": 1,
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "steps": 28,
+              "cfg": 3.5,
+              "seed": 1548198918
+            },
+            "observed_media": [
+              {
+                "kind": "image",
+                "width": 1024,
+                "height": 1024,
+                "frames": 1,
+                "format": "PNG",
+                "path": "/home/test/.avatar_v2/runs/outputs/9877b4f7c3/forge_studio-forge_00004_.png",
+                "exists": true,
+                "size_bytes": 1142118,
+                "sha256": "2bbe4da5277494c07ce2a5dbab47eaac58323fd64cadd8258886b44ff068f90d"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "forge_studio-forge_00004_.png",
+                "exists": true,
+                "sha256": "2bbe4da5277494c07ce2a5dbab47eaac58323fd64cadd8258886b44ff068f90d",
+                "bytes": 1142118,
+                "size": [
+                  1024,
+                  1024
+                ],
+                "frames": 1,
+                "fmt": "PNG"
+              }
+            ],
+            "inspection": {
+              "ui_status_label": "Some requirements uncertain",
+              "overall_decision": "warn",
+              "inspector_model": "",
+              "execution_mode": "cpu_deterministic_only",
+              "vram_released_verified": null,
+              "elapsed_ms": null,
+              "limitations": []
+            },
+            "criteria": [
+              [
+                "req_1_spatial_relationships",
+                "uncertain",
+                "deterministic"
+              ]
+            ]
+          }
+        ]
+      },
+      "S3_guided_default_vlm": {
+        "proc_exe": "/rc/AvatarV2",
+        "sampler": {
+          "n": 131,
+          "peak_used_mb": 7726,
+          "min_free_mb": 56,
+          "peak_temp_c": 88,
+          "min_ram_avail_mb": 28258
+        },
+        "jobs": [
+          {
+            "id": "083837911b",
+            "status": "done",
+            "phase": "complete",
+            "error": "",
+            "error_category": "",
+            "seconds": 265.3083758354187,
+            "admission": [
+              {
+                "reason": "pre-comfy-headroom",
+                "admission_mode": "cold_load",
+                "model_id": "flux2_9b",
+                "telemetry_status": "complete",
+                "free_mb": 6813,
+                "used_mb": 968,
+                "total_mb": 8188,
+                "required_free_mb": 5632,
+                "workload_base_mb": 5120,
+                "safety_margin_mb": 512,
+                "ollama_status": "online",
+                "ollama_vram_mb": 0,
+                "renderer_warm_model": null,
+                "admitted": true,
+                "detail": "Verified 6813 MiB free VRAM >= 5632 MiB required for cold_load (flux2_9b)."
+              }
+            ],
+            "memory_event_reasons": [
+              "pre-render:low_memory \u00b7 keep image models",
+              "pre-comfy-headroom",
+              "post-render:done \u00b7 release for sequential VLM QA",
+              "post-vlm-ollama-unload"
+            ],
+            "vlm_events": [
+              {
+                "reason": "post-vlm-ollama-unload",
+                "unload": {
+                  "ok": true,
+                  "model": "qwen3-vl:8b-instruct",
+                  "status_code": 200,
+                  "done": true,
+                  "elapsed_ms": 11.5,
+                  "error": ""
+                },
+                "released": true,
+                "status": "released",
+                "elapsed_ms": 24.9,
+                "polls": 1,
+                "active_vram_models": [],
+                "gpu_used_mb": 1124,
+                "gpu_free_mb": 6658
+              }
+            ],
+            "graph": {
+              "echoed_graph_verified": true,
+              "submitted_graph_sha256": "58a554bee3665e63d05abcb9b21d0f2ee61a55e0428a29584740368da00628a9",
+              "echoed_graph_sha256": "58a554bee3665e63d05abcb9b21d0f2ee61a55e0428a29584740368da00628a9",
+              "prompt_id": "dbe9fad0-cbe5-41c5-9c2b-2a2a324c9ac3",
+              "endpoint": "http://127.0.0.1:18189"
+            },
+            "resolved_graph_sha256": "58a554bee3665e63d05abcb9b21d0f2ee61a55e0428a29584740368da00628a9",
+            "effective_contract": {
+              "media_kind": "image",
+              "width": 1024,
+              "height": 1024,
+              "frames": 1,
+              "model": "flux-2-klein-base-9b-Q4_K_M.gguf",
+              "steps": 28,
+              "cfg": 3.5,
+              "seed": 46248270
+            },
+            "observed_media": [
+              {
+                "kind": "image",
+                "width": 1024,
+                "height": 1024,
+                "frames": 1,
+                "format": "PNG",
+                "path": "/home/test/.avatar_v2/runs/outputs/083837911b/forge_studio-forge_00005_.png",
+                "exists": true,
+                "size_bytes": 1336768,
+                "sha256": "68d5b418a05be245e121bd23ecaee38069436e5b1c568c2611e189be792a1c44"
+              }
+            ],
+            "outputs": [
+              {
+                "name": "forge_studio-forge_00005_.png",
+                "exists": true,
+                "sha256": "68d5b418a05be245e121bd23ecaee38069436e5b1c568c2611e189be792a1c44",
+                "bytes": 1336768,
+                "size": [
+                  1024,
+                  1024
+                ],
+                "frames": 1,
+                "fmt": "PNG"
+              }
+            ],
+            "inspection": {
+              "ui_status_label": "Review recommended",
+              "overall_decision": "warn",
+              "inspector_model": "qwen3-vl:8b-instruct",
+              "execution_mode": "sequential_gpu_vlm",
+              "vram_released_verified": null,
+              "elapsed_ms": null,
+              "limitations": []
+            },
+            "criteria": [
+              [
+                "req_1_spatial_relationships",
+                "passed",
+                "local_vlm"
+              ],
+              [
+                "guided_locked_lighting",
+                "passed",
+                "local_vlm"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "wan_a14b": {
+      "receipt_dir": "gpu.eleWZeUU",
+      "proc_exe": "/rc/AvatarV2",
+      "pre_gpu": {
+        "used_mb": 1043,
+        "free_mb": 6738,
+        "temp_c": 62,
+        "util": 2
+      },
+      "post_all_shutdown_gpu": {
+        "used_mb": 1047,
+        "free_mb": 6734,
+        "temp_c": 71,
+        "util": 14
+      },
+      "final_comfy_alive": false,
+      "starter_sha256_unchanged": true,
+      "sampler": {
+        "n": 140,
+        "peak_used_mb": 7459,
+        "min_free_mb": 323,
+        "peak_temp_c": 88,
+        "min_ram_avail_mb": 21114
+      },
+      "jobs": [
+        {
+          "id": "7525937636",
+          "status": "done",
+          "phase": "complete",
+          "error": "",
+          "error_category": "",
+          "seconds": 279.55,
+          "admission": [
+            {
+              "reason": "pre-comfy-headroom",
+              "admission_mode": "cold_load",
+              "model_id": "wan22_a14b",
+              "telemetry_status": "complete",
+              "free_mb": 6651,
+              "used_mb": 1131,
+              "total_mb": 8188,
+              "required_free_mb": 5632,
+              "workload_base_mb": 5120,
+              "safety_margin_mb": 512,
+              "ollama_status": "online",
+              "ollama_vram_mb": 0,
+              "renderer_warm_model": null,
+              "admitted": true,
+              "detail": "Verified 6651 MiB free VRAM >= 5632 MiB required for cold_load (wan22_a14b)."
+            }
+          ],
+          "cleanup_events": [
+            {
+              "reason": "pre-render:low_memory",
+              "enabled": true,
+              "threshold": 0.85,
+              "forced": true,
+              "unload_models": true,
+              "models_retained": false,
+              "cleanup_requested": true,
+              "cleanup_performed": true,
+              "ownership_denied": false,
+              "error": "",
+              "before": [
+                {
+                  "index": 0,
+                  "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+                  "used_mb": 1043,
+                  "total_mb": 8188,
+                  "usage": 0.12738153395212506
+                }
+              ],
+              "after": [
+                {
+                  "index": 0,
+                  "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+                  "used_mb": 1131,
+                  "total_mb": 8188,
+                  "usage": 0.13812896922325354
+                }
+              ],
+              "after_free_mb": [
+                7057
+              ],
+              "min_after_free_mb": 7057,
+              "required_free_mb": 5632,
+              "sufficient_for_required_mb": true,
+              "released_mb": 0,
+              "effective": false,
+              "telemetry_status": "complete",
+              "vram_released_verified": false
+            },
+            {
+              "reason": "post-render:done \u00b7 release for sequential VLM QA",
+              "enabled": true,
+              "threshold": 0.85,
+              "forced": true,
+              "unload_models": true,
+              "models_retained": false,
+              "cleanup_requested": true,
+              "cleanup_performed": true,
+              "ownership_denied": false,
+              "error": "",
+              "before": [
+                {
+                  "index": 0,
+                  "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+                  "used_mb": 1424,
+                  "total_mb": 8188,
+                  "usage": 0.17391304347826086
+                }
+              ],
+              "after": [
+                {
+                  "index": 0,
+                  "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+                  "used_mb": 1296,
+                  "total_mb": 8188,
+                  "usage": 0.15828041035661944
+                }
+              ],
+              "after_free_mb": [
+                6892
+              ],
+              "min_after_free_mb": 6892,
+              "required_free_mb": null,
+              "sufficient_for_required_mb": null,
+              "released_mb": 128,
+              "effective": true,
+              "telemetry_status": "verified",
+              "vram_released_verified": true
+            }
+          ],
+          "graph": {
+            "echoed_graph_verified": true,
+            "submitted_graph_sha256": "ca845c4bda0730ef748c0118751d64af5f59757a211b1b94f46a2e0aafc55ebb",
+            "echoed_graph_sha256": "ca845c4bda0730ef748c0118751d64af5f59757a211b1b94f46a2e0aafc55ebb",
+            "prompt_id": "5c41e6ec-1087-40f6-8ac5-dab4b5f4198e",
+            "endpoint": "http://127.0.0.1:18189"
+          },
+          "effective_contract": {
+            "media_kind": "video",
+            "width": 832,
+            "height": 480,
+            "frames": 81,
+            "model": "Wan2.2-I2V-A14B-HighNoise-Q4_K_S.gguf",
+            "steps": 4,
+            "cfg": 1.0,
+            "seed": 46685811
+          },
+          "observed_media": [
+            {
+              "kind": "video",
+              "duration_s": 5.0625,
+              "format": "mov,mp4,m4a,3gp,3g2,mj2",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "fps": 16.0,
+              "path": "/home/test/.avatar_v2/runs/outputs/7525937636/scene_7525937636.mp4",
+              "exists": true,
+              "size_bytes": 530414,
+              "sha256": "87545d8df3c3cfdaeffd0d1c86f02b30e95ba39f79dd7dbed85e8052bc445370"
+            },
+            {
+              "kind": "video",
+              "duration_s": 5.0625,
+              "format": "mov,mp4,m4a,3gp,3g2,mj2",
+              "width": 832,
+              "height": 480,
+              "frames": 81,
+              "fps": 16.0,
+              "path": "/home/test/.avatar_v2/runs/outputs/7525937636/studio_forge_scene_studio-forge_00001_.mp4",
+              "exists": true,
+              "size_bytes": 550952,
+              "sha256": "1f39d4e5a4648738965e2d5a59ab52b324fabc2b0a30431329c3030bdebb6f77"
+            }
+          ],
+          "outputs": [
+            {
+              "name": "scene_7525937636.mp4",
+              "exists": true,
+              "sha256": "87545d8df3c3cfdaeffd0d1c86f02b30e95ba39f79dd7dbed85e8052bc445370",
+              "bytes": 530414,
+              "probe": {
+                "programs": [],
+                "stream_groups": [],
+                "streams": [
+                  {
+                    "width": 832,
+                    "height": 480,
+                    "r_frame_rate": "16/1",
+                    "nb_read_frames": "81"
+                  }
+                ],
+                "format": {
+                  "duration": "5.062500"
+                }
+              },
+              "ffmpeg_decode_rc": 0,
+              "decode_stderr": ""
+            },
+            {
+              "name": "studio_forge_scene_studio-forge_00001_.mp4",
+              "exists": true,
+              "sha256": "1f39d4e5a4648738965e2d5a59ab52b324fabc2b0a30431329c3030bdebb6f77",
+              "bytes": 550952,
+              "probe": {
+                "programs": [],
+                "stream_groups": [],
+                "streams": [
+                  {
+                    "width": 832,
+                    "height": 480,
+                    "r_frame_rate": "16/1",
+                    "nb_read_frames": "81"
+                  }
+                ],
+                "format": {
+                  "duration": "5.062500"
+                }
+              },
+              "ffmpeg_decode_rc": 0,
+              "decode_stderr": ""
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "preservation_trees": {
+    "prod": {
+      "entries": 42705,
+      "sha256": "c2d2da88e9324ea552cbec539e901ce3219050ff115c37341c193e26d6c876fc"
+    },
+    "rc8": {
+      "entries": 42720,
+      "sha256": "ac60e8ba4d8e299d31e9f7351beae18063962f2391f9519613f6c2ea9a6812e2"
+    },
+    "rc9": {
+      "entries": 42720,
+      "sha256": "6aed209cf75d1d2b81dccb45159e55ff985319bf41e18c4f9bd3a096ea471d42"
+    },
+    "final": {
+      "entries": 42720,
+      "sha256": "48fc836bbc8462acf87a06da8d305242d6b88660973f984f692373c2bf8895f0"
+    },
+    "new_r1_f600cb8": {
+      "entries": 42720,
+      "sha256": "7f4a04e9de001061c3634b6a8efdeb3afefcefb96af8fee5b9453e55d59017d7"
+    }
+  }
+}
