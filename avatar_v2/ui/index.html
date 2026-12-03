@@ -517,8 +517,9 @@ async function settleSubmission(sid,s){
     pendingSet(sid,{receipt:s.receipt});let c=null;
     for(let i=0;i<4&&!c;i++){try{c=await window.pywebview.api.confirm_submission(sid,s.receipt)}catch(e){await pause(400)}}
     if(c&&c.state)s=c;
+    else s={...s,state:'confirmation_unverified',confirmation_lost:true};
   }
-  if(s&&SETTLED.includes(s.state))pendingSet(sid,null);
+  if(s&&(SETTLED.includes(s.state)||s.state==='invalid_receipt'))pendingSet(sid,null);
   return s||{submission_id:sid,state:'indeterminate',job_ids:[],held_ids:[]};
 }
 async function submitWork(send,payload,label){
@@ -529,13 +530,18 @@ async function submitWork(send,payload,label){
   try{r.submission=await settleSubmission(sid,r.submission)}finally{liveSubmissions.delete(sid)}
   return r;
 }
-function submissionQueued(r){return ((r&&r.submission&&r.submission.job_ids)||[]).length}
+function submissionQueued(r){const s=r&&r.submission;return (s&&s.state==='accepted'&&Array.isArray(s.job_ids))?s.job_ids.length:0}
 function submissionHeldText(r){const s=(r&&r.submission)||{},n=(s.held_ids||[]).length;
+  if(s.state==='confirmation_unverified'||s.state==='awaiting_receipt')return 'Confirmation reply was lost. This request may already be running or waiting for confirmation; check the queue and Needs attention before retrying.';
   if(s.state==='indeterminate')return 'The app could not confirm what happened to this request. It may already be running; check the queue and Needs attention before retrying.';
+  if(s.state==='invalid_receipt'||(s.ok===false&&!SETTLED.includes(s.state)))return s.error||'Confirmation could not be verified. Check the queue and Needs attention before retrying.';
   if(r&&r.replayed&&s.state==='abandoned')return 'This request never reached the app, so nothing was queued. Try again.';
-  return n?`${n} job${n===1?' needs':'s need'} attention. See Needs attention for status and cancellation.`:''}
+  const notes=[];
+  if(s.state==='accepted'&&s.activation_recorded===false)notes.push('Accepted in this session, but durable restart activation could not be verified; if the app closes before it starts, it will wait in Needs attention.');
+  if(n)notes.push(`${n} job${n===1?' needs':'s need'} attention. See Needs attention for status and cancellation.`);
+  return notes.join(' ')}
 async function retryConfirms(){const p=pendingLoad();for(const [sid,rec] of Object.entries(p)){if(liveSubmissions.has(sid)||!rec||!rec.receipt)continue;
-  try{const c=await window.pywebview.api.confirm_submission(sid,rec.receipt);if(c&&SETTLED.includes(c.state))pendingSet(sid,null)}catch(e){}}}
+  try{const c=await window.pywebview.api.confirm_submission(sid,rec.receipt);if(c&&(SETTLED.includes(c.state)||c.state==='invalid_receipt'))pendingSet(sid,null)}catch(e){}}}
 async function reconcileSubmissions(){
   const p=pendingLoad(),claimed=Object.keys(p);let r;
   try{r=await window.pywebview.api.reconcile_submissions(claimed)}catch(e){return}

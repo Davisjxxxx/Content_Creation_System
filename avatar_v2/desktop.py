@@ -857,7 +857,8 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         return self.queue.confirm_submission(submission_id, receipt)
 
     def submission_status(self, submission_id: str) -> dict[str, Any]:
-        return {"ok": True, **self.queue.submission_status(submission_id, finalize=True)}
+        status = self.queue.submission_status(submission_id, finalize=True)
+        return {"ok": status.get("state") != "invalid", **status}
 
     def reconcile_submissions(self, claimed: list[str] | None = None) -> dict[str, Any]:
         return self.queue.reconcile_submissions(claimed or [])

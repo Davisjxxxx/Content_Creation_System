@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import inspect
 import json
 import os
@@ -76,6 +77,8 @@ RECOVERY_HOLD_CATEGORIES = {
 }
 # A page submission identity (uuid4 hex) chosen by the app window before it sends a request.
 SUBMISSION_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
+# Cryptographically bound confirmation receipt: r1.<submission_id>.<batch_digest>.<nonce>.<mac>
+RECEIPT_PATTERN = re.compile(r"^r1\.([0-9a-f]{32})\.([0-9a-f]{32})\.([0-9a-f]{32})\.([0-9a-f]{64})$")
 NOT_ACTIVATED_ON_RESTORE = (
     "Not started: the app closed before this request was confirmed, so it will not run automatically. "
     "Cancel it, then make it again if you still want it."
@@ -469,8 +472,10 @@ class RenderQueue:
         self.resource_planner = ResourcePlanner()
         # Two-phase page admission (F10 / R-1). A batch submitted from the app window is accepted and
         # sealed, but it is not executable (now or after a restart) until the window confirms it
-        # received the accepted result. token -> {"submission_id", "ids", "receipt", "accepted_at"}.
+        # received the accepted result. token -> {"submission_id", "ids", "nonce", "accepted_at"}.
         self._awaiting_receipt: dict[str, dict[str, Any]] = {}
+        # submission_id -> {"receipt_hash", "batch_digest", "tokens", "job_ids", "activation_recorded"}
+        self._confirmed_receipts: dict[str, dict[str, Any]] = {}
         # submission_id -> {"tokens": {token: {"ids": [...], "state": ...}}}: idempotent replay this session.
         self._submissions: dict[str, dict[str, Any]] = {}
         self._inflight_submissions: set[str] = set()
@@ -589,11 +594,12 @@ class RenderQueue:
                 # (confirm_submission) before the batch is activated. Until then the worker skips it,
                 # and a restart holds it, because the activation row does not exist.
                 record = self._submissions.setdefault(submission_id, {"tokens": {}})
+                # One secret nonce per submission; the receipt itself binds submission_id + batch_digest + nonce + MAC.
+                nonce = record.setdefault("receipt_nonce", secrets.token_hex(16))
                 self._awaiting_receipt[token] = {
                     "submission_id": submission_id,
                     "ids": list(ids),
-                    # One receipt per submission: a request that queues several batches is confirmed once.
-                    "receipt": record.setdefault("receipt", secrets.token_hex(16)),
+                    "nonce": nonce,
                     "accepted_at": time.time(),
                 }
                 self._note_submission(submission_id, token, ids, "awaiting_receipt")
@@ -617,6 +623,155 @@ class RenderQueue:
     def valid_submission_id(submission_id: Any) -> str | None:
         value = submission_id if isinstance(submission_id, str) else ""
         return value if SUBMISSION_ID_PATTERN.fullmatch(value) else None
+
+    @staticmethod
+    def _receipt_batch_digest(submission_id: str, tokens: list[str], job_ids: list[str]) -> str:
+        canonical = json.dumps(
+            {"job_ids": sorted(set(job_ids)), "submission_id": submission_id, "tokens": sorted(set(tokens))},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        return hashlib.sha256(canonical).hexdigest()[:32]
+
+    @staticmethod
+    def _receipt_mac(submission_id: str, batch_digest: str, nonce: str) -> str:
+        return hashlib.sha256(f"r1-confirm-v1|{submission_id}|{batch_digest}|{nonce}".encode("utf-8")).hexdigest()
+
+    @classmethod
+    def _build_receipt(cls, submission_id: str, tokens: list[str], job_ids: list[str], nonce: str) -> tuple[str, str]:
+        batch_digest = cls._receipt_batch_digest(submission_id, tokens, job_ids)
+        mac = cls._receipt_mac(submission_id, batch_digest, nonce)
+        return f"r1.{submission_id}.{batch_digest}.{nonce}.{mac}", batch_digest
+
+    @classmethod
+    def _parse_receipt(cls, receipt: Any) -> tuple[str, str, str, str] | None:
+        if not isinstance(receipt, str):
+            return None
+        match = RECEIPT_PATTERN.fullmatch(receipt)
+        if not match:
+            return None
+        receipt_sid, batch_digest, nonce, mac = match.groups()
+        expected_mac = cls._receipt_mac(receipt_sid, batch_digest, nonce)
+        if not secrets.compare_digest(mac, expected_mac):
+            return None
+        return receipt_sid, batch_digest, nonce, mac
+
+    @staticmethod
+    def _receipt_hash(receipt: str) -> str:
+        return hashlib.sha256(receipt.encode("utf-8")).hexdigest()
+
+    def _awaiting_receipt_binding(self, submission_id: str) -> tuple[list[str], list[str], str, str] | None:
+        tokens: list[str] = []
+        job_ids: list[str] = []
+        nonce: str | None = None
+        for token, rec in self._awaiting_receipt.items():
+            if rec["submission_id"] == submission_id:
+                tokens.append(token)
+                job_ids.extend(rec["ids"])
+                if nonce is None:
+                    nonce = rec["nonce"]
+        if not tokens or not nonce:
+            return None
+        receipt, batch_digest = self._build_receipt(submission_id, tokens, job_ids, nonce)
+        return tokens, job_ids, receipt, batch_digest
+
+    @staticmethod
+    def _confirm_failure(
+        submission_id: str,
+        *,
+        code: str,
+        error: str,
+        summary: dict[str, Any] | None = None,
+        state: str | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "ok": False,
+            "code": code,
+            "error": error,
+            "submission_id": submission_id,
+        }
+        if summary is not None:
+            for key, value in summary.items():
+                if key != "receipt":
+                    payload[key] = value
+        if state is not None:
+            payload["state"] = state
+        payload.setdefault("job_ids", [])
+        payload.setdefault("held_ids", [])
+        return payload
+
+    def _read_durable_confirmation(self, submission_id: str) -> dict[str, Any] | None:
+        database = self.work_dir / "admissions.sqlite3"
+        try:
+            database.stat()
+        except FileNotFoundError:
+            return None
+        with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            table = db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='submission_confirmations'"
+            ).fetchone()
+            if not table:
+                return None
+            row = db.execute(
+                "SELECT receipt_hash, batch_digest, tokens_json, job_ids_json, state, confirmed_at "
+                "FROM submission_confirmations WHERE submission_id=?",
+                (submission_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            tokens = json.loads(str(row[2]))
+            job_ids = json.loads(str(row[3]))
+            if not isinstance(tokens, list) or not isinstance(job_ids, list):
+                raise ValueError("Corrupt submission_confirmations record")
+            return {
+                "receipt_hash": str(row[0]),
+                "batch_digest": str(row[1]),
+                "tokens": [str(t) for t in tokens],
+                "job_ids": [str(j) for j in job_ids],
+                "state": str(row[4]),
+                "confirmed_at": float(row[5] or 0.0),
+            }
+
+    def _activate_submission_batches(
+        self,
+        submission_id: str,
+        tokens: list[str],
+        job_ids: list[str],
+        receipt_hash: str,
+        batch_digest: str,
+        *,
+        source: str = "client_receipt",
+    ) -> bool:
+        now = time.time()
+        sorted_tokens = sorted(set(tokens))
+        sorted_ids = sorted(set(job_ids))
+        try:
+            with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
+                self._ensure_admission_schema(db)
+                for token in sorted_tokens:
+                    db.execute(
+                        "INSERT OR IGNORE INTO dispatch_activations (token, activated_at, source) VALUES (?, ?, ?)",
+                        (token, now, source),
+                    )
+                db.execute(
+                    "INSERT OR REPLACE INTO submission_confirmations "
+                    "(submission_id, receipt_hash, batch_digest, tokens_json, job_ids_json, state, confirmed_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, 'confirmed', ?, ?)",
+                    (submission_id, receipt_hash, batch_digest, json.dumps(sorted_tokens), json.dumps(sorted_ids), now, now),
+                )
+            return True
+        except (sqlite3.Error, OSError):
+            try:
+                durable = self._read_durable_confirmation(submission_id)
+                return (
+                    all(self._is_batch_activated(token) for token in sorted_tokens)
+                    and durable is not None
+                    and durable.get("state") == "confirmed"
+                    and secrets.compare_digest(str(durable.get("receipt_hash") or ""), receipt_hash)
+                    and secrets.compare_digest(str(durable.get("batch_digest") or ""), batch_digest)
+                )
+            except (sqlite3.Error, OSError, ValueError):
+                return False
 
     def _current_submission(self) -> str | None:
         ctx = getattr(self, "_submission_ctx", None)
@@ -722,6 +877,10 @@ class RenderQueue:
         states = [rows.get(job_id, ("", 0)) for job_id in ids]
         if any(state == "terminal_completed" for state, _hold in states):
             return "accepted"
+        if states and not any(hold for _state, hold in states) and all(
+            state in {"terminal_completed", "terminal_failed"} for state, _hold in states
+        ):
+            return "accepted"
         if states and all(state == "terminal_cancelled" for state, _hold in states):
             return "cancelled"
         if any(hold or state != "dispatch_authorized" for state, hold in states):
@@ -743,11 +902,14 @@ class RenderQueue:
             states.append(state)
             if state == "awaiting_receipt":
                 awaiting.extend(entry["ids"])
-                receipt = self._awaiting_receipt[token]["receipt"]
             elif state == "accepted":
                 accepted.extend(entry["ids"])
             elif state == "held":
                 held.extend(entry["ids"])
+        if awaiting:
+            binding = self._awaiting_receipt_binding(submission_id)
+            if binding is not None:
+                receipt = binding[2]
         if "awaiting_receipt" in states:
             overall = "awaiting_receipt"
         elif "accepted" in states:
@@ -811,32 +973,219 @@ class RenderQueue:
     def confirm_submission(self, submission_id: Any, receipt: Any = None) -> dict[str, Any]:
         """The app window received the accepted result: activate those batches (F10 two-phase).
 
-        The window proves receipt by echoing the one-time ``receipt`` that only the accepted result
-        (or a later status read) carried. Held, rejected or unknown submissions are never activated.
+        Every confirmation is cryptographically bound to the original submission identity, the exact
+        batch set, the authorized receipt, persisted confirmation state, and the current valid
+        authorization lifecycle. Repeated identical valid confirmations are idempotent (including
+        after restart); malformed, modified, wrong-batch, stale or revoked confirmations always fail.
         """
         sid = self.valid_submission_id(submission_id)
         if sid is None:
-            return {"ok": False, "error": "Invalid submission ID", "submission_id": None, "state": "invalid"}
+            return {
+                "ok": False,
+                "code": "invalid_submission_id",
+                "error": "Invalid submission ID",
+                "submission_id": None,
+                "state": "invalid",
+            }
         with self._admission_writer():
-            tokens = [t for t, rec in self._awaiting_receipt.items() if rec["submission_id"] == sid]
-            if tokens and any(not secrets.compare_digest(str(receipt or ""), self._awaiting_receipt[t]["receipt"])
-                              for t in tokens):
-                return {"ok": False, "error": "This confirmation does not match the accepted result.",
-                        **self._submission_summary(sid)}
-            recorded = []
-            for token in tokens:
-                recorded.append(self._activate_batch(token, source="client_receipt"))
-                self._awaiting_receipt.pop(token, None)
-                entry = (self._submissions.get(sid) or {"tokens": {}})["tokens"].get(token)
-                if entry is not None:
-                    entry["state"] = "accepted"
+            binding = self._awaiting_receipt_binding(sid)
+            if binding is not None:
+                tokens, job_ids, expected_receipt, expected_digest = binding
+                parsed = self._parse_receipt(receipt)
+                if parsed is None:
+                    return self._confirm_failure(
+                        sid,
+                        code="malformed_receipt",
+                        error="Malformed confirmation receipt.",
+                        summary=self._submission_summary(sid),
+                    )
+                receipt_sid, receipt_digest, _nonce, _mac = parsed
+                if not secrets.compare_digest(receipt_sid, sid):
+                    return self._confirm_failure(
+                        sid,
+                        code="wrong_submission",
+                        error="This confirmation belongs to a different submission.",
+                        summary=self._submission_summary(sid),
+                    )
+                if not secrets.compare_digest(receipt_digest, expected_digest):
+                    return self._confirm_failure(
+                        sid,
+                        code="wrong_batch",
+                        error="This confirmation does not match the accepted batch.",
+                        summary=self._submission_summary(sid),
+                    )
+                if not secrets.compare_digest(receipt, expected_receipt):
+                    return self._confirm_failure(
+                        sid,
+                        code="receipt_mismatch",
+                        error="This confirmation does not match the accepted result.",
+                        summary=self._submission_summary(sid),
+                    )
+                by_id = {item.id: item for item in self._items}
+                if any(
+                    (by_id.get(jid) is None or by_id[jid].status != "queued" or self._is_hold(by_id[jid]))
+                    for jid in job_ids
+                ):
+                    for token in tokens:
+                        self._awaiting_receipt.pop(token, None)
+                    return self._confirm_failure(
+                        sid,
+                        code="confirmation_revoked",
+                        error="This submission is no longer eligible for confirmation.",
+                        summary=self._submission_summary(sid),
+                    )
+                receipt_hash = self._receipt_hash(receipt)
+                activation_recorded = self._activate_submission_batches(
+                    sid, tokens, job_ids, receipt_hash, expected_digest, source="client_receipt"
+                )
+                for token in tokens:
+                    self._awaiting_receipt.pop(token, None)
+                    entry = (self._submissions.get(sid) or {"tokens": {}})["tokens"].get(token)
+                    if entry is not None:
+                        entry["state"] = "accepted"
+                self._confirmed_receipts[sid] = {
+                    "receipt_hash": receipt_hash,
+                    "batch_digest": expected_digest,
+                    "tokens": sorted(set(tokens)),
+                    "job_ids": sorted(set(job_ids)),
+                    "activation_recorded": activation_recorded,
+                }
+                status = self.submission_status(sid)
+                self._wake.set()
+                return {"ok": True, **status, "activation_recorded": activation_recorded}
+
             status = self.submission_status(sid)
-        if tokens:
-            self._wake.set()
-        result = {"ok": True, **status}
-        if tokens:
-            result["activation_recorded"] = all(recorded)
-        return result
+            state = status.get("state")
+            if state in {"held", "cancelled", "rejected", "abandoned", "unknown", "in_progress", "indeterminate"}:
+                code = "confirmation_revoked" if state in {"held", "cancelled"} else "confirmation_stale"
+                return self._confirm_failure(
+                    sid,
+                    code=code,
+                    error=f"Submission cannot be confirmed in state '{state}'.",
+                    summary=status,
+                )
+
+            parsed = self._parse_receipt(receipt)
+            if parsed is None:
+                return self._confirm_failure(
+                    sid,
+                    code="malformed_receipt",
+                    error="Malformed confirmation receipt.",
+                    state="invalid_receipt",
+                )
+            receipt_sid, receipt_digest, _nonce, _mac = parsed
+            if not secrets.compare_digest(receipt_sid, sid):
+                return self._confirm_failure(
+                    sid,
+                    code="wrong_submission",
+                    error="This confirmation belongs to a different submission.",
+                    state="invalid_receipt",
+                )
+
+            try:
+                durable_rec = self._read_durable_confirmation(sid)
+                db_readable = True
+            except (sqlite3.Error, OSError, ValueError):
+                durable_rec = None
+                db_readable = False
+
+            mem_rec = self._confirmed_receipts.get(sid)
+            if db_readable and durable_rec is not None:
+                if durable_rec.get("state") != "confirmed":
+                    return self._confirm_failure(
+                        sid,
+                        code="confirmation_revoked",
+                        error="This confirmation has been revoked.",
+                        state="invalid_receipt",
+                    )
+                expected_rec = durable_rec
+            elif mem_rec is not None and not mem_rec.get("activation_recorded"):
+                expected_rec = mem_rec
+            elif not db_readable:
+                return self._confirm_failure(
+                    sid,
+                    code="confirmation_unverifiable",
+                    error="Persisted confirmation state could not be verified.",
+                    state="indeterminate",
+                )
+            else:
+                return self._confirm_failure(
+                    sid,
+                    code="confirmation_stale",
+                    error="No persisted confirmation record exists for this submission.",
+                    state="invalid_receipt",
+                )
+
+            if not secrets.compare_digest(receipt_digest, str(expected_rec["batch_digest"])):
+                return self._confirm_failure(
+                    sid,
+                    code="wrong_batch",
+                    error="This confirmation does not match the confirmed batch.",
+                    state="invalid_receipt",
+                )
+            if not secrets.compare_digest(self._receipt_hash(receipt), str(expected_rec["receipt_hash"])):
+                return self._confirm_failure(
+                    sid,
+                    code="receipt_mismatch",
+                    error="This confirmation does not match the original receipt.",
+                    state="invalid_receipt",
+                )
+
+            rec_tokens = list(expected_rec["tokens"])
+            rec_job_ids = list(expected_rec["job_ids"])
+            if not secrets.compare_digest(self._receipt_batch_digest(sid, rec_tokens, rec_job_ids), receipt_digest):
+                return self._confirm_failure(
+                    sid,
+                    code="wrong_batch",
+                    error="Persisted batch binding does not match this confirmation.",
+                    state="invalid_receipt",
+                )
+
+            if db_readable and durable_rec is not None:
+                durable_tokens = self._durable_submission_tokens(sid)
+                if durable_tokens is None or not set(rec_tokens).issubset(set(durable_tokens)):
+                    return self._confirm_failure(
+                        sid,
+                        code="wrong_batch",
+                        error="Confirmed batch is not bound to this submission.",
+                        state="invalid_receipt",
+                    )
+                try:
+                    admitted_ids: set[str] = set()
+                    for tok in rec_tokens:
+                        tok_members = sorted(self._admission_members(tok))
+                        admitted_ids.update(tok_members)
+                        if self._durable_token_state(tok, tok_members) != "accepted":
+                            return self._confirm_failure(
+                                sid,
+                                code="confirmation_revoked",
+                                error="Authorization lifecycle for this batch is no longer active.",
+                                state="invalid_receipt",
+                            )
+                except (sqlite3.Error, OSError, ValueError):
+                    return self._confirm_failure(
+                        sid,
+                        code="confirmation_unverifiable",
+                        error="Persisted batch membership could not be verified.",
+                        state="indeterminate",
+                    )
+                if admitted_ids != set(rec_job_ids):
+                    return self._confirm_failure(
+                        sid,
+                        code="wrong_batch",
+                        error="Confirmed job IDs do not match persisted admission members.",
+                        state="invalid_receipt",
+                    )
+                activation_recorded = True
+            else:
+                activation_recorded = False
+
+            return {
+                "ok": True,
+                **status,
+                "idempotent": True,
+                "activation_recorded": activation_recorded,
+            }
 
     def reconcile_submissions(self, claimed: Any) -> dict[str, Any]:
         """Called when the app window (re)loads with the submission identities it is still waiting on.
@@ -910,6 +1259,18 @@ class RenderQueue:
             "token TEXT NOT NULL, "
             "created_at REAL NOT NULL DEFAULT 0, "
             "PRIMARY KEY (submission_id, token))"
+        )
+        # Durable confirmation receipts bound to submission identity, batch digest, and lifecycle state.
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS submission_confirmations ("
+            "submission_id TEXT PRIMARY KEY, "
+            "receipt_hash TEXT NOT NULL, "
+            "batch_digest TEXT NOT NULL, "
+            "tokens_json TEXT NOT NULL, "
+            "job_ids_json TEXT NOT NULL, "
+            "state TEXT NOT NULL, "
+            "confirmed_at REAL NOT NULL DEFAULT 0, "
+            "updated_at REAL NOT NULL DEFAULT 0)"
         )
         db.execute(
             "CREATE TABLE IF NOT EXISTS admission_records ("
@@ -988,17 +1349,38 @@ class RenderQueue:
             with closing(sqlite3.connect(self.work_dir / "admissions.sqlite3")) as db, db:
                 self._ensure_admission_schema(db)
                 if revoke_auth:
+                    revoked_tokens: list[str] = []
                     if token:
                         db.execute("DELETE FROM dispatch_authorizations WHERE token=?", (token,))
                         db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (token,))
                         db.execute("DELETE FROM dispatch_activations WHERE token=?", (token,))
+                        revoked_tokens.append(token)
                     elif ids:
                         db.executemany("DELETE FROM dispatch_authorizations WHERE job=?", ((jid,) for jid in ids))
                         for jid in ids:
                             row = db.execute("SELECT token FROM admissions WHERE job=?", (jid,)).fetchone()
                             if row is not None:
-                                db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (str(row[0]),))
-                                db.execute("DELETE FROM dispatch_activations WHERE token=?", (str(row[0]),))
+                                tok_str = str(row[0])
+                                db.execute("DELETE FROM dispatch_sealed_batches WHERE token=?", (tok_str,))
+                                db.execute("DELETE FROM dispatch_activations WHERE token=?", (tok_str,))
+                                revoked_tokens.append(tok_str)
+                    for tok_str in dict.fromkeys(revoked_tokens):
+                        for conf_sid, conf_tokens_json in db.execute(
+                            "SELECT sc.submission_id, sc.tokens_json FROM submission_confirmations sc "
+                            "JOIN client_submissions cs ON cs.submission_id = sc.submission_id "
+                            "WHERE cs.token=?",
+                            (tok_str,),
+                        ).fetchall():
+                            try:
+                                conf_tokens = json.loads(str(conf_tokens_json))
+                            except ValueError:
+                                conf_tokens = []
+                            if isinstance(conf_tokens, list) and tok_str in conf_tokens:
+                                db.execute(
+                                    "UPDATE submission_confirmations SET state='revoked', updated_at=? "
+                                    "WHERE submission_id=?",
+                                    (now, str(conf_sid)),
+                                )
                 if ids:
                     for job_id in ids:
                         row = db.execute("SELECT token, payload_json, prompt_id FROM admission_records WHERE job=?", (job_id,)).fetchone()
