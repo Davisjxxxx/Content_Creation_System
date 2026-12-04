@@ -1,0 +1,801 @@
+{
+  "identity": {
+    "commit": "f600cb80ff7206a8f89d19dd0a29cae6d3334693",
+    "executable_sha256": "f2d1b7a2e427e2c4092efdc0a4c2a8416c3970d6f9129fd4a9ac4e1190a680f9",
+    "bundle_sha256": "7f4a04e9de001061c3634b6a8efdeb3afefcefb96af8fee5b9453e55d59017d7",
+    "tree_entries": 42720,
+    "application_code_objects": 63,
+    "mismatches": [],
+    "required_modules_missing": [],
+    "assets": {
+      "avatar_v2/ui/index.html": "8a7f341a11c789aa4bea9a76d32628df212c431eae0ccaa8c2bc44fb50c8a298",
+      "avatar_v2/data/prompt_libraries.json": "f5d07ab5a7364ff7e8c5771752f74135b36fb9203db6d993733d0b64c0dc3caa",
+      "avatar_v2/sdk_client.py": "da8336fecea387b358d53e39b619052c779df82b7de0d56ca12790b66d8f2427",
+      "workflows/animatediff_sd15_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/animatediff_sdxl_api.json": "3bcfa5560c10ead491c79b9350e38c3bf168f139cbbb900ce5d3048e02412d4d",
+      "workflows/wan22_i2v_14b_gguf_api.json": "062c81a58b52fdb9402522262d9f08aa7d9e5e41cafee772280ed90f530207a0",
+      "workflows/wan22_i2v_5b_turbo_gguf_api.json": "7f1cd4d5b8dd192e37ce9e62233ee30a4792b97a1e8ee021dc211fe4de00c1d4",
+      "assets/icons/avatar_v2_16.png": "ed9f1b2ccc330ed88e8ca34026f0283be0f3a28edd76f9a6112db2b834cc112f",
+      "assets/icons/avatar_v2_24.png": "d0b5c6ff6dcb9152d137a679306856e74e57f142d8215f8823ed66b019d39b9b",
+      "assets/icons/avatar_v2_32.png": "25a10ce5437369e78f577dc6a57fe6bb17561a32b976ba4b32a869288a82c1d5",
+      "assets/icons/avatar_v2_48.png": "e05a514103a7f24d8800bf0a82e8cedd0f9c4a38f41603c022e7102de08c5eb8",
+      "assets/icons/avatar_v2_64.png": "6cdcef7ac64957bbe415e262fd4ef3852e1b204a872038318e8d5cc7b9840315",
+      "assets/icons/avatar_v2_128.png": "b92c58ed5e1c52600f8d369e646e85d3516eef4e2f602a6f21774125836acee6",
+      "assets/icons/avatar_v2_256.png": "51ea42f8291dd1cf90c063064509374374430abcf780c87ca348a2bee4981a7a",
+      "assets/icons/avatar_v2_512.png": "fc51c0ce4162599afc1def5d033e010cabb25152677e261a9736a4977aef95b5"
+    }
+  },
+  "test_environment": {
+    "python": "3.14.4",
+    "display": "GTK/WebKit Broadway",
+    "network": "private loopback",
+    "gpu": "simulated",
+    "job_home": "private tmpfs, 32 GiB capacity"
+  },
+  "thermal": [
+    {
+      "workflow": "FLUX 9B",
+      "sensor_C": 86,
+      "transitions": [
+        [
+          72,
+          "normal"
+        ],
+        [
+          75,
+          "warning"
+        ],
+        [
+          80,
+          "intervention"
+        ],
+        [
+          84,
+          "emergency"
+        ],
+        [
+          88,
+          "emergency"
+        ],
+        [
+          81,
+          "emergency"
+        ],
+        [
+          79,
+          "emergency"
+        ],
+        [
+          76,
+          "emergency"
+        ],
+        [
+          75,
+          "warning"
+        ],
+        [
+          70,
+          "normal"
+        ]
+      ],
+      "posts": 0,
+      "blocked_reason": "GPU temperature reached emergency thermal pause threshold; wait for cooldown."
+    },
+    {
+      "job": "a17cf19592",
+      "sensor_C": 86,
+      "worker": "/rc/AvatarV2",
+      "payload": {
+        "shot": {
+          "engine_preference": "custom",
+          "width": 512,
+          "height": 512,
+          "duration_s": 1,
+          "fps": 8
+        },
+        "workflow": "/rc/_internal/workflows/animatediff_sd15_api.json",
+        "advanced": {
+          "CHECKPOINT": "test.safetensors",
+          "MOTION_MODEL": "motion.ckpt",
+          "BETA_SCHEDULE": "autoselect",
+          "SAMPLER_NAME": "euler",
+          "SCHEDULER": "normal"
+        },
+        "output_dir": "/home/test/renderer-output"
+      },
+      "posts": 1,
+      "expected_posts": 0,
+      "headroom": {
+        "reason": "pre-comfy-headroom",
+        "admission_mode": "cold_load",
+        "model_id": "unknown_local_model",
+        "telemetry_status": "complete",
+        "free_mb": 7680,
+        "used_mb": 512,
+        "total_mb": 8192,
+        "required_free_mb": 3584,
+        "workload_base_mb": 3072,
+        "safety_margin_mb": 512,
+        "ollama_status": "online",
+        "ollama_vram_mb": 0,
+        "renderer_warm_model": null,
+        "admitted": true,
+        "detail": "Verified 7680 MiB free VRAM >= 3584 MiB required for cold_load (/rc/_internal/workflows/animatediff_sd15_api.json)."
+      },
+      "terminal_error": "ComfyUIExecutionError: Renderer returned no valid video output"
+    },
+    {
+      "job": "6d6ad6a036",
+      "sensor_C": 48,
+      "worker": "/rc/AvatarV2",
+      "payload": {
+        "shot": {
+          "engine_preference": "custom",
+          "width": 512,
+          "height": 512,
+          "duration_s": 1,
+          "fps": 8
+        },
+        "workflow": "/rc/_internal/workflows/animatediff_sd15_api.json",
+        "advanced": {
+          "CHECKPOINT": "test.safetensors",
+          "MOTION_MODEL": "motion.ckpt",
+          "BETA_SCHEDULE": "autoselect",
+          "SAMPLER_NAME": "euler",
+          "SCHEDULER": "normal"
+        },
+        "output_dir": "/home/test/renderer-output"
+      },
+      "posts": 1,
+      "expected_posts": 1,
+      "headroom": {
+        "reason": "pre-comfy-headroom",
+        "admission_mode": "cold_load",
+        "model_id": "unknown_local_model",
+        "telemetry_status": "complete",
+        "free_mb": 7680,
+        "used_mb": 512,
+        "total_mb": 8192,
+        "required_free_mb": 3584,
+        "workload_base_mb": 3072,
+        "safety_margin_mb": 512,
+        "ollama_status": "online",
+        "ollama_vram_mb": 0,
+        "renderer_warm_model": null,
+        "admitted": true,
+        "detail": "Verified 7680 MiB free VRAM >= 3584 MiB required for cold_load (/rc/_internal/workflows/animatediff_sd15_api.json)."
+      },
+      "terminal_error": "ComfyUIExecutionError: Renderer returned no valid video output"
+    },
+    {
+      "job": "ec15196a24",
+      "sensor_C": 86,
+      "worker": "/rc/AvatarV2",
+      "payload": {
+        "shot": {
+          "engine_preference": "custom",
+          "width": 512,
+          "height": 512,
+          "duration_s": 1,
+          "fps": 8
+        },
+        "workflow": "/rc/_internal/workflows/animatediff_sd15_api.json",
+        "advanced": {
+          "CHECKPOINT": "test.safetensors",
+          "MOTION_MODEL": "motion.ckpt",
+          "BETA_SCHEDULE": "autoselect",
+          "SAMPLER_NAME": "euler",
+          "SCHEDULER": "normal"
+        },
+        "output_dir": "/home/test/renderer-output"
+      },
+      "posts": 1,
+      "expected_posts": 0,
+      "headroom": {
+        "reason": "pre-comfy-headroom",
+        "admission_mode": "cold_load",
+        "model_id": "unknown_local_model",
+        "telemetry_status": "complete",
+        "free_mb": 7680,
+        "used_mb": 512,
+        "total_mb": 8192,
+        "required_free_mb": 3584,
+        "workload_base_mb": 3072,
+        "safety_margin_mb": 512,
+        "ollama_status": "online",
+        "ollama_vram_mb": 0,
+        "renderer_warm_model": null,
+        "admitted": true,
+        "detail": "Verified 7680 MiB free VRAM >= 3584 MiB required for cold_load (/rc/_internal/workflows/animatediff_sd15_api.json)."
+      },
+      "terminal_error": "ComfyUIExecutionError: Renderer returned no valid video output"
+    }
+  ],
+  "dispatch": {
+    "gate2-3-adversarial": {
+      "posts": [
+        3,
+        3,
+        3
+      ],
+      "final_records": [
+        [
+          "act-fail",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "crash-pre",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "g3-a",
+          "terminal_completed",
+          0,
+          "",
+          "0"
+        ],
+        [
+          "g3-b",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "g3-c",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "mb-1",
+          "terminal_completed",
+          0,
+          "",
+          "1"
+        ],
+        [
+          "mb-2-indet",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "mb-3",
+          "terminal_completed",
+          0,
+          "",
+          "2"
+        ]
+      ],
+      "remaining_grants": []
+    },
+    "gate2-runway-loopback": {
+      "held_posts": [
+        0,
+        0
+      ],
+      "confirmed_posts": [
+        1,
+        1
+      ],
+      "final_records": [
+        [
+          "0711396f44",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "75708153f8",
+          "terminal_cancelled",
+          0,
+          "",
+          ""
+        ],
+        [
+          "817fd74b1f",
+          "terminal_completed",
+          0,
+          "",
+          "rw-audit-1"
+        ]
+      ],
+      "remaining_grants": []
+    },
+    "gate2-ui-lost-confirm": {
+      "posts": [
+        1,
+        1
+      ],
+      "warning": "Confirmation reply was lost. This request may already be running or waiting for confirmation; check the queue and Needs attention before retrying."
+    },
+    "healthy2": {
+      "caller": [
+        "healthy2-a",
+        "healthy2-b"
+      ],
+      "cumulative_posts": [
+        2,
+        2,
+        2
+      ],
+      "final": {
+        "records": [
+          [
+            "healthy2-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "healthy2-b",
+            "terminal_completed",
+            0,
+            "",
+            "1"
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "healthy2-a": "absent",
+          "healthy2-b": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "healthy2-a": "",
+        "healthy2-b": ""
+      }
+    },
+    "r1-2fault": {
+      "caller": "indeterminate:['r1-2fault-a', 'r1-2fault-b']",
+      "cumulative_posts": [
+        0,
+        0,
+        0
+      ],
+      "final": {
+        "records": [
+          [
+            "r1-2fault-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "r1-2fault-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-2fault-a": "absent",
+          "r1-2fault-b": "absent"
+        }
+      },
+      "shim_fired": 1,
+      "terminal_errors": {
+        "r1-2fault-a": "Cancelled during admission recovery.",
+        "r1-2fault-b": "Cancelled during admission recovery."
+      }
+    },
+    "r1-eio-only": {
+      "caller": [
+        "r1-eio-only-a",
+        "r1-eio-only-b"
+      ],
+      "cumulative_posts": [
+        2,
+        2,
+        2
+      ],
+      "final": {
+        "records": [
+          [
+            "r1-eio-only-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "r1-eio-only-b",
+            "terminal_completed",
+            0,
+            "",
+            "1"
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-eio-only-a": "absent",
+          "r1-eio-only-b": "absent"
+        }
+      },
+      "shim_fired": 1,
+      "terminal_errors": {
+        "r1-eio-only-a": "",
+        "r1-eio-only-b": ""
+      }
+    },
+    "r1-emfile-preseal": {
+      "caller": "indeterminate:['r1-emfile-preseal-a', 'r1-emfile-preseal-b']",
+      "cumulative_posts": [
+        0,
+        0,
+        0
+      ],
+      "final": {
+        "records": [
+          [
+            "r1-emfile-preseal-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "r1-emfile-preseal-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "r1-emfile-preseal-a": "absent",
+          "r1-emfile-preseal-b": "absent"
+        }
+      },
+      "shim_fired": 0,
+      "terminal_errors": {
+        "r1-emfile-preseal-a": "Cancelled during admission recovery.",
+        "r1-emfile-preseal-b": "Cancelled during admission recovery."
+      }
+    },
+    "step3-lostack-ro": {
+      "caller": "indeterminate:['step3-lostack-ro-a', 'step3-lostack-ro-b']",
+      "cumulative_posts": [
+        0,
+        0,
+        0
+      ],
+      "final": {
+        "records": [
+          [
+            "step3-lostack-ro-a",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ],
+          [
+            "step3-lostack-ro-b",
+            "terminal_cancelled",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "step3-lostack-ro-a": "absent",
+          "step3-lostack-ro-b": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "step3-lostack-ro-a": "Cancelled during admission recovery.",
+        "step3-lostack-ro-b": "Cancelled during admission recovery."
+      }
+    },
+    "crash-after": {
+      "posts": [
+        1,
+        1,
+        1
+      ],
+      "counts_before_restart": {
+        "records": 1,
+        "grants": 1,
+        "sealed": 1,
+        "activations": 1,
+        "confirmations": 1
+      },
+      "final_records": [
+        [
+          "postconfirm",
+          "terminal_completed",
+          0,
+          "",
+          "0"
+        ]
+      ]
+    },
+    "wireloss": {
+      "caller": [
+        "wireloss-a"
+      ],
+      "cumulative_posts": [
+        1,
+        1
+      ],
+      "final": {
+        "records": [
+          [
+            "wireloss-a",
+            "recovery_required",
+            1,
+            "render_failed",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "wireloss-a": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "wireloss-a": "RendererSubmissionError: Renderer acknowledgement is uncertain"
+      }
+    }
+  },
+  "receipt_checks": {
+    "forged_unkeyed_mac_parsed": true,
+    "forged_unkeyed_mac_rejected_code": "receipt_mismatch",
+    "empty": "malformed_receipt",
+    "none": "malformed_receipt",
+    "int": "malformed_receipt",
+    "dict": "malformed_receipt",
+    "uppercase": "malformed_receipt",
+    "trailing_space": "malformed_receipt",
+    "extra_dot": "malformed_receipt",
+    "null_byte": "malformed_receipt",
+    "flip_mac": "malformed_receipt",
+    "flip_digest_with_recomputed_mac": "wrong_batch",
+    "cross_submission": "wrong_submission",
+    "orphan_revoked": "confirmation_revoked",
+    "sqlite_stores_hash_only_not_nonce": true,
+    "cancelled_after_confirm_revoked": "confirmation_revoked"
+  },
+  "ui": {
+    "views": {
+      "make": true,
+      "forge": true,
+      "library": true,
+      "settings": true
+    },
+    "checks": {
+      "tiles": 7,
+      "forge_prompt": true,
+      "forge_shots": 1,
+      "forge_models": true,
+      "forge_manual_kept": true,
+      "active_image_models": true,
+      "forge_gallery": true,
+      "supplied_starter_hides_flux": true,
+      "automatic_starter_shows_flux": true,
+      "photo_hides_wan": true,
+      "guided_opens": true,
+      "subject_refs_roles": true,
+      "character_profiles_ok": true,
+      "script_panel_shown": true,
+      "script_sandbox_available": false,
+      "browse_local_present": true,
+      "automatic_restored": true,
+      "avatars_ok": true,
+      "make_expansion": true,
+      "make_gallery": true,
+      "scene_estimate": true,
+      "scene_shots_editor": 1,
+      "scene_add_shot": 2,
+      "avatars_tab": "0 saved avatars",
+      "avatars_grid": 1,
+      "all_tab": "0 items",
+      "state_ok": true,
+      "presenter_price": 32,
+      "voiceover_price": 1,
+      "move_without_master_explains": true,
+      "library_ok": true,
+      "engine_state": "not_installed",
+      "missing_image_refused": true,
+      "missing_video_refused": true,
+      "viewer_opens": true,
+      "viewer_buttons": 2,
+      "viewer_missing_explained": true,
+      "viewer_enter_uses": true,
+      "viewer_next": true,
+      "viewer_escape": true,
+      "select_black_on_white": true,
+      "settings_limits": true
+    },
+    "held_rows": {
+      "u1_held": [
+        {
+          "id": "gtk-r1hold",
+          "label": "Indeterminate R1 photo",
+          "kind": "Free builder photo \u00b7 ID gtk-r1hold",
+          "state": "Held \u2014 will not run automatically",
+          "why": "The app could not confirm this request was accepted. Not started: the app closed before this request was confirmed, so it will not run automatically. Cancel it, then make it again if you still want it.",
+          "cancel": true
+        },
+        {
+          "id": "gtk-unconf",
+          "label": "Unconfirmed photo",
+          "kind": "Free builder photo \u00b7 ID gtk-unconf",
+          "state": "Held \u2014 will not run automatically",
+          "why": "This window never confirmed it received the request. Not started: the app window never confirmed it received this request, so it will not run automatically. Cancel it, then make it again if you still want it.",
+          "cancel": true
+        },
+        {
+          "id": "gtk-corrupt",
+          "label": "Corrupt checkpoint photo",
+          "kind": "Free builder photo \u00b7 ID gtk-corrupt",
+          "state": "Held \u2014 will not run automatically",
+          "why": "Its saved queue entry was damaged. Committed queue checkpoint was damaged or missing and was quarantined. Review and cancel or resubmit explicitly; it will not auto-execute.",
+          "cancel": true
+        }
+      ],
+      "u2_held": [
+        {
+          "id": "gtk-corrupt",
+          "label": "Corrupt checkpoint photo",
+          "kind": "Free builder photo \u00b7 ID gtk-corrupt",
+          "state": "Held \u2014 will not run automatically",
+          "why": "Its saved queue entry was damaged. Committed queue checkpoint was damaged or missing and was quarantined. Review and cancel or resubmit explicitly; it will not auto-execute.",
+          "cancel": true
+        },
+        {
+          "id": "gtk-unconf",
+          "label": "Unconfirmed photo",
+          "kind": "Free builder photo \u00b7 ID gtk-unconf",
+          "state": "Held \u2014 will not run automatically",
+          "why": "This window never confirmed it received the request. Not started: the app window never confirmed it received this request, so it will not run automatically. Cancel it, then make it again if you still want it.",
+          "cancel": true
+        }
+      ]
+    }
+  },
+  "regressions": {
+    "extranode": {
+      "caller": [
+        "extranode-a"
+      ],
+      "cumulative_posts": [
+        1
+      ],
+      "final": {
+        "records": [
+          [
+            "extranode-a",
+            "recovery_required",
+            1,
+            "render_failed",
+            "0"
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "extranode-a": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "extranode-a": "RendererSubmissionError: Renderer echoed execution graph contradicts the submitted workflow"
+      }
+    },
+    "wan-only8": {
+      "caller": [
+        "wan-only8-a"
+      ],
+      "cumulative_posts": [
+        0
+      ],
+      "final": {
+        "records": [
+          [
+            "wan-only8-a",
+            "terminal_failed",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "wan-only8-a": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "wan-only8-a": "RuntimeError: Insufficient available physical RAM for Wan 2.2 A14B + Lightning (Q4_K_S): 9107 MiB available < 12288 MiB required."
+      }
+    },
+    "warm-evicted": {
+      "caller": [
+        "warm-evicted-a",
+        "warm-evicted-b"
+      ],
+      "cumulative_posts": [
+        1
+      ],
+      "final": {
+        "records": [
+          [
+            "warm-evicted-a",
+            "terminal_completed",
+            0,
+            "",
+            "0"
+          ],
+          [
+            "warm-evicted-b",
+            "terminal_failed",
+            0,
+            "",
+            ""
+          ]
+        ],
+        "grants": [],
+        "cp": {
+          "warm-evicted-a": "absent",
+          "warm-evicted-b": "absent"
+        }
+      },
+      "shim_fired": null,
+      "terminal_errors": {
+        "warm-evicted-a": "",
+        "warm-evicted-b": "RuntimeError: Insufficient local GPU headroom for cold_load (flux2_9b): 2000 MiB free < 5632 MiB required; refusing renderer dispatch"
+      }
+    }
+  },
+  "controller_sha256": {
+    "af.py": "a382228576d85f5f1c843adc9fedbb4cf3e336a3b8e84100e9b0a4ea9b34470b",
+    "arch.py": "0838fab1b0c82d5028ec44fa2258b5e4588cbae8fc257675c779b1fe5509d204",
+    "archive_loader.py": "ae50f6f59eb9bef5bce39c8a60cb879fa39dba7c14b5ff96c6ba762f201ef1c3",
+    "audit_gates_2345.py": "3354f6893d616b87185f7f7ea1d15b742f23aee41d5ba76a0afe5b989ecc74d1",
+    "crash_after.py": "a1cdc00ce0e3389180e2b6f11f3395d074f4ac0b712dca8a3ccab8e7c7a5405e",
+    "custom_temp.py": "2ebd325b01a65697071d0f0f126ed3cb9058efb4a09b7c154dad3253e2278fdf",
+    "f09.py": "cf20803e185d172db82c0259f681aecff40c40143127d8dedce933805bee72f2"
+  },
+  "evidence_file_sha256": {
+    "results/extranode/observation.json": "482ce37de4674893a52dbb811e0128e5236f6757b81f68fe0fd8ad91e14c7304",
+    "results/gate2-3-adversarial/audit_result.json": "e61e0e55718e9959b25a18fa447b6601bdb29b2c8af049c4de1016f738fb21f2",
+    "results/gate2-runway-loopback/audit_result.json": "458069a9571110b0e70d311a5bd9df75ae95e64a3d27a1e4657562b784cd29ae",
+    "results/gate2-ui-lost-confirm/audit_result.json": "aa9e14206394d32ac1f6eff74d4631aab358dbcf945c738a3b4f7e28fabb0858",
+    "results/gate4-thermal-86c/audit_result.json": "9d646ac368bc1c2b0e5eb162991491c4eddf0051737c78d3a44e42d05bbec49d",
+    "results/gate5-packaged-gtk-ui/audit_result.json": "868e9ec87a9d79097784265e0320c7ce95b0ece857d390f1bf2b545172173576",
+    "results/healthy2/observation.json": "b79da79d84a4b541d4d443f9a1e9a11b02bf2f9c301cf521796c97a4aeec391a",
+    "results/hot86/audit_result.json": "a346ce0eb16372aedc0ad7dc8f053962ebcd2e6a6a00c3c752f3c94a88b3d1ff",
+    "results/normal/audit_result.json": "8c8b234e25e3c769b9adcdb67833d7824118110db7a4070ab4dfef8679175c5b",
+    "results/r1-2fault/observation.json": "d4c59c4fee171be9156a80b9d44dff3c53187b7978536bc1c83749a68c3d6f47",
+    "results/r1-eio-only/observation.json": "9664bca8baf0e0955bca7b5ee85f86825e1d45ea6b2cb75b39a83e3471a2d4ae",
+    "results/r1-emfile-preseal/observation.json": "8051398e4c5a9e9a4566a124ee21a770ec8dddab457626f5f60681a6c1a5d4fa",
+    "results/step3-lostack-ro/observation.json": "3788425387d6e724ed786c84cc18c05e00d5ee378df6ffdf9a712b2e686ac807",
+    "results/wan-only8/observation.json": "90ab4681526c98fd06cee8ccf73b29bc858666c765fc915a4ee2240d9715236a",
+    "results/warm-evicted/observation.json": "443e84837343e3bdd7fbec04897a7a37bb17055d06b52cce1ed801f0008d705a",
+    "extra/crash-after/audit_result.json": "cb37eb6e9d0e85bfc50f7761bae344d8817ac3e754b1453aea5190f4c2d5adab",
+    "extra/hot86/audit_result.json": "2cbcc1991dcf3f60953044bfe2f61b9151fb6c6cbd3ee088c9b3d8dd65e282ed",
+    "extra/wireloss/observation.json": "e70e3d55965d9358a9cfa512c27367bb40c36af4276c9cf88f41b75e31b273fe",
+    "results/f09/run.log": "6e0f1db40172c7eb69129b854dfdbcfa724f9f14cd724421aa044ebdf0a9fc60",
+    "extra/arch/run.log": "7194acfc86e0d71e9a21416edfd60c480dc9e0a798da7128a135d46d0c7aaf88",
+    "extra/wireloss/run.log": "e11d69e245919642335fed52ed2a91c23a13827ca9eda4fd048ecb777e2853e3"
+  }
+}
