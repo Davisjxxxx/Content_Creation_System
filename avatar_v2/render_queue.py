@@ -37,7 +37,7 @@ from .providers.comfyui import (
     RendererSubmissionError,
     comfy_graph_sha256,
 )
-from .resource_monitor import check_storage_for_job, estimate_job_storage_bytes
+from .resource_monitor import MAX_SNAPSHOT_AGE_S, check_storage_for_job, estimate_job_storage_bytes
 from .resource_planner import ResourcePlanner, WorkloadRequest
 
 JobStatus = Literal["queued", "running", "done", "error", "cancelled"]
@@ -3140,6 +3140,46 @@ class RenderQueue:
         item.memory_events.append(event)
         return event
 
+    def _ensure_resource_planner(self) -> ResourcePlanner:
+        planner: ResourcePlanner | None = getattr(self, "resource_planner", None)
+        if planner is None:
+            planner = ResourcePlanner()
+            self.resource_planner = planner
+        return planner
+
+    def _verify_local_gpu_thermal(
+        self,
+        item: QueuedRender,
+        *,
+        planner: ResourcePlanner | None = None,
+        model_id: str | None = None,
+        snapshot: Any | None = None,
+    ) -> dict[str, Any]:
+        """Enforce fresh emergency-thermal admission immediately before local GPU submission."""
+        active_planner = planner or self._ensure_resource_planner()
+        resolved_model = model_id if model_id is not None else self._resolve_local_model_id(item)
+        result = active_planner.check_local_gpu_thermal_admission(snapshot=snapshot)
+        event: dict[str, Any] = {
+            "reason": "pre-comfy-thermal",
+            "model_id": resolved_model or "unknown_local_model",
+            "workflow": item.workflow,
+            **result,
+        }
+        item.memory_events.append(event)
+        if not event["admitted"]:
+            err = RuntimeError(event["detail"])
+            err.error_category = event["error_category"]  # type: ignore[attr-defined]
+            if event["error_category"] == "thermal_emergency":
+                err.error_message = (  # type: ignore[attr-defined]
+                    "GPU temperature reached the thermal safety limit. Wait for the GPU to cool down, then retry."
+                )
+            else:
+                err.error_message = (  # type: ignore[attr-defined]
+                    "Could not verify GPU temperature safely (telemetry missing or stale). Check GPU monitoring and retry."
+                )
+            raise err
+        return event
+
     def _ensure_ollama_vram_released_before_comfy(
         self,
         item: QueuedRender,
@@ -3474,10 +3514,7 @@ class RenderQueue:
         self._active_id = item.id
 
         if _uses_local_gpu(provider):
-            planner: ResourcePlanner | None = getattr(self, "resource_planner", None)
-            if planner is None:
-                planner = ResourcePlanner()
-                self.resource_planner = planner
+            planner = self._ensure_resource_planner()
 
             model_id = planner.registry.resolve_model_id(item.workflow, item.runtime, job.asset_map)
             upcoming_model_id = self._peek_next_local_model_id(exclude_id=item.id)
@@ -3514,6 +3551,7 @@ class RenderQueue:
                     upcoming_model_id=upcoming_model_id,
                     prior_failed_or_cancelled=bool(getattr(self, "_last_local_failed", False)),
                     storage_check=dummy_storage,
+                    max_snapshot_age_s=MAX_SNAPSHOT_AGE_S,
                 )
                 item.runtime["execution_plan"] = plan.public()
                 if not plan.admitted:
@@ -3637,6 +3675,10 @@ class RenderQueue:
                 ollama_status=str(handoff_info.get("ollama_status") or "clean"),
                 ollama_vram_mb=int(handoff_info.get("ollama_vram_mb") or 0),
             )
+            # Thermal P1: Always verify fresh local-GPU thermal admission immediately before
+            # submission (after all cleanup that can alter GPU state), regardless of whether
+            # ModelRegistry resolved a model_id or whether auto-cleanup is enabled.
+            self._verify_local_gpu_thermal(item, planner=planner, model_id=model_id)
 
             self._last_local_workflow = item.workflow
             self._last_local_model_id = model_id

@@ -974,6 +974,8 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         settings = self._settings()
         ollama_url = str(settings.get("vision_classifier_url") or DEFAULT_SETTINGS["vision_classifier_url"])
         self.queue._ensure_ollama_vram_released_before_comfy(item, base_url=item.runtime.get("ollama_url") or ollama_url)
+        # Thermal P1: Enforce fresh local-GPU thermal admission before corrective renderer submission.
+        self.queue._verify_local_gpu_thermal(item, model_id=step.model_id)
 
         provider = self._build_comfy_provider(item.provider_config)
         asset_map = dict(item.job.asset_map or {})

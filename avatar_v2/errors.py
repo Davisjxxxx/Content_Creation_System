@@ -22,6 +22,11 @@ _H3_DIMS = re.compile(r"dimension|multiple of 32|canvas", re.IGNORECASE)
 _H3_FRAMES = re.compile(r"frame count|17k|frame grid|valid frame", re.IGNORECASE)
 _SWAP_OOM = re.compile(r"cannot allocate memory|killed", re.IGNORECASE)
 _ROPE_DIMS = re.compile(r"apply_rope freqs|broadcastable", re.IGNORECASE)
+_THERMAL_EMERGENCY = re.compile(r"emergency thermal|thermal emergency|thermal pause threshold", re.IGNORECASE)
+_THERMAL_TELEMETRY = re.compile(
+    r"temperature telemetry.*(unavailable|incomplete|stale)|thermal telemetry.*stale",
+    re.IGNORECASE,
+)
 
 
 def classify_exception(exc: BaseException) -> ClassifiedError:
@@ -41,6 +46,18 @@ def classify_exception(exc: BaseException) -> ClassifiedError:
         return ClassifiedError(
             "comfyui_unavailable",
             "ComfyUI is not reachable at the configured URL. Start it or check Settings.",
+            text,
+        )
+    if _THERMAL_EMERGENCY.search(text):
+        return ClassifiedError(
+            "thermal_emergency",
+            "GPU temperature reached the thermal safety limit. Wait for the GPU to cool down, then retry.",
+            text,
+        )
+    if _THERMAL_TELEMETRY.search(text):
+        return ClassifiedError(
+            "thermal_telemetry_unavailable",
+            "Could not verify GPU temperature safely (telemetry missing or stale). Check GPU monitoring and retry.",
             text,
         )
     if _CUDA_OOM.search(text):

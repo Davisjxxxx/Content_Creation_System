@@ -387,7 +387,7 @@ def test_a03_cold_load_reclaims_unverified_retained_weights_before_headroom_chec
     monkeypatch.setattr(
         resource_monitor,
         "query_gpu_telemetry",
-        lambda **_kw: [GPUTelemetry(0, "RTX 4070", 8188 - gpu_state["free_mb"], 8188, gpu_state["free_mb"])],
+        lambda **_kw: [GPUTelemetry(0, "RTX 4070", 8188 - gpu_state["free_mb"], 8188, gpu_state["free_mb"], temp_c=52)],
     )
     monkeypatch.setattr(q, "_ensure_ollama_vram_released_before_comfy", lambda *a, **kw: {"ollama_status": "clean", "ollama_vram_mb": 0})
     q.memory_manager.set_ownership_authorizer(lambda _prov, _op: (True, "owned_private"))

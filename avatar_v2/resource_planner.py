@@ -14,16 +14,21 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+import time
 from typing import Any, Literal
 
 from .model_registry import DEFAULT_REGISTRY, ComponentTransition, ModelRegistry, ModelSpec
 from .resource_monitor import (
+    MAX_SNAPSHOT_AGE_S,
+    TEMP_EMERGENCY_C,
+    GPUTelemetry,
     ResourceGuard,
     ResourceSnapshot,
     StorageCheck,
     check_storage_for_job,
     estimate_job_storage_bytes,
     measured_gpu_headroom,
+    measured_gpu_temperature,
     recent_gpu_headroom,
 )
 
@@ -118,6 +123,88 @@ class ResourcePlanner:
         self.registry = registry
         self.guard = guard or ResourceGuard()
 
+    def check_local_gpu_thermal_admission(
+        self,
+        *,
+        gpus: list[GPUTelemetry] | None = None,
+        snapshot: ResourceSnapshot | None = None,
+        now: float | None = None,
+        max_snapshot_age_s: float = MAX_SNAPSHOT_AGE_S,
+    ) -> dict[str, Any]:
+        """Enforce fresh local-GPU thermal admission using the planner's ResourceGuard.
+
+        Applies identically to every local GPU workflow regardless of ModelRegistry resolution,
+        preserving the existing 84°C emergency threshold and hysteresis while failing closed on
+        missing or stale safety-critical temperature telemetry.
+        """
+        snap = snapshot if snapshot is not None else self.guard.evaluate(gpus=gpus, now=now)
+        ref_now = time.monotonic() if now is None else float(now)
+        age_s = ref_now - float(snap.timestamp)
+        max_temp_c = measured_gpu_temperature(snap.gpus)
+
+        if age_s < 0.0 or age_s > float(max_snapshot_age_s):
+            return {
+                "admitted": False,
+                "telemetry_status": "stale",
+                "temp_c": max_temp_c,
+                "temp_severity": snap.temp_severity,
+                "threshold_c": TEMP_EMERGENCY_C,
+                "age_s": round(age_s, 3),
+                "error_category": "thermal_telemetry_unavailable",
+                "detail": (
+                    f"GPU thermal telemetry snapshot is stale ({age_s:.1f}s > {float(max_snapshot_age_s):.1f}s); "
+                    "refusing local GPU workload admission."
+                ),
+            }
+
+        if max_temp_c is None:
+            return {
+                "admitted": False,
+                "telemetry_status": "unavailable",
+                "temp_c": None,
+                "temp_severity": snap.temp_severity,
+                "threshold_c": TEMP_EMERGENCY_C,
+                "age_s": round(age_s, 3),
+                "error_category": "thermal_telemetry_unavailable",
+                "detail": "GPU temperature telemetry is unavailable or incomplete; refusing local GPU workload admission.",
+            }
+
+        if snap.temp_severity == "emergency" or max_temp_c >= TEMP_EMERGENCY_C:
+            if max_temp_c >= TEMP_EMERGENCY_C:
+                detail = (
+                    f"GPU temperature reached emergency thermal pause threshold "
+                    f"({max_temp_c}°C >= {TEMP_EMERGENCY_C}°C); wait for cooldown."
+                )
+            else:
+                detail = (
+                    f"GPU thermal emergency cooldown is still active ({max_temp_c}°C; "
+                    "severity=emergency); wait for cooldown."
+                )
+            return {
+                "admitted": False,
+                "telemetry_status": "complete",
+                "temp_c": max_temp_c,
+                "temp_severity": "emergency",
+                "threshold_c": TEMP_EMERGENCY_C,
+                "age_s": round(age_s, 3),
+                "error_category": "thermal_emergency",
+                "detail": detail,
+            }
+
+        return {
+            "admitted": True,
+            "telemetry_status": "complete",
+            "temp_c": max_temp_c,
+            "temp_severity": snap.temp_severity,
+            "threshold_c": TEMP_EMERGENCY_C,
+            "age_s": round(age_s, 3),
+            "error_category": "",
+            "detail": (
+                f"Verified GPU temperature {max_temp_c}°C ({snap.temp_severity}) "
+                f"below {TEMP_EMERGENCY_C}°C emergency threshold."
+            ),
+        }
+
     def plan_execution(
         self,
         request: WorkloadRequest,
@@ -188,13 +275,12 @@ class ResourcePlanner:
         admitted = True
         admission_reason = "ok"
         measured_vram = measured_gpu_headroom(snap.gpus)
+        measured_temp = measured_gpu_temperature(snap.gpus)
         min_ram_mb = WORKLOAD_MIN_RAM_MB.get(spec.model_id, DEFAULT_WORKLOAD_MIN_RAM_MB)
         min_cold_vram_mb = WORKLOAD_MIN_COLD_VRAM_MB.get(spec.model_id, DEFAULT_WORKLOAD_MIN_COLD_VRAM_MB)
         snapshot_stale = False
         if max_snapshot_age_s is not None:
-            import time as _time
-
-            ref_now = _time.monotonic() if now is None else float(now)
+            ref_now = time.monotonic() if now is None else float(now)
             age_s = ref_now - snap.timestamp
             snapshot_stale = age_s < 0.0 or age_s > float(max_snapshot_age_s)
 
@@ -217,7 +303,11 @@ class ResourcePlanner:
             admitted = False
             admission_reason = "GPU telemetry is unavailable or incomplete; refusing local GPU workload admission."
             rationale.append("Deferred admission due to missing GPU telemetry.")
-        elif snap.temp_severity == "emergency":
+        elif require_gpu_telemetry and measured_temp is None:
+            admitted = False
+            admission_reason = "GPU temperature telemetry is unavailable or incomplete; refusing local GPU workload admission."
+            rationale.append("Deferred admission due to missing GPU temperature telemetry.")
+        elif snap.temp_severity == "emergency" or (measured_temp is not None and measured_temp >= TEMP_EMERGENCY_C):
             admitted = False
             admission_reason = "GPU temperature reached emergency thermal pause threshold; wait for cooldown."
             rationale.append("Deferred admission due to emergency GPU thermal state.")

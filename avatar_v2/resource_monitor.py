@@ -437,6 +437,15 @@ def measured_gpu_headroom(gpus: list[GPUTelemetry]) -> int | None:
     return min(g.free_mb for g in gpus)
 
 
+def measured_gpu_temperature(gpus: list[GPUTelemetry]) -> int | None:
+    """Return the maximum measured GPU temperature (°C) only for a complete and plausible device sample."""
+    if measured_gpu_headroom(gpus) is None:
+        return None
+    if any(g.temp_c is None or g.temp_c < 0 or g.temp_c > 150 for g in gpus):
+        return None
+    return max(int(g.temp_c) for g in gpus)
+
+
 def recent_gpu_headroom(snapshot: ResourceSnapshot | None) -> int | None:
     if snapshot is None or not 0 <= time.monotonic() - snapshot.timestamp <= 30:
         return None
