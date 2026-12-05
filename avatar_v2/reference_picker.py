@@ -329,6 +329,8 @@ class LocalReferenceManager:
         self._max_staged_files = max(8, int(max_staged_files))
         self._lock = threading.RLock()
         self._approved: dict[str, ValidatedReference] = {}
+        self._approved_videos: set[str] = set()
+        self._approved_dirs: set[str] = set()
         self._ownership_path = self.staging_dir / ".owned.json"
         self._pins_path = self.staging_dir / ".pins.json"
         self._pinned: dict[str, set[str]] = self._load_pins_locked()
@@ -377,6 +379,49 @@ class LocalReferenceManager:
                 self._approved[ref.path] = ref
         return batch
 
+    def register_selected_video(self, path: str | Path) -> str | None:
+        """Authorize a local video file explicitly chosen via the native picker (never mutates original)."""
+        text = str(path or "").strip()
+        if not text:
+            return None
+        try:
+            resolved = Path(text).expanduser().resolve(strict=True)
+        except OSError:
+            return None
+        if not resolved.is_file() or resolved.suffix.lower() not in {".mp4", ".mov", ".webm", ".mkv"}:
+            return None
+        with self._lock:
+            self._approved_videos.add(str(resolved))
+        return str(resolved)
+
+    def register_selected_directory(self, directory: str | Path) -> str | None:
+        """Authorize a local directory explicitly chosen via the native folder picker."""
+        text = str(directory or "").strip()
+        if not text:
+            return None
+        try:
+            resolved = Path(text).expanduser().resolve(strict=True)
+        except OSError:
+            return None
+        if not resolved.is_dir():
+            return None
+        with self._lock:
+            self._approved_dirs.add(str(resolved))
+        return str(resolved)
+
+    def is_directory_authorized(self, raw_path: str | Path) -> bool:
+        text = str(raw_path or "").strip()
+        if not text:
+            return False
+        try:
+            resolved = Path(text).expanduser().resolve(strict=False)
+        except OSError:
+            return False
+        with self._lock:
+            if str(resolved) in self._approved_dirs:
+                return True
+            return any(_is_within_root(resolved, root) for root in self._trusted_roots)
+
     def is_path_authorized(self, raw_path: str | Path) -> bool:
         """True if the path was explicitly selected by the user or resides under a trusted media root."""
         text = str(raw_path or "").strip()
@@ -387,7 +432,7 @@ class LocalReferenceManager:
         except OSError:
             return False
         with self._lock:
-            if str(resolved) in self._approved:
+            if str(resolved) in self._approved or str(resolved) in self._approved_videos:
                 return True
             if _is_within_root(resolved, self.staging_dir):
                 return True
@@ -593,6 +638,18 @@ def default_browse_directory(remembered: str | None = None) -> str:
         if p.is_dir():
             return str(p)
     for candidate in (Path.home() / "Pictures", Path.home() / "Downloads", Path.home()):
+        if candidate.is_dir():
+            return str(candidate)
+    return str(Path.cwd())
+
+
+def default_video_browse_directory(remembered: str | None = None) -> str:
+    """Resolve the best initial directory for native video browsing (Videos/Downloads/Home)."""
+    if remembered:
+        p = Path(remembered).expanduser()
+        if p.is_dir():
+            return str(p)
+    for candidate in (Path.home() / "Videos", Path.home() / "Downloads", Path.home()):
         if candidate.is_dir():
             return str(candidate)
     return str(Path.cwd())

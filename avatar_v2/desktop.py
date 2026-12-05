@@ -440,7 +440,10 @@ class DesktopAPI(StudioMixin, PresenterMixin):
                 "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff;*.PNG;*.JPG;*.JPEG;*.WEBP;*.BMP;*.TIF;*.TIFF)",
                 "All files (*.*)",
             ),
-            "video": ("Video (*.mp4;*.mov;*.webm;*.mkv)",),
+            "video": (
+                "Videos (*.mp4;*.mov;*.webm;*.mkv;*.MP4;*.MOV;*.WEBM;*.MKV)",
+                "All files (*.*)",
+            ),
             "audio": ("Audio (*.wav;*.mp3;*.flac;*.m4a;*.ogg)",),
             "workflow": ("ComfyUI API JSON (*.json)",),
             "python": ("Python scripts (*.py)", "All files (*.*)"),
@@ -456,12 +459,15 @@ class DesktopAPI(StudioMixin, PresenterMixin):
         result = self._self_window.create_file_dialog(webview.OPEN_DIALOG, **kwargs)
         return [str(Path(p)) for p in (result or [])]
 
-    def choose_folder(self) -> str:
+    def choose_folder(self, directory: str = "") -> str:
         if self._self_window is None:
             return ""
         import webview
 
-        result = self._self_window.create_file_dialog(webview.FOLDER_DIALOG)
+        kwargs: dict[str, Any] = {}
+        if directory and Path(directory).expanduser().is_dir():
+            kwargs["directory"] = str(Path(directory).expanduser())
+        result = self._self_window.create_file_dialog(webview.FOLDER_DIALOG, **kwargs)
         return str(Path(result[0])) if result else ""
 
     def avatar_designer_scan_cache(self, payload: dict[str, Any]) -> dict[str, Any]:

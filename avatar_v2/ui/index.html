@@ -162,6 +162,37 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
 .viewer-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .viewer-actions{display:flex;gap:8px;flex-wrap:wrap}
 .viewer-actions .btn{padding:12px 22px;font-size:15px}
+.clip-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,360px);gap:16px;align-items:start}
+@media(max-width:980px){.clip-grid{grid-template-columns:1fr}}
+.clip-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:860px){.clip-modes{grid-template-columns:1fr}}
+.clip-mode{border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:12px;padding:12px;text-align:left;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:4px}
+.clip-mode:hover{border-color:rgba(255,45,125,.5)}
+.clip-mode.on{border-color:var(--pink);background:rgba(255,45,125,.14)}
+.clip-mode b{font-size:14px}
+.clip-mode span{font-size:12px;color:#b8b8c6;line-height:1.35}
+.clip-preview-box{border:1px solid var(--line);border-radius:12px;background:#09090d;padding:10px;display:flex;flex-direction:column;gap:8px}
+.clip-preview-box video{width:100%;max-height:260px;border-radius:8px;background:#000}
+.clip-thumb-row{display:flex;gap:10px;align-items:center}
+.clip-thumb-row img{width:84px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#000}
+.clip-badges{display:flex;flex-wrap:wrap;gap:6px}
+.clip-badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#d7d7e2}
+.clip-badge.ok{border-color:rgba(52,211,153,.45);color:#86efac}
+.clip-badge.warn{border-color:rgba(251,191,36,.45);color:#fde68a}
+.clip-badge.err{border-color:rgba(248,113,113,.55);color:#fca5a5}
+.clip-kfs{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:8px}
+.clip-kf{border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);overflow:hidden}
+.clip-kf img{width:100%;height:96px;object-fit:cover;display:block;background:#000}
+.clip-kf .meta{padding:6px 8px;font-size:11px;color:#c2c2d0;display:flex;flex-direction:column;gap:2px}
+.clip-kf .meta b{color:#fff;font-size:12px}
+.clip-shots{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.clip-shot{border:1px solid var(--line);border-radius:10px;padding:10px;background:rgba(255,255,255,.02)}
+.clip-shot-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.clip-folder-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow:auto;margin-top:8px}
+.clip-folder-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);color:#e8e8f0;cursor:pointer;text-align:left}
+.clip-folder-item:hover,.clip-folder-item.on{border-color:var(--pink);background:rgba(255,45,125,.12)}
+.clip-approve{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);cursor:pointer;margin:10px 0}
+.clip-approve input{margin-top:3px;width:auto}
 </style>
 </head>
 <body>
@@ -171,6 +202,7 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
   <div class="nav">
     <button class="active" data-view="make">✨ Make</button>
     <button data-view="forge">⚡ Free builder</button>
+    <button data-view="clip">🎬 Clip-to-Scene</button>
     <button data-view="library">🗂 My stuff</button>
     <button data-view="settings">⚙ Settings</button>
   </div>
@@ -431,6 +463,151 @@ pre.log{max-height:220px;overflow:auto;background:#07070a;border:1px solid var(-
   <div class="out"><h3>Your builds</h3><p class="tiny" id="forgePickHint">Click any photo to see it full size — "Presenter option" makes it her for future recipes.</p><div class="thumbs" id="forgeResults"></div></div>
 </div>
 
+<!-- ============================== CLIP-TO-SCENE ============================== -->
+<div id="view-clip" class="view">
+  <div class="attn" id="clipAttention" style="display:none"><h3>Needs attention</h3><p class="lead">These jobs are on hold and need your decision. Nothing here starts again on its own: cancel what you no longer want, then make it again if you still want it.</p><div class="jobs" id="clipHeld"></div><div class="note" id="clipHeldNote"></div></div>
+  <div class="top">
+    <div>
+      <div class="eyebrow">Local short-video studio · up to 60s · 81 frames @ 16 fps per shot</div>
+      <h2>Clip-to-Scene</h2>
+      <p class="lead">Inspect a local MP4, MOV, WebM, or MKV clip without loading GPU models, review extracted keyframes and an editable shot plan, then approve local Wan 2.2 / FLUX.2 generation.</p>
+    </div>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <span class="n">1</span>
+      <div>
+        <h4>Select a local reference video <small>(MP4, MOV, WebM, MKV · max 60s · original file never modified)</small></h4>
+        <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" id="clipPickFileBtn" onclick="clipPickFile()">Browse video file…</button>
+          <button type="button" class="btn" id="clipPickFolderBtn" onclick="clipPickFolder()">Browse folder…</button>
+          <button type="button" class="btn" id="clipPickLibraryBtn" onclick="clipToggleLibrary()">Choose from My stuff</button>
+        </div>
+        <div id="clipFolderWrap" hidden>
+          <div class="tiny" id="clipFolderLabel"></div>
+          <div class="clip-folder-list" id="clipFolderList"></div>
+        </div>
+        <div id="clipLibraryWrap" hidden>
+          <div class="tiny">Videos in My stuff:</div>
+          <div class="clip-folder-list" id="clipLibraryList"></div>
+        </div>
+        <div class="note" id="clipInspectNote"></div>
+        <div id="clipPreviewPanel" hidden style="margin-top:10px">
+          <div class="clip-grid">
+            <div class="clip-preview-box">
+              <div class="clip-thumb-row">
+                <img id="clipThumbImg" alt="Video thumbnail">
+                <div style="min-width:0">
+                  <b id="clipFileName" style="display:block;word-break:break-word"></b>
+                  <div class="tiny" id="clipValidationSummary"></div>
+                </div>
+              </div>
+              <div class="clip-badges" id="clipMetaBadges"></div>
+              <div class="tiny" id="clipWarnings" style="color:#fde68a"></div>
+            </div>
+            <div class="clip-preview-box">
+              <video id="clipVideoPreview" controls playsinline preload="metadata"></video>
+              <div class="tiny" id="clipPreviewStatus">Embedded local preview (zero GPU models loaded).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+
+    <li>
+      <span class="n">2</span>
+      <div>
+        <h4>Choose workflow mode, desired changes, and output settings</h4>
+        <div class="clip-modes" id="clipModes" style="margin-bottom:12px">
+          <button type="button" class="clip-mode on" data-clip-mode="recreate" onclick="clipSetMode('recreate')">
+            <b>Recreate</b>
+            <span>Generate a visually similar new sequence preserving subjects, composition, actions, and camera movement as closely as models permit.</span>
+          </button>
+          <button type="button" class="clip-mode" data-clip-mode="continue" onclick="clipSetMode('continue')">
+            <b>Continue</b>
+            <span>Use the ending visual context to generate the next scene.</span>
+          </button>
+          <button type="button" class="clip-mode" data-clip-mode="before" onclick="clipSetMode('before')">
+            <b>Before</b>
+            <span>Infer and generate a plausible preceding scene that connects to the beginning of the reference.</span>
+          </button>
+        </div>
+        <label class="tiny" for="clipChanges" style="display:block;margin-bottom:4px">Specific changes or preservation instructions <small>(optional)</small></label>
+        <textarea id="clipChanges" rows="2" placeholder="e.g. Change jacket to navy trench coat, warmer golden-hour light, keep camera pan smooth" oninput="clipSchedulePlan()"></textarea>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:12px">
+          <div style="min-width:140px;flex:1">
+            <label class="tiny" for="clipShotCount">Shot count <small>(1–12 · 5.06s each)</small></label>
+            <input id="clipShotCount" type="number" min="1" max="12" value="1" onchange="clipOnCountChange()">
+          </div>
+          <div style="min-width:150px;flex:1">
+            <label class="tiny" for="clipTargetDuration">Target length (sec)</label>
+            <input id="clipTargetDuration" type="number" min="5" max="61" step="5" value="5" onchange="clipOnDurationChange()">
+          </div>
+          <div style="min-width:200px;flex:1.4">
+            <label class="tiny" for="clipVideoModel">Local video model</label>
+            <select id="clipVideoModel" onchange="clipRefreshPlan()">
+              <option value="a14b">Wan 2.2 A14B Q4 Lightning (best quality)</option>
+              <option value="5b">Wan 2.2 5B Turbo (faster / lower RAM)</option>
+            </select>
+          </div>
+          <div style="min-width:160px;flex:1">
+            <label class="tiny" for="clipShape">Output framing</label>
+            <select id="clipShape" onchange="clipRefreshPlan()">
+              <option value="tall">Tall (480×832)</option>
+              <option value="wide">Wide (832×480)</option>
+              <option value="square">Square (640×640)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:12px;align-items:center">
+          <label class="tiny" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="clipUseFlux" style="width:auto" onchange="clipRefreshPlan()">
+            <span>Use FLUX.2 Klein 9B keyframe preparation before Wan 2.2</span>
+          </label>
+          <div class="row" style="margin-left:auto;gap:6px;align-items:center">
+            <span class="tiny" id="clipOutputDirLabel">Output folder: default archive</span>
+            <button type="button" class="mini" id="clipOutputDirBtn" onclick="clipPickOutputFolder()">Choose output folder…</button>
+            <button type="button" class="mini" id="clipOutputDirClear" onclick="clipClearOutputFolder()" hidden>Reset</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="clipBuildPlanBtn" onclick="clipRefreshPlan(true)" disabled>Rebuild shot plan</button>
+          <span class="tiny" id="clipPipelineSummary"></span>
+        </div>
+      </div>
+    </li>
+
+    <li>
+      <span class="n">3</span>
+      <div>
+        <h4>Review extracted keyframes and editable shot plan</h4>
+        <div class="tiny" id="clipKfEmpty">Select a valid local video clip above to inspect extracted keyframes and generate a shot plan.</div>
+        <div class="clip-kfs" id="clipKeyframes"></div>
+        <div class="clip-shots" id="clipShotsEditor"></div>
+        <div class="tiny" id="clipHonestyNote" style="margin-top:10px;color:#b8b8c6"></div>
+        <div class="clip-badges" id="clipReadinessBadges" style="margin-top:8px"></div>
+        <div class="tiny" id="clipReadinessDetail" style="margin-top:6px;color:#fca5a5"></div>
+      </div>
+    </li>
+
+    <li>
+      <span class="n">4</span>
+      <div>
+        <h4>Approve and queue local render <small>(F10 two-phase confirmed · local GPU only · 0 paid credits)</small></h4>
+        <label class="clip-approve" for="clipApproveCheck">
+          <input type="checkbox" id="clipApproveCheck" onchange="clipUpdateApproveGate()">
+          <span class="tiny">I have reviewed the extracted keyframes, editable shot plan, 81-frame/16-fps segment contract, and local model limitations, and approve queueing these local GPU renders.</span>
+        </label>
+        <button type="button" class="btn primary go" id="clipSubmitBtn" onclick="clipSubmit()" disabled>Approve & queue Clip-to-Scene</button>
+        <div class="note" id="noteClip"></div>
+      </div>
+    </li>
+  </ol>
+
+  <div class="out" id="clipJobsWrap" style="display:none"><h3>Working on it</h3><div class="jobs" id="clipJobs"></div></div>
+</div>
+
 <!-- ============================== MY STUFF ============================== -->
 <div id="view-library" class="view">
   <div class="top"><div><div class="eyebrow">Everything you've made</div><h2>My stuff</h2></div><div class="row"><span class="tiny" id="libCount"></span><button class="mini" onclick="window.pywebview.api.open_output_dir()">Open folder</button></div></div>
@@ -560,15 +737,15 @@ async function reconcileSubmissions(){
 const HOLD_WHY={admission_indeterminate:'The app could not confirm this request was accepted.',receipt_unconfirmed:'This window never confirmed it received the request.',checkpoint_corrupt:'Its saved queue entry was damaged.',persistence_failed:'Its record could not be saved or verified.',admission_unconfirmed:'It was left over from an older version of the app.'};
 const ACTION_NAME={presenter:'Her look',angles:'Photos of her',voiceover:'Voiceover',sample:'Voice sample',talk:'Talking video',act:'Act it out',move:'Moving clip',scene:'Video scene',sharpen:'Sharpen',forge_photo:'Free builder photo',forge_scene:'Free builder scene',script_photo:'Script photo',script_video:'Script video'};
 let heldNoteUntil=0;
-function heldNote(text,kind){heldNoteUntil=Date.now()+12000;['makeHeldNote','forgeHeldNote'].forEach(id=>{const el=$(id);if(el){el.className='note'+(kind?' '+kind:'');el.textContent=text||''}});heldShowSections()}
-function heldShowSections(){const n=((st.data&&st.data.held)||[]).length,noted=heldNoteUntil>Date.now();['makeAttention','forgeAttention'].forEach(id=>{const el=$(id);if(el)el.style.display=(n||noted)?'block':'none'})}
+function heldNote(text,kind){heldNoteUntil=Date.now()+12000;['makeHeldNote','forgeHeldNote','clipHeldNote'].forEach(id=>{const el=$(id);if(el){el.className='note'+(kind?' '+kind:'');el.textContent=text||''}});heldShowSections()}
+function heldShowSections(){const n=((st.data&&st.data.held)||[]).length,noted=heldNoteUntil>Date.now();['makeAttention','forgeAttention','clipAttention'].forEach(id=>{const el=$(id);if(el)el.style.display=(n||noted)?'block':'none'})}
 function heldRow(h){
   const kind=ACTION_NAME[h.action]||(h.provider==='runway'?'Runway job':'Job');
   const state=h.durable_hold?'Held — will not run automatically':'Held for now — it could start again after the app restarts. Cancel it to stop it for good.';
   const why=[HOLD_WHY[h.category]||'It needs your decision before anything else happens.',h.reason||''].filter(Boolean).join(' ');
   return `<div class="job held" data-held-id="${esc(h.id)}"><span class="hold">!</span><div class="what"><b>${esc(h.label||kind)}</b><code>${esc(kind)} · ID ${esc(h.id)}</code><span class="state${h.durable_hold?'':' soft'}">${esc(state)}</span><span class="why">${esc(why)}</span></div><button class="mini" data-cancel-held="${esc(h.id)}" title="Cancel this held job so it never runs">Cancel</button></div>`}
 function heldRender(){const list=(st.data&&st.data.held)||[],html=list.map(heldRow).join('');
-  ['makeHeld','forgeHeld'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=html;el.querySelectorAll('[data-cancel-held]').forEach(b=>b.onclick=()=>heldCancel(b.dataset.cancelHeld,b))});
+  ['makeHeld','forgeHeld','clipHeld'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=html;el.querySelectorAll('[data-cancel-held]').forEach(b=>b.onclick=()=>heldCancel(b.dataset.cancelHeld,b))});
   heldShowSections()}
 async function heldCancel(id,btn){
   const sel=`[data-cancel-held="${window.CSS&&CSS.escape?CSS.escape(id):id}"]`;
@@ -598,6 +775,7 @@ const MOVE_IDEAS=['She smiles warmly and nods.','She waves hello to the camera.'
 const st={data:null,engine:null,thumbs:new Map(),localMeta:new Map(),recipe:null,look:'natural',actVideo:'',moveImage:'',sceneImage:'',actImage:'',anglesImage:'',sceneShots:[''],priceTimer:null,sig:{},talkerTimer:null,lastJobs:0,noteUntil:{},libKind:'all',libItems:[],libShown:60,libImages:[],pickShown:{},pickExpanded:{},presenterAddOpen:false,
   opts:{stCount:'4',stTalkMode:'type',stActBody:'body',stActShape:'tall',moveEngine:'best',moveSeconds:'5',moveShape:'tall',sceneShape:'tall',forgeAction:'scene',forgeCount:'2',forgeInputMode:'automatic'},engineChosen:false,
   forge:{data:null,image:'',endImage:'',shots:[],edited:false,priceTimer:null,noteUntil:0,guided:{attributes:{},locked:{},randomized:{},seed:41001},subjectRefs:[],profiles:[],myStuffOpen:false},
+  clip:{info:null,previewUrl:'',plan:null,mode:'recreate',shots:[],fluxTouched:false,outputDir:'',folderClips:[],planTimer:null},
   script:{report:null,sandbox:null,configs:[],refs:[],run:null,record:null}};
 const SCENE_IDEAS=['Hold the established framing.','Move the camera slowly closer.','Continue the motion from the preceding frame.'];
 const thumbObserver=('IntersectionObserver' in window)?new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){thumbObserver.unobserve(e.target);stThumb(e.target,e.target.dataset.path)}}),{rootMargin:'300px'}):null;
@@ -612,7 +790,7 @@ function stSig(key,value){const s=JSON.stringify(value===undefined?null:value);i
 async function stThumb(img,path){if(!img||!path)return;const hit=st.thumbs.get(path);if(hit){img.src=hit;return}try{const t=await window.pywebview.api.studio_thumb(path);if(t&&t.ok){st.thumbs.set(path,t.data_url);img.src=t.data_url}}catch(e){}}
 
 /* ---------- navigation ---------- */
-function view(v){if(v==='forge'||v==='make')mountGallery(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='make')stLoad();if(v==='forge')forgeLoad();if(v==='library')libLoad();if(v==='settings')setLoad()}
+function view(v){if(v==='forge'||v==='make')mountGallery(v);document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='make')stLoad();if(v==='forge')forgeLoad();if(v==='clip')clipLoad();if(v==='library')libLoad();if(v==='settings')setLoad()}
 document.querySelectorAll('.nav button[data-view]').forEach(b=>b.onclick=()=>{view(b.dataset.view);if(b.dataset.view==='make')openRecipe(null)});
 function openRecipe(id){st.recipe=id;$('makeHome').hidden=!!id;RECIPES.forEach(r=>{$('recipe-'+r.id).hidden=r.id!==id});document.querySelector('.main').scrollTop=0;if(id){stLoad();if(['move','scene','photos','act'].includes(id))stLoadImages().then(()=>stRender(false));stPriceSoon()}}
 function renderTiles(){const d=st.data||{};$('tiles').innerHTML='';RECIPES.forEach(r=>{const b=document.createElement('button');b.className='tile'+(r.master&&!d.master?' locked':'');b.innerHTML=`<span class="ic">${r.ic}</span><b>${esc(r.title)}</b><span>${esc(r.text)}</span><small>${r.master&&!d.master?'Design her look first':esc(r.price)}</small>`;b.onclick=()=>openRecipe(r.master&&!d.master?'look':r.id);$('tiles').appendChild(b)})}
@@ -1661,9 +1839,253 @@ function stInit(){
   $('stVoScript').addEventListener('input',()=>{$('stVoCount').textContent=`${$('stVoScript').value.length} / 2500`;stPriceSoon()});
   ['stVoice','stTalkNarration','stActNarration','stMoveNarration','stSceneNarration','stTalkerVoice'].forEach(id=>$(id).addEventListener('change',stPriceSoon));
   stLoad().then(()=>{renderTiles();/* RC-22: no automatic external Runway account lookup on offline startup */const d=st.data;if(d&&d.key&&d.key.configured){$('sideRunwayDot').className='dot live';$('sideRunway').textContent='Runway: key saved (click Settings to check balance)';$('setKeyDot').className='dot live';$('setKey').textContent='Key saved · click Refresh to check balance.'}else{$('sideRunwayDot').className='dot bad';$('sideRunway').textContent='Runway: add your key in Settings';$('setKeyDot').className='dot bad';$('setKey').textContent='No key saved yet.'}});engLoad();forgeLoad();
-  setInterval(()=>{if($('view-make').classList.contains('active')||$('view-forge').classList.contains('active'))stLoad()},4000);
+  setInterval(()=>{if($('view-make').classList.contains('active')||$('view-forge').classList.contains('active')||$('view-clip').classList.contains('active')){stLoad();clipRenderJobs()}},4000);
   setInterval(()=>{const e=st.engine;if(!e||e.state!=='ready'||$('view-settings').classList.contains('active'))engLoad()},5000);
 }
+
+/* ---------- Clip-to-Scene Studio ---------- */
+function clipNote(id,text,kind){const el=$(id);if(!el)return;el.className='note'+(kind?' '+kind:'');el.textContent=text||''}
+function clipLoad(){stLoad().then(()=>clipRenderJobs())}
+function clipRenderJobs(){
+  const wrap=$('clipJobsWrap'),box=$('clipJobs');if(!wrap||!box)return;
+  const jobs=((st.data&&st.data.jobs)||[]).filter(j=>j.action==='forge_scene'||j.action==='scene'||j.action==='forge_photo');
+  wrap.style.display=jobs.length?'block':'none';
+  if(!jobs.length){box.innerHTML='';return}
+  box.innerHTML=jobs.map(j=>`<div class="job"><div class="what"><b>${esc(j.label||j.id)}</b><span>${esc(j.status||'')}${j.phase?' · '+esc(j.phase):''}</span></div><button class="mini" onclick="stCancel('${esc(j.id)}')">Cancel</button></div>`).join('');
+}
+function clipResetApproval(){
+  const cb=$('clipApproveCheck');if(cb)cb.checked=false;
+  clipUpdateApproveGate();
+}
+function clipUpdateApproveGate(){
+  const btn=$('clipSubmitBtn'),cb=$('clipApproveCheck');if(!btn||!cb)return;
+  const ready=!!(st.clip.info&&st.clip.plan&&st.clip.plan.plan_sha256&&cb.checked);
+  btn.disabled=!ready;
+}
+function clipApplyInspection(r){
+  if(!r||!r.ok){clipNote('clipInspectNote',(r&&r.error)||'Could not inspect video clip.','err');return}
+  st.clip.info=r.clip;
+  st.clip.previewUrl=r.preview_url||'';
+  st.clip.plan=r.plan||null;
+  st.clip.shots=(r.plan&&r.plan.shots)?r.plan.shots.map(s=>s.prompt):[];
+  st.clip.fluxTouched=false;
+  if(r.plan){
+    $('clipShotCount').value=String(r.plan.shot_count||1);
+    $('clipTargetDuration').value=String(Math.round(r.plan.planned_duration_s||5));
+    $('clipShape').value=r.plan.shape||'tall';
+    $('clipVideoModel').value=r.plan.video_model||'a14b';
+    $('clipUseFlux').checked=!!r.plan.use_flux_preparation;
+  }
+  $('clipBuildPlanBtn').disabled=false;
+  clipNote('clipInspectNote','Clip validated locally without loading GPU models.','ok');
+  clipRender();
+  clipResetApproval();
+}
+async function clipPickFile(){
+  clipNote('clipInspectNote','Opening native video picker…','');
+  let r;try{r=await window.pywebview.api.clip_to_scene({operation:'pick_file',mode:st.clip.mode,changes:$('clipChanges').value,video_model:$('clipVideoModel').value,output_dir:st.clip.outputDir})}catch(e){r={ok:false,error:String(e)}}
+  if(r&&r.cancelled){clipNote('clipInspectNote','','');return}
+  clipApplyInspection(r);
+}
+async function clipPickFolder(){
+  clipNote('clipInspectNote','Opening native folder picker…','');
+  let r;try{r=await window.pywebview.api.clip_to_scene({operation:'pick_folder'})}catch(e){r={ok:false,error:String(e)}}
+  if(r&&r.cancelled){clipNote('clipInspectNote','','');return}
+  if(!r||!r.ok){clipNote('clipInspectNote',(r&&r.error)||'Could not open folder.','err');return}
+  st.clip.folderClips=r.clips||[];
+  const wrap=$('clipFolderWrap'),list=$('clipFolderList');
+  wrap.hidden=false;
+  $('clipFolderLabel').textContent=`Folder: ${r.folder} (${st.clip.folderClips.length} video${st.clip.folderClips.length===1?'':'s'})`;
+  if(!st.clip.folderClips.length){
+    list.innerHTML='<div class="tiny">No MP4, MOV, WebM, or MKV videos found in this folder.</div>';
+    clipNote('clipInspectNote','No supported video files in the selected folder.','warn');
+    return;
+  }
+  list.innerHTML=st.clip.folderClips.map((c,i)=>`<button type="button" class="clip-folder-item" data-clip-idx="${i}"><span>${esc(c.name)}</span><span class="tiny">${esc(c.size_mb)} MB</span></button>`).join('');
+  list.querySelectorAll('[data-clip-idx]').forEach(b=>b.onclick=()=>{
+    const entry=st.clip.folderClips[Number(b.dataset.clipIdx)];
+    if(entry)clipInspectPath(entry.path);
+  });
+  clipNote('clipInspectNote','Select a video from the folder below to inspect and preview.','ok');
+}
+async function clipToggleLibrary(){
+  const wrap=$('clipLibraryWrap');
+  if(!wrap.hidden){wrap.hidden=true;return}
+  let r;try{r=await window.pywebview.api.studio_library('video')}catch(e){r={ok:false}}
+  const items=(r&&r.ok&&Array.isArray(r.items))?r.items:[];
+  wrap.hidden=false;
+  const list=$('clipLibraryList');
+  if(!items.length){list.innerHTML='<div class="tiny">No videos saved in My stuff yet.</div>';return}
+  list.innerHTML=items.slice(0,50).map((c,i)=>`<button type="button" class="clip-folder-item" data-lib-vid="${i}"><span>${esc(c.name||c.label||c.path)}</span><span class="tiny">${esc(c.action||'video')}</span></button>`).join('');
+  list.querySelectorAll('[data-lib-vid]').forEach(b=>b.onclick=()=>{
+    const entry=items[Number(b.dataset.libVid)];
+    if(entry){wrap.hidden=true;clipInspectPath(entry.path)}
+  });
+}
+async function clipInspectPath(path){
+  clipNote('clipInspectNote','Validating video and extracting keyframes locally…','');
+  let r;try{r=await window.pywebview.api.clip_to_scene({operation:'inspect',source_path:path,mode:st.clip.mode,changes:$('clipChanges').value,video_model:$('clipVideoModel').value,output_dir:st.clip.outputDir})}catch(e){r={ok:false,error:String(e)}}
+  clipApplyInspection(r);
+}
+async function clipPickOutputFolder(){
+  let r;try{r=await window.pywebview.api.clip_to_scene({operation:'pick_output_folder'})}catch(e){r={ok:false,error:String(e)}}
+  if(!r||r.cancelled)return;
+  if(!r.ok){clipNote('noteClip',r.error||'Could not pick output folder.','err');return}
+  st.clip.outputDir=r.output_dir||'';
+  $('clipOutputDirLabel').textContent=st.clip.outputDir?`Output folder: ${st.clip.outputDir}`:'Output folder: default archive';
+  $('clipOutputDirClear').hidden=!st.clip.outputDir;
+  clipRefreshPlan();
+}
+function clipClearOutputFolder(){
+  st.clip.outputDir='';
+  $('clipOutputDirLabel').textContent='Output folder: default archive';
+  $('clipOutputDirClear').hidden=true;
+  clipRefreshPlan();
+}
+function clipSetMode(mode){
+  st.clip.mode=mode;
+  st.clip.fluxTouched=false;
+  st.clip.shots=[];
+  document.querySelectorAll('#clipModes [data-clip-mode]').forEach(b=>b.classList.toggle('on',b.dataset.clipMode===mode));
+  clipRefreshPlan(true);
+}
+function clipOnCountChange(){
+  const n=Math.max(1,Math.min(12,parseInt($('clipShotCount').value||'1',10)||1));
+  $('clipShotCount').value=String(n);
+  $('clipTargetDuration').value=String(Math.round(n*5.0625));
+  clipRefreshPlan();
+}
+function clipOnDurationChange(){
+  const sec=Math.max(5,Math.min(61,Number($('clipTargetDuration').value)||5));
+  const n=Math.max(1,Math.min(12,Math.round(sec/5.0625)));
+  $('clipShotCount').value=String(n);
+  clipRefreshPlan();
+}
+function clipSchedulePlan(){
+  if(!st.clip.info)return;
+  clearTimeout(st.clip.planTimer);
+  st.clip.planTimer=setTimeout(()=>clipRefreshPlan(true),350);
+}
+async function clipRefreshPlan(resetPrompts){
+  if(!st.clip.info)return;
+  const payload={
+    operation:'plan',
+    source_path:st.clip.info.source_path,
+    mode:st.clip.mode,
+    changes:$('clipChanges').value,
+    shot_count:Math.max(1,Math.min(12,parseInt($('clipShotCount').value||'1',10)||1)),
+    video_model:$('clipVideoModel').value,
+    shape:$('clipShape').value,
+    output_dir:st.clip.outputDir,
+  };
+  if(st.clip.fluxTouched)payload.use_flux_preparation=$('clipUseFlux').checked;
+  if(!resetPrompts&&st.clip.shots.length)payload.shots=st.clip.shots.slice();
+  let r;try{r=await window.pywebview.api.clip_to_scene(payload)}catch(e){r={ok:false,error:String(e)}}
+  if(!r||!r.ok){clipNote('noteClip',(r&&r.error)||'Could not update shot plan.','err');return}
+  st.clip.plan=r.plan;
+  st.clip.shots=(r.plan.shots||[]).map(s=>s.prompt);
+  $('clipUseFlux').checked=!!r.plan.use_flux_preparation;
+  $('clipTargetDuration').value=String(Math.round(r.plan.planned_duration_s||5));
+  clipRender();
+  clipResetApproval();
+}
+function clipRender(){
+  const info=st.clip.info,plan=st.clip.plan;
+  $('clipPreviewPanel').hidden=!info;
+  if(!info)return;
+  $('clipThumbImg').src=info.thumbnail_data_url||'';
+  $('clipFileName').textContent=info.source_name||'';
+  $('clipValidationSummary').textContent=(info.validation&&info.validation.summary)||'';
+  const badges=[
+    `<span class="clip-badge ok">Valid ≤60s</span>`,
+    `<span class="clip-badge">${esc(info.duration_s)}s</span>`,
+    `<span class="clip-badge">${esc(info.width)}×${esc(info.height)}</span>`,
+    `<span class="clip-badge">${esc(info.fps||'?')} fps</span>`,
+    `<span class="clip-badge">${info.has_audio?('Audio: '+esc(info.audio_codec||'yes')):'No audio'}</span>`,
+    `<span class="clip-badge">SHA ${esc((info.source_sha256||'').slice(0,10))}</span>`,
+  ];
+  $('clipMetaBadges').innerHTML=badges.join('');
+  const warns=[...((info.validation&&info.validation.warnings)||[]),...((plan&&plan.warnings)||[])];
+  $('clipWarnings').textContent=warns.join(' · ');
+  const vid=$('clipVideoPreview');
+  if(st.clip.previewUrl&&vid.src!==st.clip.previewUrl){vid.src=st.clip.previewUrl}
+  $('clipPreviewStatus').textContent=st.clip.previewUrl?'Embedded local preview ready (no GPU models loaded).':'Preview unavailable; keyframes extracted below.';
+
+  // Extracted keyframes
+  const kfs=info.keyframes||[];
+  $('clipKfEmpty').hidden=kfs.length>0;
+  const cond=(plan&&plan.conditioning)||{};
+  const startP=cond.start_keyframe&&cond.start_keyframe.path;
+  const endP=cond.end_keyframe&&cond.end_keyframe.path;
+  const fluxSet=new Set((cond.flux_keyframes||[]).map(k=>k.path));
+  $('clipKeyframes').innerHTML=kfs.map(k=>{
+    const tags=[];
+    if(k.path===startP)tags.push('INIT_IMAGE');
+    if(k.path===endP)tags.push('LAST_FRAME');
+    if(fluxSet.has(k.path))tags.push('FLUX ref');
+    return `<div class="clip-kf"><img src="${k.preview_data_url||''}" alt="${esc(k.label)}"><div class="meta"><b>${esc(k.label)} · ${esc(k.timestamp_s)}s</b><span>${esc(k.width)}×${esc(k.height)} · ${esc((k.sha256||'').slice(0,8))}</span>${tags.length?`<span style="color:#ff80b5">${esc(tags.join(' + '))}</span>`:''}</div></div>`;
+  }).join('');
+
+  if(!plan)return;
+  $('clipPipelineSummary').textContent=`${plan.pipeline} · ${plan.planned_duration_s}s (~${plan.estimated_minutes} min, 0 paid credits)`;
+  $('clipHonestyNote').textContent=`${plan.honesty_note} ${plan.capability_disclaimer}`;
+
+  // Editable shot plan
+  $('clipShotsEditor').innerHTML=(plan.shots||[]).map((s,idx)=>`<div class="clip-shot"><div class="clip-shot-head"><b>${esc(s.label)} · ${esc(s.start_s)}s–${esc(s.end_s)}s (${esc(s.frames)} frames @ ${esc(s.fps)} fps)</b><span class="tiny">${esc((s.anchors||[]).join(' · '))}</span></div><textarea rows="2" data-clip-shot="${idx}">${esc(s.prompt)}</textarea></div>`).join('');
+  $('clipShotsEditor').querySelectorAll('[data-clip-shot]').forEach(ta=>{
+    ta.oninput=()=>{
+      st.clip.shots[Number(ta.dataset.clipShot)]=ta.value;
+      clipResetApproval();
+      clearTimeout(st.clip.planTimer);
+      st.clip.planTimer=setTimeout(()=>clipRefreshPlan(false),450);
+    };
+  });
+
+  // Preflight readiness
+  const rd=plan.readiness||{};
+  const rBadges=[];
+  rBadges.push(`<span class="clip-badge ${rd.can_dispatch_now?'ok':'err'}">${rd.can_dispatch_now?'Host ready for local dispatch':'Blocked by host/model/thermal guard'}</span>`);
+  if(rd.host_ram_available_mb!=null)rBadges.push(`<span class="clip-badge ${rd.host_ram_available_mb>=rd.required_ram_mb?'ok':'err'}">RAM ${rd.host_ram_available_mb}/${rd.required_ram_mb} MiB</span>`);
+  if(rd.storage_free_gb!=null)rBadges.push(`<span class="clip-badge ${rd.storage_allowed?'ok':'err'}">Disk ${rd.storage_free_gb} GB free</span>`);
+  if(rd.gpu_temp_c!=null)rBadges.push(`<span class="clip-badge ${rd.gpu_thermal_admitted?'ok':'err'}">GPU ${rd.gpu_temp_c}°C</span>`);
+  $('clipReadinessBadges').innerHTML=rBadges.join('');
+  const bMsgs=(rd.blockers||[]).map(b=>b.message);
+  const wMsgs=(rd.warnings||[]).map(w=>w.message);
+  $('clipReadinessDetail').textContent=[...bMsgs,...wMsgs].join(' ');
+}
+async function clipSubmit(){
+  if(!st.clip.info||!st.clip.plan){clipNote('noteClip','Select and inspect a video clip first.','err');return}
+  if(!$('clipApproveCheck').checked){clipNote('noteClip','Check the approval box before queueing renders.','err');return}
+  const btn=$('clipSubmitBtn');btn.disabled=true;
+  clipNote('noteClip','Submitting via two-phase queue authorization…','');
+  const payload={
+    operation:'submit',
+    source_path:st.clip.info.source_path,
+    mode:st.clip.mode,
+    changes:$('clipChanges').value,
+    shot_count:st.clip.plan.shot_count,
+    shots:st.clip.shots.slice(),
+    video_model:st.clip.plan.video_model,
+    photo_model:st.clip.plan.photo_model,
+    shape:st.clip.plan.shape,
+    use_flux_preparation:st.clip.plan.use_flux_preparation,
+    output_dir:st.clip.outputDir,
+    approved:true,
+    approved_plan_sha256:st.clip.plan.plan_sha256,
+  };
+  const r=await submitWork((p,m)=>window.pywebview.api.clip_to_scene(p,m),payload,'Clip-to-Scene');
+  const held=submissionHeldText(r),n=submissionQueued(r);
+  if(n){
+    clipNote('noteClip',`Queued ${n} local job${n===1?'':'s'} (0 paid credits). ${held}`.trim(),'ok');
+    clipResetApproval();
+  }else if(held){
+    clipNote('noteClip',held,'warn');
+  }else{
+    clipNote('noteClip',(r&&r.error)||'Could not queue Clip-to-Scene render.','err');
+  }
+  await stLoad();clipRenderJobs();clipUpdateApproveGate();
+}
+$('clipUseFlux').addEventListener('change',()=>{st.clip.fluxTouched=true});
 window.addEventListener('pywebviewready',()=>{try{reconcileSubmissions().finally(()=>stLoad());stInit();log('App ready.');if(location.search.indexOf('uitest')>=0)setTimeout(runUiTest,2500)}catch(e){log('Start error: '+e)}});
 
 /* ---------- in-app self-test (AVATAR_V2_UITEST=1): local calls only, nothing is sent ---------- */
@@ -1693,7 +2115,14 @@ async function runUiTest(){
   const api=window.pywebview.api,wait=ms=>new Promise(r=>setTimeout(r,ms));
   const report={views:{},recipes:{},checks:{},js_errors:[]};
   try{
-    for(const v of ['make','forge','library','settings']){view(v);await wait(400);report.views[v]=$('view-'+v).classList.contains('active')}
+    for(const v of ['make','forge','clip','library','settings']){view(v);await wait(400);report.views[v]=$('view-'+v).classList.contains('active')}
+    view('clip');await wait(250);
+    report.checks.clip_modes=document.querySelectorAll('#clipModes [data-clip-mode]').length===3;
+    report.checks.clip_submit_locked=$('clipSubmitBtn').disabled===true&&$('clipApproveCheck').checked===false;
+    const clipBadPath=await api.clip_to_scene({operation:'inspect',source_path:'/definitely/not/authorized.mp4'});
+    report.checks.clip_unauthorized_refused=clipBadPath&&clipBadPath.ok===false;
+    const clipUnapproved=await submitWork((p,m)=>api.clip_to_scene(p,m),{operation:'submit',source_path:'/definitely/not/authorized.mp4',approved:false},'Clip UI test');
+    report.checks.clip_unapproved_refused=clipUnapproved&&clipUnapproved.ok===false;
     view('make');openRecipe(null);await wait(300);
     report.checks.tiles=$('tiles').querySelectorAll('.tile').length;
     view('forge');await wait(400);report.checks.forge_prompt=!!$('forgePrompt');report.checks.forge_shots=$('forgeShots').querySelectorAll('textarea').length;report.checks.forge_models=!!$('forgePhotoModel').value&&!!$('forgeVideoModel').value;

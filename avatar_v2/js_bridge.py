@@ -27,7 +27,7 @@ from .render_queue import AdmissionIndeterminate, RenderQueue
 
 JS_API_METHODS: tuple[str, ...] = (
     # The simple Studio app (Make / My stuff / Settings) calls exactly these.
-    "cancel_queue_item", "character_profiles", "choose_files", "comfyui_start", "comfyui_stop", "engine_status", "forge_go", "plan_video_shots", "video_scene",
+    "cancel_queue_item", "character_profiles", "choose_files", "clip_to_scene", "comfyui_start", "comfyui_stop", "engine_status", "forge_go", "plan_video_shots", "video_scene",
     "confirm_submission", "reconcile_submissions", "submission_status",
     "forge_price", "forge_state", "get_state", "open_output_dir",
     "open_path", "pick_local_images", "runway_check", "runway_save_key", "save_settings",
@@ -44,7 +44,7 @@ def _queues_work(name: str, args: tuple[Any, ...]) -> bool:
     """Page requests that can admit work into the render queue (they must carry a submission ID)."""
     if name in {"studio_go", "forge_go"}:
         return True
-    if name == "video_scene":
+    if name in {"video_scene", "clip_to_scene"}:
         payload = args[0] if args and isinstance(args[0], dict) else {}
         return payload.get("operation") == "submit"
     return False

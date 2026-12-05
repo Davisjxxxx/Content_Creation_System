@@ -49,7 +49,7 @@ from .ownership import (
 )
 from .policy import depicts_minor
 from .presenter import compile_presenter_prompt
-from . import scene_planner, video_scene
+from . import clip_to_scene, scene_planner, video_scene
 from .prompt_compilers import compile_prompt_for_model
 from .prompt_library import build_spec_from_guided_payload, guided_ui_payload
 from .providers import runway as runway_api
@@ -57,6 +57,7 @@ from .reference_picker import (
     LocalReferenceManager,
     WORKFLOW_REFERENCE_LIMITS,
     default_browse_directory,
+    default_video_browse_directory,
     validate_local_image,
 )
 from .render_queue import AdmissionIndeterminate, QueuedRender
@@ -1980,6 +1981,10 @@ class StudioMixin:
                     it.runtime["auto_correct"] = bool(spec.get("auto_correct"))
                 if spec.get("verification_record") is not None:
                     it.runtime["verification_record"] = dict(spec["verification_record"])
+                if isinstance(spec.get("clip_provenance"), dict):
+                    it.runtime["clip_provenance"] = dict(spec["clip_provenance"])
+                if spec.get("output_dir"):
+                    it.archive_dir = str(spec["output_dir"])
                 if context.get("stage") == "automatic_starter":
                     final = item.runtime.get("renderer_finality") or {}
                     digest = final.get("submitted_graph_sha256")
@@ -2172,6 +2177,112 @@ class StudioMixin:
         except (ValueError, OSError) as exc:
             return {"ok": False, "error": str(exc)}
 
+    def _inspect_and_stage_clip(self, raw_path: str) -> dict[str, Any]:
+        """Inspect and stage keyframes for a validated local video clip without loading GPU models."""
+        mgr = self._reference_manager()
+        cleaned = str(raw_path or "").strip()
+        if not cleaned:
+            raise ValueError("Select a local MP4, MOV, WebM, or MKV video file.")
+        if in_js_bridge() and not mgr.is_path_authorized(cleaned):
+            raise ValueError("That video was not selected through Avatar V2. Use Browse video file, Browse folder, or My stuff.")
+        clip_info = clip_to_scene.probe_video_clip(cleaned)
+        d = _desktop()
+        staged = clip_to_scene.stage_clip_keyframes(
+            clip_info,
+            staging_root=d.APP_HOME / "clip_staging",
+            ownership_path=d.MANAGED_ASSETS_PATH,
+        )
+        # Ensure extracted keyframes are authorized for preview and reference binding.
+        mgr.register_selected([kf["path"] for kf in staged.get("keyframes") or []], workflow="multi_reference")
+        return staged
+
+    def clip_to_scene(self, options: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Clip-to-Scene Studio endpoint: native picking, local ffprobe/ffmpeg inspection, planning, and F10 submit."""
+        opts = dict(options or {})
+        op = str(opts.get("operation") or "plan").strip().lower()
+        mgr = self._reference_manager()
+        settings = self._settings()
+
+        try:
+            if op == "pick_file":
+                start_dir = default_video_browse_directory(str(settings.get("last_video_dir") or ""))
+                selected = self.choose_files("video", multiple=False, directory=start_dir)
+                if not selected:
+                    return {"ok": True, "cancelled": True}
+                chosen = selected[0]
+                self._remember_directory("last_video_dir", chosen)
+                authorized = mgr.register_selected_video(chosen)
+                staged = self._inspect_and_stage_clip(authorized or chosen)
+                preview = self.studio_video(staged["source_path"])
+                plan = clip_to_scene.build_clip_shot_plan(self, staged, opts)
+                return {
+                    "ok": True,
+                    "cancelled": False,
+                    "clip": staged,
+                    "preview_url": preview.get("url") if preview.get("ok") else "",
+                    "preview_error": "" if preview.get("ok") else str(preview.get("error") or ""),
+                    "plan": plan,
+                }
+
+            if op == "pick_folder":
+                start_dir = default_video_browse_directory(str(settings.get("last_video_dir") or ""))
+                folder = self.choose_folder(directory=start_dir)
+                if not folder:
+                    return {"ok": True, "cancelled": True, "folder": "", "clips": []}
+                auth_dir = mgr.register_selected_directory(folder)
+                if not auth_dir:
+                    return {"ok": False, "error": "Could not access the selected folder."}
+                self._remember_directory("last_video_dir", Path(auth_dir) / "_")
+                clips = clip_to_scene.list_folder_videos(auth_dir)
+                for entry in clips:
+                    mgr.register_selected_video(entry["path"])
+                return {
+                    "ok": True,
+                    "cancelled": False,
+                    "folder": auth_dir,
+                    "clips": clips,
+                }
+
+            if op == "pick_output_folder":
+                start_dir = str(settings.get("preferred_output_dir") or self._archive_dir())
+                folder = self.choose_folder(directory=start_dir)
+                if not folder:
+                    return {"ok": True, "cancelled": True, "output_dir": ""}
+                auth_dir = mgr.register_selected_directory(folder)
+                if not auth_dir:
+                    return {"ok": False, "error": "Could not access the selected output folder."}
+                return {"ok": True, "cancelled": False, "output_dir": auth_dir}
+
+            if op == "inspect":
+                source_path = str(opts.get("source_path") or opts.get("path") or "").strip()
+                staged = self._inspect_and_stage_clip(source_path)
+                preview = self.studio_video(staged["source_path"])
+                plan = clip_to_scene.build_clip_shot_plan(self, staged, opts)
+                return {
+                    "ok": True,
+                    "clip": staged,
+                    "preview_url": preview.get("url") if preview.get("ok") else "",
+                    "preview_error": "" if preview.get("ok") else str(preview.get("error") or ""),
+                    "plan": plan,
+                }
+
+            if op == "plan":
+                source_path = str(opts.get("source_path") or opts.get("path") or "").strip()
+                staged = self._inspect_and_stage_clip(source_path)
+                plan = clip_to_scene.build_clip_shot_plan(self, staged, opts)
+                return {"ok": True, "clip": staged, "plan": plan}
+
+            if op == "submit":
+                source_path = str(opts.get("source_path") or opts.get("path") or "").strip()
+                staged = self._inspect_and_stage_clip(source_path)
+                return clip_to_scene.submit_clip_to_scene(self, staged, opts)
+
+            return {"ok": False, "error": f"Unknown Clip-to-Scene operation: {op}"}
+        except AdmissionIndeterminate as exc:
+            return exc.public()
+        except (ValueError, OSError) as exc:
+            return {"ok": False, "error": str(exc)}
+
     def forge_go(self, options: dict[str, Any]) -> dict[str, Any]:
         if (in_js_bridge() and (options or {}).get("action") == "scene"
                 and (options.get("subject_references") or {}).get("references")):
@@ -2179,7 +2290,7 @@ class StudioMixin:
                                      "shots": options.get("shots") or [options.get("prompt", "")]})
         return self._forge_submit(options)
 
-    def _forge_submit(self, options, *, scene_context=None):
+    def _forge_submit(self, options, *, scene_context=None, clip_provenance=None):
         """Start a Free builder action right away (no confirmation step)."""
         options = dict(options or {})
         action = "scene" if str(options.get("action") or "") == "scene" else "photo"
@@ -2502,6 +2613,8 @@ class StudioMixin:
                                     "visual_inspection_vlm": eff_vlm,
                                     "auto_correct": eff_ac,
                                     "verification_record": vid_ver_cont,
+                                    **({"clip_provenance": dict(clip_provenance)} if isinstance(clip_provenance, dict) else {}),
+                                    **({"output_dir": str(options.get("output_dir"))} if options.get("output_dir") else {}),
                                 },
                             },
                             reference_images=staged_subject_refs,
@@ -2511,7 +2624,12 @@ class StudioMixin:
                     two_stage = True
             # F13 / F03 / RC-19: Durably pin ALL staged references (including deferred end_image!) BEFORE queue admission!
             mgr_pin = self._reference_manager()
+            custom_out_dir = str(options.get("output_dir") or "").strip()
             for shot_index, it in enumerate(items):
+                if isinstance(clip_provenance, dict):
+                    it.runtime["clip_provenance"] = dict(clip_provenance)
+                if custom_out_dir:
+                    it.archive_dir = custom_out_dir
                 if scene_context:
                     video_scene.bind_item(it, scene_context, shot_index, len(items))
                 for rk in ("INIT_IMAGE", "LAST_FRAME", "REF_IMAGE_1", "REF_IMAGE_2", "REF_IMAGE_3", "REF_IMAGE_4"):
